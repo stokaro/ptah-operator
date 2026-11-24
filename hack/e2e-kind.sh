@@ -2600,6 +2600,9 @@ audit_controller_image() {
 	if tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-upgrade-observer$'; then
 		fail "the controller image contains the external upgrade observer fixture"
 	fi
+	if tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-minio$'; then
+		fail "the controller image contains the test-only S3 server"
+	fi
 	if tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner(\.json)?$'; then
 		fail "the controller image contains the unsupported-runner fixture"
 	fi
@@ -2637,6 +2640,8 @@ tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-git-server$' ||
 	fail "the isolated fixture image does not contain /e2e-git-server"
 tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-https-server$' ||
 	fail "the isolated fixture image does not contain /e2e-https-server"
+tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-minio$' ||
+	fail "the isolated fixture image does not contain /e2e-minio"
 tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner$' ||
 	fail "the isolated fixture image does not contain the unsupported runner"
 tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner\.json$' ||
@@ -3675,6 +3680,14 @@ E2E_KUBECONFIG=$KUBECONFIG_FILE \
 E2E_TEST_NAMESPACE=$TEST_NAMESPACE \
 E2E_FIXTURE_IMAGE=$E2E_FIXTURE_IMAGE \
 	run_recorded_phase https-sources run_go_phase https-sources
+
+# A schema and a migration sequence whose source is an object in an S3 bucket,
+# pinned by digest and served by MinIO from the fixture image inside the test
+# namespace, on the prepared PostgreSQL server. No registry is named.
+E2E_KUBECONFIG=$KUBECONFIG_FILE \
+E2E_TEST_NAMESPACE=$TEST_NAMESPACE \
+E2E_FIXTURE_IMAGE=$E2E_FIXTURE_IMAGE \
+	run_recorded_phase s3-sources run_go_phase s3-sources
 
 # Alerting creates its own native producers from the prepared databases and
 # registry. Operation incidents have their own suite; infrastructure faults run

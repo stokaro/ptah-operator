@@ -26,6 +26,16 @@ RUN CGO_ENABLED=0 \
 RUN CGO_ENABLED=0 \
     go build -trimpath -ldflags="-s -w" -o /out/e2e-upgrade-observer ./hack/upgradealert
 
+# The S3 server the s3-sources phase reads from: MinIO
+# RELEASE.2025-10-15T17-29-55Z, its last release before the repository was
+# archived, built from that commit and published nowhere. It needs nothing of
+# this repository, so it builds beside the stage above.
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS minio
+ADD https://github.com/minio/minio.git#9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a /src/minio
+WORKDIR /src/minio
+RUN go mod download
+RUN CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w" -o /out/e2e-minio .
+
 FROM builder AS protocol-fixture
 RUN go run ./test/e2e/runnerprotocolfixture --directory /tmp/incompatible-runner && \
     CGO_ENABLED=0 go build -overlay /tmp/incompatible-runner/overlay.json \
@@ -45,6 +55,7 @@ COPY --from=builder /out/e2e-alert-sink /e2e-alert-sink
 COPY --from=builder /out/e2e-delay-proxy /e2e-delay-proxy
 COPY --from=builder /out/e2e-git-server /e2e-git-server
 COPY --from=builder /out/e2e-https-server /e2e-https-server
+COPY --from=minio /out/e2e-minio /e2e-minio
 COPY --from=builder /out/e2e-upgrade-observer /e2e-upgrade-observer
 COPY --from=protocol-fixture /out/e2e-protocol-runner /e2e-protocol-runner
 COPY --from=protocol-fixture /tmp/incompatible-runner/provenance.json /e2e-protocol-runner.json

@@ -13,8 +13,9 @@ import (
 )
 
 // sourceGuardStep is the init container that checks an OCI source's access
-// before the fetch that holds the registry credential. A Git or an HTTPS fetch
-// checks the access itself (gitFetchInit, httpsFetchInit).
+// before the fetch that holds the registry credential. A Git, an HTTPS or an
+// S3 fetch checks the access itself (gitFetchInit, httpsFetchInit,
+// s3FetchInit).
 const sourceGuardStep = "validate-source-authority"
 
 // accessStepCodes is the code each step that checks a source's access refuses
@@ -23,6 +24,7 @@ var accessStepCodes = map[string]string{
 	sourceGuardStep: runner.CodeInvalidOCIAccess,
 	gitFetchInit:    runner.CodeInvalidGitAccess,
 	httpsFetchInit:  runner.CodeInvalidHTTPSAccess,
+	s3FetchInit:     runner.CodeInvalidS3Access,
 }
 
 // accessStepRefusal is what the manager says when the step that checks a
@@ -35,7 +37,7 @@ func accessStepRefusal(step, resolveRefusal string) string {
 // sourceResolved is a schema whose Resolve recorded what it found, of any kind
 // of source.
 func sourceResolved(source ptahv1alpha1.SchemaSourceStatus) bool {
-	return source.Git != nil || source.HTTPS != nil || source.ResolvedReference != ""
+	return source.Git != nil || source.HTTPS != nil || source.S3 != nil || source.ResolvedReference != ""
 }
 
 // heldBeforeFetch is a schema whose Resolve passed and whose Observe the
