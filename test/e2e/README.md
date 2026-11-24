@@ -24,7 +24,9 @@ Helm must be version 4 or newer, and the driver refuses an older one: the suite
 reads the field ownership Helm's server-side apply leaves behind, which Helm 3
 does not produce.
 The Kind version must exactly match `support/kubernetes.json`; kubectl must be
-within one minor of the selected API server. The selected remote host only
+within one minor of the selected API server. The harness pulls the load
+balancer image that kind version runs by the digest `kindLoadBalancer` pins
+there, before kind runs, and removes it afterwards only if it pulled it. The selected remote host only
 needs the Docker daemon represented by the chosen context.
 
 Required inputs:
@@ -57,10 +59,11 @@ Overrides supplied with `E2E_REGISTRY_IMAGE`, `E2E_POSTGRES_SOURCE_IMAGE`, and
 `E2E_MYSQL_SOURCE_IMAGE` must also be digest-pinned. The tag of
 `E2E_POSTGRES_SOURCE_IMAGE` has to name a PostgreSQL major version, and both
 PostgreSQL servers are held to it. The tag of `E2E_MYSQL_SOURCE_IMAGE` has to
-name a MySQL release line, such as `8.4` or `9.7`, and the image has to declare
-that line as `MYSQL_MAJOR`. `E2E_POSTGRES_IMAGE_CREATED` and
-`E2E_MYSQL_IMAGE_CREATED`, when they are set, name the day Docker has to report
-for that engine's image.
+name a MySQL release line, such as `8.4`, `9.7` or `26.10`, and the release the
+image declares as `MYSQL_VERSION` has to be on that line. `MYSQL_MAJOR` is not
+read: an innovation image such as 26.10 declares it as `innovation`.
+`E2E_POSTGRES_IMAGE_CREATED` and `E2E_MYSQL_IMAGE_CREATED`, when they are set,
+name the day Docker has to report for that engine's image.
 
 `DOCKER_CONTEXT` defaults to `remote-dev-container`. The harness rejects the
 local default and OrbStack contexts, and it derives an SSH tunnel from the
@@ -372,11 +375,13 @@ the container's private environment without printing it. Every observed Job UID
 must have a complete terminal log audit. Terminal Jobs are re-read by exact UID, their Pods
 are selected by controller owner UID rather than a reusable name label, and
 every exact terminated Pod and container is rechecked after its log scan before
-the Job UID is certified. Exact operation results are extracted from one
-complete integrity-bound frame of that runner protocol by the production
-parser, rather than inferred from Job success alone. Every parsed frame is also bound to the
-CR's persisted active-operation ID and Job UID and to the exact `ADDED` Job
-annotation, so a stale or foreign frame cannot satisfy the suite. Any stdout
+the Job UID is certified. Exact operation results are read by production
+code rather than inferred from Job success alone: for a Job built for durable
+delivery, from the result records the receiver stored, through the loader the
+manager uses; for a Job without it, from one complete integrity-bound frame of
+that runner protocol in the log, by the production parser. Every result is also
+bound to the CR's persisted active-operation ID and Job UID and to the exact
+`ADDED` Job annotation, so a stale or foreign result cannot satisfy the suite. Any stdout
 or stderr truncation is fatal because discarded output cannot be credential
 audited. Log followers cover the manager replacement and active-Pod deletion
 windows until natural EOF. The Pod-deletion proof adds and removes only its
@@ -473,8 +478,10 @@ Every wait audits the Jobs that finished since the last reading, before the
 controller's TTL can delete them: their objects, their Pods and every container
 log are scanned for the fixture credentials, and a completed operation Job's
 Job, Pod, settled log and result are kept in memory for the proofs that read
-its history later. Results are read with `resultframe`, which wraps the
-production parser. The phase keeps three ledgers in memory -- the Jobs it
+its history later. A durable Job's result is read from the records the
+receiver stored, even when its log is empty; a Job without delivery has its
+result read from the log with `resultframe`, which wraps the production
+parser. The phase keeps three ledgers in memory -- the Jobs it
 observed, and the Jobs it audited broadly and fully -- and the fault scenarios
 add to the same ledgers, so the closing audit holds every Job the phase saw,
 the fault Jobs included.
