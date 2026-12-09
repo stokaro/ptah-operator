@@ -552,6 +552,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:493e5f106edd552d9fda474fe680be4dd20b101e4060d212c098c60646c41d39",
       "reason": "The API types the runner links gained urlFromSecretProviderClass beside urlFrom in a target, a development database and a drift check's shadow, and urlFrom became optional (#831). The runner reads a database URL from the same file under the same variable whether a Secret volume or a SecretProviderClass's CSI volume holds it. A Job that names a development database file and gets no URL from it, because the class did not write the object or the file is empty, is refused with missing_dev before the child, rather than plan without a development database. Only a Plan's Job names that file, and no variable was added. The refusal is an error code and message in the frame every release reads, so a controller of either side reads what this runner writes. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:0d336cb13dac0493a547d494d16e0c75f56277803b34eb0a117b0527b208ca18",
+      "reason": "Read an S3 source (#679). A Resolve with an S3 source reads one object itself, with no Ptah child: a path-style GetObject, signed with SigV4 from the key-pair files or unsigned, held to the pinned object digest before it is read as an archive. Its frame carries resolvedDownloadDigest, the content digest and bytes, and resolvedVersionId, the version the endpoint served. A new fetch mode, --fetch-s3-source, reads the bound version before an operation, held to both digests, and writes no byte past the 64 MiB bound. Before any request the runner refuses as invalid_s3_access a key pair for another endpoint or bucket, half a key pair, a token or grant with no key pair, a CA that does not give its granted digest and a CA pin with no CA; what the endpoint refuses is s3_source_refused, with a hint naming s3:GetObjectVersion when a version is denied. Other sources are unchanged, and an older manager meets none of it: its Jobs run its own runner, and it harvests only Jobs its binding rebuilds. Protocol 1 stays."
     }
   ]
 }
