@@ -1214,6 +1214,12 @@ func knownSeverity(value string) bool {
 	}
 }
 
+// dialectMatches reports whether dialect may appear where engine is expected.
+// engine is a configured engine, or the dialect a plan's manifest recorded:
+// pkg/planread holds a stored document to its manifest's dialect, so every
+// dialect Ptah writes has to match itself. Engine mysql covers a MariaDB
+// server, whose documents say mariadb; a manifest that says mariadb takes a
+// document that says the same.
 func dialectMatches(engine, dialect string) bool {
 	engine = strings.ToLower(strings.TrimSpace(engine))
 	dialect = strings.ToLower(strings.TrimSpace(dialect))
@@ -1222,6 +1228,8 @@ func dialectMatches(engine, dialect string) bool {
 		return dialect == "postgres" || dialect == "postgresql"
 	case "mysql":
 		return dialect == "mysql" || dialect == "mariadb"
+	case "mariadb":
+		return dialect == "mariadb"
 	default:
 		return false
 	}

@@ -154,7 +154,7 @@ func (d *dataPlane) planSizeBoundaries() {
 				return reading{}
 			}
 			current := window.waitForSchema("the real native approval gate", planAwaitingApproval)
-			d.assertPlan(name, reference, digest, dialect, false, before, before, false)
+			d.assertPlan(name, reference, digest, engine, false, before, before, false)
 			plan := d.schemaPlan(current.Status.Plan.Name)
 			planClient := operationSQLClient{resourceUID: string(current.UID), jobUID: d.captured.jobUID, podUID: d.captured.podUID, operation: "plan"}
 			observe := window.resultControl(current, "observe", before)
@@ -176,7 +176,7 @@ func (d *dataPlane) planSizeBoundaries() {
 		d.check(err, "derive the exact native executable boundary")
 		maximum := create("maximum", repeated, suffix, false)
 		document, _ := d.rebuildPlanDocument(maximum.plan)
-		d.check(executablePlanAtLimit(maximum.plan, document, dialect, repeated, suffix), "bind the complete 16-chunk maximum plan to its real native SQL")
+		d.check(executablePlanAtLimit(maximum.plan, document, engine, d.planDialect(engine), repeated, suffix), "bind the complete 16-chunk maximum plan to its real native SQL")
 		beforeApply := d.checkpointJobs(maximum.schema, "apply")
 		beforeSQL := maximum.window.audit.snapshot()
 		approval := "e2e-size-" + engine + "-approved"
@@ -206,7 +206,7 @@ func planSizeTableCount(f *faultRun, engine, database string) string {
 func verifyPlanSizeDefaults(f *faultRun, engine, database string, repeated, suffix int) {
 	f.t.Helper()
 	if engine == "mysql" {
-		actual := f.query(engine, database, "SELECT CONCAT(COUNT(*), ':', SUM(CHAR_LENGTH(column_default)), ':', SUM(CHAR_LENGTH(column_default)-CHAR_LENGTH(REPLACE(column_default,'<','')))) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name LIKE 'e2e_plan_size_limit_%' AND column_name='payload'")
+		actual := f.query(engine, database, mysqlPlanSizeDefaultsQuery(f.in.MySQLServer))
 		if actual != fmt.Sprintf("100:%d:%d", repeated+suffix, repeated) || planSizeTableCount(f, engine, database) != "100" {
 			f.fatalf("the maximum MySQL Apply did not persist every exact native default")
 		}

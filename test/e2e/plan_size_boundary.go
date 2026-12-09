@@ -57,7 +57,33 @@ func (c planSizeCalibration) lengths(size int) (int, int, error) {
 	return (size - c.envelope) / c.repeatedWidth, (size - c.envelope) % c.repeatedWidth, nil
 }
 
-func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, dialect string, repeated, suffix int) error {
+// mysqlStringDefault is what a query reads for a string column's default, as
+// the text the default holds, on the server the driver started for engine
+// mysql. MySQL reports COLUMN_DEFAULT as that text. MariaDB reports it as the
+// SQL literal, quotes included: DEFAULT '<<x' reads back as '<<x' there and as
+// <<x on MySQL. A MariaDB default that is not a quoted literal reads as NULL,
+// so a sum over it falls short instead of passing.
+func mysqlStringDefault(server string) string {
+	if server == "mariadb" {
+		return "IF(column_default LIKE '''%''', SUBSTRING(column_default, 2, CHAR_LENGTH(column_default) - 2), NULL)"
+	}
+	return "column_default"
+}
+
+// mysqlPlanSizeDefaultsQuery reads the payload defaults the maximum plan's
+// hundred tables hold, on the server named: how many there are, their total
+// length, and how many of those characters are the repeated '<'.
+func mysqlPlanSizeDefaultsQuery(server string) string {
+	return "SELECT CONCAT(COUNT(*), ':', SUM(CHAR_LENGTH(d)), ':', SUM(CHAR_LENGTH(d)-CHAR_LENGTH(REPLACE(d,'<','')))) " +
+		"FROM (SELECT " + mysqlStringDefault(server) + " AS d FROM information_schema.columns WHERE table_schema=DATABASE() " +
+		"AND table_name LIKE 'e2e_plan_size_limit_%' AND column_name='payload') AS defaults"
+}
+
+// executablePlanAtLimit holds the 8 MiB plan to its 16 full chunks and to the
+// statements the fixture generated, in the dialect planDialect names. The
+// engine decides their shape: a MySQL or MariaDB server is sent a hundred
+// tables, PostgreSQL one.
+func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, engine, dialect string, repeated, suffix int) error {
 	if plan == nil || int64(len(document)) != plancontract.MaxExecutableBytes || plan.Spec.Size != plancontract.MaxExecutableBytes ||
 		len(plan.Spec.Chunks) != plancontract.MaxChunks || repeated <= 0 || suffix < 0 || suffix > 5 {
 		return errors.New("the operational plan did not reach the exact executable byte and chunk limits")
@@ -68,8 +94,9 @@ func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, d
 		}
 	}
 	parsed, err := parsePlanDocument(document)
+	mysql := engine == "mysql"
 	statements := 1
-	if dialect == "mysql" {
+	if mysql {
 		statements = 100
 	}
 	if err != nil || parsed.FormatVersion != 1 || parsed.Dialect != dialect || parsed.Destructive == nil || *parsed.Destructive ||
@@ -80,7 +107,7 @@ func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, d
 	for i := range statements {
 		name := "e2e_plan_size_limit"
 		count, ascii := repeated, suffix
-		if dialect == "mysql" {
+		if mysql {
 			name = fmt.Sprintf("e2e_plan_size_limit_%03d", i)
 			count, ascii = repeated/statements, 0
 			if i < repeated%statements {
@@ -98,7 +125,7 @@ func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, d
 		// is named in the schema the database placed it in
 		// (stokaro/ptah#6132).
 		opening := "CREATE TABLE `" + name + "` ("
-		if dialect != "mysql" {
+		if !mysql {
 			opening = `CREATE TABLE "public"."` + name + `" (`
 		}
 		matches := 0
