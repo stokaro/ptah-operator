@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from profile_lab import (QUOTA, Lab, archive, database_service, preflight_failures, profile_freeze, profile_values,
-                         read_environment, receive, registry_secrets, write_environment)
+from profile_lab import (QUOTA, Lab, archive, database_service, frozen_digest, preflight_failures, profile_freeze,
+                         profile_values, read_environment, receive, registry_secrets, write_environment)
 from profile_network import bind_policy, task_expectations
 
 
@@ -113,6 +113,48 @@ class FreezeTest(unittest.TestCase):
             self.assertIn(path, str(refusal.exception))
         with self.assertRaises(ValueError):
             profile_freeze(self.freeze({'matrix.md': b'54'}), files.__getitem__)
+
+    MANIFEST = (b'{\n  "schemaVersion": 1,\n  "lastVerified": "2026-12-08",\n  "kindVersion": "v0.33.0",\n'
+                b'  "releases": [\n    {\n      "minor": "1.37"\n    }\n  ]\n}\n')
+
+    def unpinned_freeze(self):
+        entry = {'path': 'support/kubernetes.json', 'unpinnedFields': ['lastVerified']}
+        entry['sha256'] = frozen_digest(entry, self.MANIFEST)
+        matrix = {'path': 'matrix.md', 'sha256': hashlib.sha256(b'54').hexdigest()}
+        return json.dumps({'revision': 144, 'sourceFiles': [entry], 'functionalMatrix': matrix}).encode()
+
+    def test_the_freeze_leaves_out_only_the_verification_date(self):
+        raw = self.unpinned_freeze()
+        self.assertNotEqual(json.loads(raw)['sourceFiles'][0]['sha256'], hashlib.sha256(self.MANIFEST).hexdigest())
+        for name, manifest in {'unchanged': self.MANIFEST,
+                               'another date': self.MANIFEST.replace(b'2026-12-08', b'2026-12-29')}.items():
+            with self.subTest(name):
+                files = {'support/kubernetes.json': manifest, 'matrix.md': b'54'}
+                self.assertEqual(profile_freeze(raw, files.__getitem__)['revision'], 144)
+        for name, manifest in {
+            'another kind version': self.MANIFEST.replace(b'v0.33.0', b'v0.34.0'),
+            'another minor': self.MANIFEST.replace(b'"1.37"', b'"1.38"'),
+            'no lastVerified': self.MANIFEST.replace(b'  "lastVerified": "2026-12-08",\n', b''),
+            'lastVerified twice': self.MANIFEST.replace(b'  "kindVersion"', b'  "lastVerified": "2026-12-08",\n  "kindVersion"'),
+            'lastVerified nested': self.MANIFEST.replace(b'      "minor"', b'      "lastVerified": "2026-12-08",\n      "minor"'),
+            'lastVerified not dated': self.MANIFEST.replace(b'2026-12-08', b'recently'),
+            'reformatted': self.MANIFEST.replace(b'\n  ', b'\n    '),
+        }.items():
+            with self.subTest(name), self.assertRaises(ValueError) as refusal:
+                profile_freeze(raw, {'support/kubernetes.json': manifest, 'matrix.md': b'54'}.__getitem__)
+            self.assertIn('support/kubernetes.json', str(refusal.exception))
+
+    def test_no_other_file_or_member_can_be_left_out(self):
+        whole = {'path': 'support/kubernetes.json', 'sha256': hashlib.sha256(self.MANIFEST).hexdigest()}
+        self.assertNotEqual(frozen_digest(whole, self.MANIFEST.replace(b'2026-12-08', b'2026-12-29')), whole['sha256'])
+        for name, entry in {
+            'another file': {'path': 'support/ptah.json', 'unpinnedFields': ['lastVerified']},
+            'another member': {'path': 'support/kubernetes.json', 'unpinnedFields': ['kindVersion']},
+            'a second member': {'path': 'support/kubernetes.json', 'unpinnedFields': ['lastVerified', 'kindVersion']},
+            'lastVerified repeated': {'path': 'support/kubernetes.json', 'unpinnedFields': ['lastVerified', 'lastVerified']},
+        }.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                frozen_digest(entry, self.MANIFEST)
 
     def test_the_real_freeze_matches_this_checkout(self):
         root = Path(__file__).resolve().parents[3]
