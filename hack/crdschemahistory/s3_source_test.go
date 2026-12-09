@@ -2,11 +2,11 @@ package crdschemahistory
 
 import "testing"
 
-// TestS3SourceBreakHoldsForEveryVersion26Object holds the declared break to
-// its reason: every rule schema version 27 changes or adds holds for each
-// shape a version 26 schema admitted, and each refuses an object it exists to
+// TestS3SourceBreakHoldsForEveryVersion27Object holds the declared break to
+// its reason: every rule schema version 28 changes or adds holds for each
+// shape a version 27 schema admitted, and each refuses an object it exists to
 // refuse, so the evaluation is not vacuous.
-func TestS3SourceBreakHoldsForEveryVersion26Object(t *testing.T) {
+func TestS3SourceBreakHoldsForEveryVersion27Object(t *testing.T) {
 	t.Parallel()
 	policy := map[string]any{"name": "verification", "key": "policy.yaml"}
 	configMap := map[string]any{"name": "orders-schema", "items": []any{map[string]any{"key": "a", "path": "a.sql"}}}
@@ -34,7 +34,7 @@ func TestS3SourceBreakHoldsForEveryVersion26Object(t *testing.T) {
 	}
 	for _, source := range sources {
 		if !evaluateRule(t, ruleOneOfFiveSources, source) {
-			t.Errorf("%q refuses the version 26 source %v", ruleOneOfFiveSources, source)
+			t.Errorf("%q refuses the version 27 source %v", ruleOneOfFiveSources, source)
 		}
 		if !evaluateRule(t, ruleSchemaS3File, map[string]any{"desired": source}) {
 			t.Errorf("%q refuses the schema spec desiring %v", ruleSchemaS3File, source)
@@ -45,7 +45,7 @@ func TestS3SourceBreakHoldsForEveryVersion26Object(t *testing.T) {
 	}
 	for _, binding := range bindings {
 		if !evaluateRule(t, ruleOneOfFiveBindings, binding) {
-			t.Errorf("%q refuses the version 26 binding %v", ruleOneOfFiveBindings, binding)
+			t.Errorf("%q refuses the version 27 binding %v", ruleOneOfFiveBindings, binding)
 		}
 	}
 	for rule, self := range map[string]map[string]any{
