@@ -4,8 +4,8 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "27"
-    operator.ptah.run/crd-schema-digest: "sha256:2ed53407a6fc36d6ab45e7f2d94d2a177c4a8bca9440f64b3f8b185909e65d1e"
+    operator.ptah.run/crd-schema-version: "28"
+    operator.ptah.run/crd-schema-digest: "sha256:a177a619964650a9ea8b0cda6bb95f1ddbba59bc9c140d10115abd82a024b26a"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahschemas.operator.ptah.run
 spec:
@@ -274,6 +274,92 @@ spec:
                     required:
                     - name
                     type: object
+                  s3:
+                    properties:
+                      authFrom:
+                        properties:
+                          name:
+                            maxLength: 253
+                            minLength: 1
+                            type: string
+                        required:
+                        - name
+                        type: object
+                      bucket:
+                        maxLength: 63
+                        minLength: 3
+                        pattern: ^[a-z0-9][a-z0-9._-]*[a-z0-9]$
+                        type: string
+                      digest:
+                        pattern: ^sha256:[0-9a-f]{64}$
+                        type: string
+                      endpoint:
+                        maxLength: 267
+                        minLength: 9
+                        pattern: ^https://([A-Za-z0-9.-]+|\[[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*\])(:[0-9]{1,5})?$
+                        type: string
+                      format:
+                        enum:
+                        - File
+                        - TarGzip
+                        - Zip
+                        type: string
+                      key:
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: ^(?:[^./\x00-\x1f\x7f][^/\x00-\x1f\x7f]*|\.[^./\x00-\x1f\x7f][^/\x00-\x1f\x7f]*|\.\.[^/\x00-\x1f\x7f]+)(?:/(?:[^./\x00-\x1f\x7f][^/\x00-\x1f\x7f]*|\.[^./\x00-\x1f\x7f][^/\x00-\x1f\x7f]*|\.\.[^/\x00-\x1f\x7f]+))*$
+                        type: string
+                      path:
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: ^(\.|(?:[^./\\\x00-\x1f\x7f][^/\\\x00-\x1f\x7f]*|\.[^./\\\x00-\x1f\x7f][^/\\\x00-\x1f\x7f]*|\.\.[^/\\\x00-\x1f\x7f]+)(?:/(?:[^./\\\x00-\x1f\x7f][^/\\\x00-\x1f\x7f]*|\.[^./\\\x00-\x1f\x7f][^/\\\x00-\x1f\x7f]*|\.\.[^/\\\x00-\x1f\x7f]+))*)$
+                        type: string
+                      region:
+                        maxLength: 64
+                        minLength: 1
+                        pattern: ^[a-z0-9-]+$
+                        type: string
+                      transport:
+                        properties:
+                          caFrom:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
+                        x-kubernetes-validations:
+                        - message: caFrom must name a required ConfigMap key
+                          rule: '!has(self.caFrom) || (self.caFrom.name.size() > 0
+                            && self.caFrom.key.size() > 0 && (!has(self.caFrom.optional)
+                            || !self.caFrom.optional))'
+                      versionId:
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: ^[!-~]+$
+                        type: string
+                    required:
+                    - bucket
+                    - digest
+                    - endpoint
+                    - format
+                    - key
+                    - path
+                    - region
+                    type: object
+                    x-kubernetes-validations:
+                    - message: with format File, path is the one name the object is
+                        given
+                      rule: self.format != 'File' || (self.path != '.' && !self.path.contains('/'))
+                    - message: key holds at most 1024 bytes
+                      rule: bytes(self.key).size() <= 1024
                   sourcePolicyFrom:
                     properties:
                       key:
@@ -324,18 +410,19 @@ spec:
                     x-kubernetes-map-type: atomic
                 type: object
                 x-kubernetes-validations:
-                - message: set exactly one of ociRef, configMap, git and https
-                  rule: '[has(self.ociRef), has(self.configMap), has(self.git), has(self.https)].filter(set,
-                    set).size() == 1'
+                - message: set exactly one of ociRef, configMap, git, https and s3
+                  rule: '[has(self.ociRef), has(self.configMap), has(self.git), has(self.https),
+                    has(self.s3)].filter(set, set).size() == 1'
                 - message: verificationPolicyFrom is required with ociRef and refused
-                    with configMap, git and https
+                    with configMap, git, https and s3
                   rule: has(self.ociRef) == has(self.verificationPolicyFrom)
-                - message: registryAuthFrom is refused with configMap, git and https
+                - message: registryAuthFrom is refused with configMap, git, https
+                    and s3
                   rule: has(self.ociRef) || !has(self.registryAuthFrom)
-                - message: transport is refused with configMap, git and https
+                - message: transport is refused with configMap, git, https and s3
                   rule: has(self.ociRef) || !has(self.transport) || (!has(self.transport.caFrom)
                     && (!has(self.transport.plainHTTP) || !self.transport.plainHTTP))
-                - message: sourcePolicyFrom is for configMap, git and https sources
+                - message: sourcePolicyFrom is for configMap, git, https and s3 sources
                   rule: '!has(self.sourcePolicyFrom) || !has(self.ociRef)'
                 - message: sourcePolicyFrom must name a required ConfigMap key
                   rule: '!has(self.sourcePolicyFrom) || (self.sourcePolicyFrom.name.size()
@@ -1118,6 +1205,8 @@ spec:
               rule: '!has(self.desired.git) || self.desired.git.path != ''.'''
             - message: desired.https.path selects one file for a schema
               rule: '!has(self.desired.https) || self.desired.https.path != ''.'''
+            - message: desired.s3.path selects one file for a schema
+              rule: '!has(self.desired.s3) || self.desired.s3.path != ''.'''
             - message: dev.urlFrom must name a required Secret key
               rule: '!has(self.dev) || !has(self.dev.urlFrom) || (self.dev.urlFrom.name.size()
                 > 0 && self.dev.urlFrom.key.size() > 0 && (!has(self.dev.urlFrom.optional)
@@ -1606,6 +1695,72 @@ spec:
                         type: object
                       resolvedReference:
                         type: string
+                      s3:
+                        properties:
+                          authFrom:
+                            properties:
+                              name:
+                                maxLength: 253
+                                minLength: 1
+                                type: string
+                            required:
+                            - name
+                            type: object
+                          bucket:
+                            type: string
+                          contentDigest:
+                            pattern: ^sha256:[0-9a-f]{64}$
+                            type: string
+                          digest:
+                            pattern: ^sha256:[0-9a-f]{64}$
+                            type: string
+                          endpoint:
+                            type: string
+                          format:
+                            enum:
+                            - File
+                            - TarGzip
+                            - Zip
+                            type: string
+                          key:
+                            type: string
+                          path:
+                            type: string
+                          region:
+                            type: string
+                          transport:
+                            properties:
+                              caFrom:
+                                properties:
+                                  key:
+                                    type: string
+                                  name:
+                                    default: ""
+                                    type: string
+                                  optional:
+                                    type: boolean
+                                required:
+                                - key
+                                type: object
+                                x-kubernetes-map-type: atomic
+                            type: object
+                            x-kubernetes-validations:
+                            - message: caFrom must name a required ConfigMap key
+                              rule: '!has(self.caFrom) || (self.caFrom.name.size()
+                                > 0 && self.caFrom.key.size() > 0 && (!has(self.caFrom.optional)
+                                || !self.caFrom.optional))'
+                          versionId:
+                            type: string
+                        required:
+                        - bucket
+                        - contentDigest
+                        - digest
+                        - endpoint
+                        - format
+                        - key
+                        - path
+                        - region
+                        type: object
                       snapshot:
                         properties:
                           contentDigest:
@@ -1648,10 +1803,11 @@ spec:
                           rule: '!self.plainHTTP || !has(self.caFrom)'
                     type: object
                     x-kubernetes-validations:
-                    - message: set exactly one of resolvedReference, snapshot, git
-                        and https
+                    - message: set exactly one of resolvedReference, snapshot, git,
+                        https and s3
                       rule: '[has(self.resolvedReference), has(self.snapshot), has(self.git),
-                        has(self.https)].filter(set, set).size() == 1'
+                        has(self.https), has(self.s3)].filter(set, set).size() ==
+                        1'
                   startedAt:
                     format: date-time
                     type: string
@@ -1798,6 +1954,7 @@ spec:
                         - ConfigMap
                         - Git
                         - HTTPS
+                        - S3
                         type: string
                       policy:
                         properties:
@@ -2659,6 +2816,7 @@ spec:
                             - ConfigMap
                             - Git
                             - HTTPS
+                            - S3
                             type: string
                           policy:
                             properties:
@@ -2894,6 +3052,72 @@ spec:
                         type: object
                       resolvedReference:
                         type: string
+                      s3:
+                        properties:
+                          authFrom:
+                            properties:
+                              name:
+                                maxLength: 253
+                                minLength: 1
+                                type: string
+                            required:
+                            - name
+                            type: object
+                          bucket:
+                            type: string
+                          contentDigest:
+                            pattern: ^sha256:[0-9a-f]{64}$
+                            type: string
+                          digest:
+                            pattern: ^sha256:[0-9a-f]{64}$
+                            type: string
+                          endpoint:
+                            type: string
+                          format:
+                            enum:
+                            - File
+                            - TarGzip
+                            - Zip
+                            type: string
+                          key:
+                            type: string
+                          path:
+                            type: string
+                          region:
+                            type: string
+                          transport:
+                            properties:
+                              caFrom:
+                                properties:
+                                  key:
+                                    type: string
+                                  name:
+                                    default: ""
+                                    type: string
+                                  optional:
+                                    type: boolean
+                                required:
+                                - key
+                                type: object
+                                x-kubernetes-map-type: atomic
+                            type: object
+                            x-kubernetes-validations:
+                            - message: caFrom must name a required ConfigMap key
+                              rule: '!has(self.caFrom) || (self.caFrom.name.size()
+                                > 0 && self.caFrom.key.size() > 0 && (!has(self.caFrom.optional)
+                                || !self.caFrom.optional))'
+                          versionId:
+                            type: string
+                        required:
+                        - bucket
+                        - contentDigest
+                        - digest
+                        - endpoint
+                        - format
+                        - key
+                        - path
+                        - region
+                        type: object
                       snapshot:
                         properties:
                           contentDigest:
@@ -2936,10 +3160,11 @@ spec:
                           rule: '!self.plainHTTP || !has(self.caFrom)'
                     type: object
                     x-kubernetes-validations:
-                    - message: set exactly one of resolvedReference, snapshot, git
-                        and https
+                    - message: set exactly one of resolvedReference, snapshot, git,
+                        https and s3
                       rule: '[has(self.resolvedReference), has(self.snapshot), has(self.git),
-                        has(self.https)].filter(set, set).size() == 1'
+                        has(self.https), has(self.s3)].filter(set, set).size() ==
+                        1'
                   target:
                     properties:
                       engine:
@@ -3108,6 +3333,7 @@ spec:
                         - ConfigMap
                         - Git
                         - HTTPS
+                        - S3
                         type: string
                       policy:
                         properties:
@@ -3254,6 +3480,42 @@ spec:
                     type: string
                   resolvedReference:
                     type: string
+                  s3:
+                    properties:
+                      bucket:
+                        type: string
+                      contentDigest:
+                        pattern: ^sha256:[0-9a-f]{64}$
+                        type: string
+                      digest:
+                        pattern: ^sha256:[0-9a-f]{64}$
+                        type: string
+                      endpoint:
+                        type: string
+                      format:
+                        enum:
+                        - File
+                        - TarGzip
+                        - Zip
+                        type: string
+                      key:
+                        type: string
+                      path:
+                        type: string
+                      region:
+                        type: string
+                      versionId:
+                        type: string
+                    required:
+                    - bucket
+                    - contentDigest
+                    - digest
+                    - endpoint
+                    - format
+                    - key
+                    - path
+                    - region
+                    type: object
                   size:
                     format: int64
                     type: integer

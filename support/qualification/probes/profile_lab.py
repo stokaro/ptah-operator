@@ -75,6 +75,28 @@ def registry_secrets(namespace, host, credentials):
     ]
 
 
+UNPINNED_MANIFEST = 'support/kubernetes.json'
+LAST_VERIFIED_LINE = re.compile(rb'^  "lastVerified": "[0-9]{4}-[0-9]{2}-[0-9]{2}",$', re.MULTILINE)
+
+
+def frozen_digest(entry, raw):
+    """The SHA-256 the freeze records for an input, as hack/acceptancecoverage computes it.
+
+    An entry may leave out one member, lastVerified of support/kubernetes.json:
+    the support-window updater moves that date when nothing else changes, and
+    qualification measures the minors and images rather than the day they were
+    last confirmed. Its digest is over the bytes with that date emptied.
+    """
+    unpinned = entry.get('unpinnedFields', [])
+    if unpinned:
+        if entry['path'] != UNPINNED_MANIFEST or unpinned != ['lastVerified']:
+            raise ValueError(f"{entry['path']}: the freeze may leave out only lastVerified of {UNPINNED_MANIFEST}, not {unpinned}")
+        if raw.count(b'"lastVerified"') != 1 or len(LAST_VERIFIED_LINE.findall(raw)) != 1:
+            raise ValueError(f"{entry['path']} must hold lastVerified once, as a top-level date line, for the freeze to leave it out")
+        raw = LAST_VERIFIED_LINE.sub(b'  "lastVerified": "",', raw)
+    return sha(raw)
+
+
 def profile_freeze(raw, read):
     """The freeze revision a lab measures against, once every input it pins matches.
 
@@ -86,7 +108,7 @@ def profile_freeze(raw, read):
     if not freeze['sourceFiles']:
         raise ValueError('the freeze pins no inputs')
     for entry in entries:
-        if sha(read(entry['path'])) != entry['sha256']:
+        if frozen_digest(entry, read(entry['path'])) != entry['sha256']:
             raise ValueError(f"{entry['path']} differs from freeze revision {freeze['revision']}")
     return {'revision': freeze['revision'], 'sha256': sha(raw), 'inputs': len(entries)}
 

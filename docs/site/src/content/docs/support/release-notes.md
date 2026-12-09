@@ -20,13 +20,14 @@ out of silence.
 
 **Before you upgrade.** The manager image is new, so keep `--force-conflicts`
 on the upgrade, and let every Apply finish first. A database URL can now come
-from a SecretProviderClass, so the CRD schema version moves from 26 to 27 and
-the controller-state version from 1 to 2. Once this release's hook has updated
-the CRDs, 0.2.19's CRD hook refuses [a rollback](../../use/operations/#rollback)
-to 0.2.19, since they are newer than 0.2.19 reads. The controller-state version
-is part of the execution binding, so the upgrade retires the binding: approve
-again whatever was waiting, after the resource has read its database and
-planned. A read still running when the new manager starts runs again.
+from a SecretProviderClass and a source can be an S3 object, so the CRD schema
+version moves from 26 to 28 and the controller-state version from 1 to 2. Once
+this release's hook has updated the CRDs, 0.2.19's CRD hook refuses
+[a rollback](../../use/operations/#rollback) to 0.2.19, since they are newer
+than 0.2.19 reads. The controller-state version is part of the execution
+binding, so the upgrade retires the binding: approve again whatever was
+waiting, after the resource has read its database and planned. A read still
+running when the new manager starts runs again.
 
 An Apply whose Job 0.2.19 created is not waited for: its claim was recorded
 under the earlier controller state, so the new manager records it with outcome
@@ -67,6 +68,21 @@ The runner protocol and the executor, Ptah v0.35.1, are those of 0.2.19.
   Plan with `missing_dev` before Ptah starts, as it refuses one whose class
   writes no URL, and the message names the Secret key or the class object to
   fix.
+- **A schema or a migration can be read from an S3-compatible bucket.**
+  `spec.desired.s3` and `spec.artifact.s3` name an endpoint, a region, a
+  bucket, a key and the SHA-256 of the object's bytes, and the runner reads the
+  object with one path-style GetObject request, unsigned or signed with a key
+  pair from a Secret whose `host` and optional `bucket` keys the fetch is held
+  to. A versioned bucket's version is recorded at Resolve and read by every
+  later operation. A source policy bounds it with `allowedS3Buckets`. No AWS
+  credential chain or workload identity is read, and no redirect is followed.
+  [From S3](../../use/sources/#from-s3) has the fields.
+- **An HTTPS fetch has room for what Ptah's pull admits.** Its work volume held
+  64 MiB, which is also Ptah's download bound, so a download of that size
+  under `transport.caFrom` failed for lack of space beside the runner's copy of
+  the CA, a larger one served without a length failed the same way rather than
+  as too large, and so could 64 MiB selected in many small files. The
+  `fetch-https-source` step's volumes are now sized from those bounds.
 
 ## 0.2.19
 

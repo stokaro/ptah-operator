@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-11-24T04:28:30.622782+00:00",
+  "frozenAt": "2026-12-09T17:59:26.084208+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -20,7 +20,10 @@
     },
     {
       "path": "support/kubernetes.json",
-      "sha256": "b47ea6bffd4493badc6182595f61dd959502836eca1936e4d84ec63cf038cace"
+      "sha256": "64a6fb8e711a877e8a40319070112aab2d98ecd7cf8e2998c08c3b6340d81e97",
+      "unpinnedFields": [
+        "lastVerified"
+      ]
     },
     {
       "path": "support/e2e-suites.json",
@@ -79,10 +82,10 @@
     "disposition": "v0.2.18 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 142,
+  "revision": 143,
   "supersedes": {
-    "freezeCommit": "d46e9c363f4a9f20f01da1a6b9a6807a0cec6fcc",
-    "sha256": "a7121d7b3a1aad9011ed833edbeefb5254ae56fc0b3de5ad537d7595eb0bb816"
+    "freezeCommit": "23f3198e1e7275e93ff9c88f40283fc3e8ab81c3",
+    "sha256": "2b98a4f286b47dfaf6ee6dbb9c93b835046a471ca94ba46fcaf4f8c9a7908ee0"
   },
-  "revisionReason": "support/kubernetes.json pins the load balancer image kind v0.33.0 runs, which the acceptance harness now pulls itself. The supported minors, node images, kind version, lines, phases, cells, platforms, the profile and its targets are unchanged."
+  "revisionReason": "The digest of support/kubernetes.json leaves out lastVerified, the date the scheduled updater moves every three weeks when nothing else changes, so a date-only checkpoint no longer needs a freeze revision; any other change to the file still does. The file now records 2026-12-08 as that date. The supported minors, node images, kind version, load balancer pin, lines, phases, cells, platforms, the profile and its targets are unchanged."
 }
