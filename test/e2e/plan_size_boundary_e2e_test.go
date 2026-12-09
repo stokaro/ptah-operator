@@ -206,7 +206,7 @@ func planSizeTableCount(f *faultRun, engine, database string) string {
 func verifyPlanSizeDefaults(f *faultRun, engine, database string, repeated, suffix int) {
 	f.t.Helper()
 	if engine == "mysql" {
-		actual := f.query(engine, database, "SELECT CONCAT(COUNT(*), ':', SUM(CHAR_LENGTH(column_default)), ':', SUM(CHAR_LENGTH(column_default)-CHAR_LENGTH(REPLACE(column_default,'<','')))) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name LIKE 'e2e_plan_size_limit_%' AND column_name='payload'")
+		actual := f.query(engine, database, mysqlPlanSizeDefaultsQuery(f.in.MySQLServer))
 		if actual != fmt.Sprintf("100:%d:%d", repeated+suffix, repeated) || planSizeTableCount(f, engine, database) != "100" {
 			f.fatalf("the maximum MySQL Apply did not persist every exact native default")
 		}

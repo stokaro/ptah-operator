@@ -205,3 +205,30 @@ func TestPlanSizeOversizedNativeRefusal(t *testing.T) {
 		})
 	}
 }
+
+// MariaDB reports a string column's default as its quoted literal and MySQL as
+// the text, so the maximum plan's defaults are read through the quotes on
+// MariaDB alone. The two queries differ in that expression and nowhere else. A
+// run on 2026-12-09 against mariadb:12.3 and mysql:8.4, over the hundred-table
+// shape with 1234 repeated bytes and a 3-byte suffix, read 100:1237:1234 with
+// each server's query, 100:1437:1234 with the MySQL query on MariaDB, and NULL
+// with the MariaDB query on MySQL.
+func TestPlanSizeDefaultsAreReadThroughMariaDBQuotes(t *testing.T) {
+	t.Parallel()
+	mysql, mariadb := mysqlPlanSizeDefaultsQuery("mysql"), mysqlPlanSizeDefaultsQuery("mariadb")
+	if !strings.Contains(mysql, "SELECT column_default AS d FROM information_schema.columns") {
+		t.Fatalf("the MySQL query does not read the default as MySQL reports it:\n%s", mysql)
+	}
+	unquote := "IF(column_default LIKE '''%''', SUBSTRING(column_default, 2, CHAR_LENGTH(column_default) - 2), NULL)"
+	if strings.Count(mariadb, unquote) != 1 {
+		t.Fatalf("the MariaDB query does not read the default inside its quotes:\n%s", mariadb)
+	}
+	if strings.Replace(mariadb, unquote, "column_default", 1) != mysql {
+		t.Fatalf("the two queries differ beyond the default they read:\n%s\n%s", mysql, mariadb)
+	}
+	for _, server := range []string{"", "MySQL", "postgresql"} {
+		if mysqlPlanSizeDefaultsQuery(server) != mysql {
+			t.Errorf("server %q is read as MariaDB", server)
+		}
+	}
+}
