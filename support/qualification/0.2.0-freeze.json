@@ -20,7 +20,10 @@
     },
     {
       "path": "support/kubernetes.json",
-      "sha256": "edd5f347e5af9b036d5efbacfadd27b3a304b546c5a5f04858ebd0b4e5b96213"
+      "sha256": "64a6fb8e711a877e8a40319070112aab2d98ecd7cf8e2998c08c3b6340d81e97",
+      "unpinnedFields": [
+        "lastVerified"
+      ]
     },
     {
       "path": "support/e2e-suites.json",
@@ -84,5 +87,5 @@
     "freezeCommit": "23f3198e1e7275e93ff9c88f40283fc3e8ab81c3",
     "sha256": "2b98a4f286b47dfaf6ee6dbb9c93b835046a471ca94ba46fcaf4f8c9a7908ee0"
   },
-  "revisionReason": "support/kubernetes.json records 2026-12-08 as the date the scheduled updater last verified the window. The supported minors, node images, kind version, load balancer pin, lines, phases, cells, platforms, the profile and its targets are unchanged."
+  "revisionReason": "The digest of support/kubernetes.json leaves out lastVerified, the date the scheduled updater moves every three weeks when nothing else changes, so a date-only checkpoint no longer needs a freeze revision; any other change to the file still does. The file now records 2026-12-08 as that date. The supported minors, node images, kind version, load balancer pin, lines, phases, cells, platforms, the profile and its targets are unchanged."
 }
