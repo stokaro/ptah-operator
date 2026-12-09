@@ -123,6 +123,50 @@ func TestSQLKeepsTheStatementsThePlanHolds(t *testing.T) {
 	}
 }
 
+// Ptah writes a MariaDB server's plan in dialect mariadb and the manager copies
+// that into the manifest, so both reads take such a plan. The manifest's
+// dialect still binds the document: a document in another dialect is refused.
+func TestLoadReadsAMariaDBPlan(t *testing.T) {
+	t.Parallel()
+	statement := "CREATE TABLE `customers` (`id` bigint NOT NULL, PRIMARY KEY (`id`))"
+	document := func(dialect string) []byte {
+		written := planreadtest.Document(t, []string{statement})
+		postgres := []byte(`"dialect":"postgresql"`)
+		if bytes.Count(written, postgres) != 1 {
+			t.Fatalf("the document does not name its dialect once: %s", written)
+		}
+		return bytes.Replace(written, postgres, []byte(`"dialect":"`+dialect+`"`), 1)
+	}
+	mariadb := func(spec *operatorv1alpha1.PtahSchemaPlanSpec) { spec.Dialect = "mariadb" }
+	ctx := context.Background()
+
+	lab := planreadtest.NewLab(t, "storefront")
+	lab.SetCurrent(t, lab.PublishDocument(t, document("mariadb"), "v1", mariadb))
+	plan, err := planread.Load(ctx, lab.Client(), planreadtest.Namespace, "storefront", planread.Current)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if plan.SQL() != statement+";\n" {
+		t.Fatalf("Load() SQL is %q", plan.SQL())
+	}
+	shown, err := planread.LoadForDisplay(ctx, lab.Client(), planreadtest.Namespace, "storefront", planread.Current)
+	if err != nil {
+		t.Fatalf("LoadForDisplay() error = %v", err)
+	}
+	if len(shown.UnreadFields) != 0 || len(shown.Statements) != 1 {
+		t.Fatalf("LoadForDisplay() = %d statements, unread %v", len(shown.Statements), shown.UnreadFields)
+	}
+
+	other := planreadtest.NewLab(t, "warehouse")
+	other.SetCurrent(t, other.PublishDocument(t, document("mysql"), "v1", mariadb))
+	if _, err := planread.Load(ctx, other.Client(), planreadtest.Namespace, "warehouse", planread.Current); !errors.Is(err, planread.ErrUnsupported) {
+		t.Fatalf("Load() of a mysql document under a mariadb manifest error = %v, want ErrUnsupported", err)
+	}
+	if _, err := planread.LoadForDisplay(ctx, other.Client(), planreadtest.Namespace, "warehouse", planread.Current); !errors.Is(err, planread.ErrUnsupported) {
+		t.Fatalf("LoadForDisplay() of a mysql document under a mariadb manifest error = %v, want ErrUnsupported", err)
+	}
+}
+
 // A reader without the grant on chunks is told so by the API server, and
 // that answer reaches the caller unchanged: it is a missing grant, not a
 // broken plan, and the caller has to be able to say which.

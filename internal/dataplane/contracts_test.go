@@ -284,6 +284,47 @@ func TestDecodePlanFailsClosed(t *testing.T) {
 	}
 }
 
+// A plan is decoded against the engine the schema configures, and pkg/planread
+// decodes a stored one against the dialect its manifest recorded. Every dialect
+// Ptah writes therefore has to be accepted where it is itself expected, and a
+// MariaDB server's plan, which says mariadb, has to be readable both ways. A
+// manifest's dialect still refuses a document written in another one.
+func TestDecodePlanHoldsTheDialectToTheExpectedOne(t *testing.T) {
+	t.Parallel()
+	accepted := map[string][]string{
+		"PostgreSQL": {"postgres", "postgresql"},
+		"postgres":   {"postgres", "postgresql"},
+		"postgresql": {"postgres", "postgresql"},
+		"MySQL":      {"mysql", "mariadb"},
+		"mysql":      {"mysql", "mariadb"},
+		"mariadb":    {"mariadb"},
+	}
+	documents := []string{"postgres", "postgresql", "mysql", "mariadb", "sqlite", ""}
+	examined := 0
+	for expected, dialects := range accepted {
+		for _, dialect := range documents {
+			document := `{"format_version":1,"name":"p","dialect":"` + dialect + `","from_fingerprint":"from","to_fingerprint":"to",` +
+				`"destructive":false,"statements":[{"sql":"CREATE TABLE t (id bigint)","severity":"safe","reason":"new table"}]}`
+			want := slices.Contains(dialects, dialect)
+			if _, err := dataplane.DecodePlan([]byte(document), expected); (err == nil) != want {
+				t.Errorf("DecodePlan(dialect %q, expected %q) error = %v, want accepted=%t", dialect, expected, err, want)
+			}
+			if got := dataplane.DialectMatches(expected, dialect); got != want {
+				t.Errorf("DialectMatches(%q, %q) = %t, want %t", expected, dialect, got, want)
+			}
+			examined++
+		}
+	}
+	if examined != len(accepted)*len(documents) {
+		t.Fatalf("examined %d pairs, want %d", examined, len(accepted)*len(documents))
+	}
+	for _, unknown := range []string{"sqlite", "cockroachdb", ""} {
+		if dataplane.DialectMatches(unknown, unknown) {
+			t.Errorf("DialectMatches(%q, %q) accepted a dialect no engine writes", unknown, unknown)
+		}
+	}
+}
+
 // Ptah v0.17.0 writes inputs on a statement for an engine an executable
 // provider serves. The operator plans no such engine, so the field stays
 // undeclared and refuses the plan: declaring it is a decision about what an
