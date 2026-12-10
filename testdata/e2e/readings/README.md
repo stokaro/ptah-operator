@@ -449,3 +449,40 @@ refusing copies with the one field each mistake would change. One of those
 copies carries the message the schema reported on a kind run with the runner's
 check removed, where Ptah ran and failed its TLS handshake. They name the test
 namespace, a Resolve Job and the plan, and hold no credentials or SQL.
+
+`https-republished-unreachable-schema.json` is the status the `https-sources`
+phase's `https-republished` row ended on in the database-lines job "Kubernetes
+1.37 on PostgreSQL 15 sources" (job 149010556679) of CI run 48503705138, attempt
+1, which built `f4e64b34` with the Ptah v0.35.1 executor on Kubernetes 1.37.0.
+The row printed the status with `%+v` when the phase failed, so this file is a
+transcription of that line: the generation, the phase, the three times and
+every condition, each value unchanged. The line prints times to the second, as
+the API stores them, and the fields it printed as pointers are left out. At generation 3,
+the digest pin's edit, the Resolve and the Observe succeeded, and the Plan that
+started at 09:36:28 could not open its target: at 09:36:53 the schema read
+`Failed`, with `ReconciliationFailed=True` and `DatabaseReachable=False` with
+reason `DatabaseUnreachable`, both carrying the operator's
+`database_unreachable` sentence, and the next attempt scheduled for 09:37:23.
+The row's wait ended the scenario on that reading; the rerun of the job passed.
+`TestFailedOnUnreachableTargetAcceptsTheOperatorsRetry` and
+`TestFailedOnUnreachableTargetRefusesEveryOtherReading` hold the predicate the
+source waits now go on through such a reading with to accepting it, to refusing
+`configmap-refused-schema.json` and `https-ca-pin-refused-schema.json`, and to
+refusing copies with the one field each mistake would change. It names the
+test schema's database Secret by name and key and holds no credentials or SQL.
+
+`postgresql-server-log.jsonl` is the log the data plane's PostgreSQL image
+`postgres:15-alpine@sha256:1d4031d6ed0a9b774b365f99a3c16127217eb19f699d8d43fc43b732748601ef`
+(PostgreSQL 15.19) wrote on December 10, 2026, under the logging arguments
+`databaseAuditArgs` gives it, stored byte for byte. The server was started in
+a Docker container and then asked, over TCP from inside it, for a database it
+does not have, to run `CREATE ROLE` twice with a throwaway password literal and
+to divide by zero; it was sent a partial startup packet, a `CHECKPOINT`, and one
+statement with `log_statement` turned on and off again, as the SQL audit row
+does. `TestPostgresServerLogKeepsThePhasesRowsAndNoStatementText` and
+`TestPostgresServerLogWithholdsAndCountsWhatItCannotPrint` hold what a failed
+source phase prints of the server's log to these rows: the rows of the phase's
+databases and of none, no row of statement text, never the statement field that
+holds the password literal, and the rows withheld when the scanner finds a
+protected pattern in them. The literal and the role are the capture's own and
+name nothing in a cluster.

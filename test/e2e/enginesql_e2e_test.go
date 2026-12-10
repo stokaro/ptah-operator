@@ -5,6 +5,7 @@ package e2e
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/stokaro/ptah-operator/test/e2e/harness"
@@ -53,6 +54,24 @@ func serverSQL(ctx context.Context, cluster *harness.Cluster, namespace string, 
 		return "", fmt.Errorf("unsupported engine %q", engine.name)
 	}
 	return engineExec(ctx, cluster, namespace, engine, command)
+}
+
+// databaseServerLog is what a failed phase prints of the database server's own
+// log about databases: the last rows of the PostgreSQL server's log, as
+// postgresServerLog projects them, or why they could not be read. The phases
+// that print it run on PostgreSQL; another engine's log is named as not read.
+func databaseServerLog(ctx context.Context, cluster *harness.Cluster, namespace string, engine migrationEngine,
+	scanner credentialScanner, databases ...string,
+) string {
+	if engine.name != "postgresql" {
+		return fmt.Sprintf("the %s server log is not read", engine.kind)
+	}
+	raw, err := engineExec(ctx, cluster, namespace, engine,
+		[]string{"tail", "-n", strconv.Itoa(postgresServerLogRows), postgresServerLogFile})
+	if err != nil {
+		return fmt.Sprintf("the PostgreSQL server log could not be read: %v", err)
+	}
+	return postgresServerLog([]byte(raw), scanner, databases...)
 }
 
 // engineExec runs a client command inside the engine's database Deployment.

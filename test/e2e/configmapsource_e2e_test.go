@@ -176,17 +176,27 @@ func (c *configMapRun) waitForSchema(what string, done func(*ptahv1alpha1.PtahSc
 // waitForSchemaThrough is waitForSchema that, when retrying is set, waits
 // through a failed attempt rather than ending the scenario on it: a proof that
 // could not read its snapshot fails each attempt until the snapshot is put
-// back.
+// back. Without it the wait still goes on through a target database that did
+// not answer the spec the schema holds, which the operator retries
+// (failedOnUnreachableTarget), and logs it.
 func (c *configMapRun) waitForSchemaThrough(what string, retrying bool, done func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahSchema
+	through := unreachableTargetWait{scanner: c.scanner}
 	c.wait(what, func() (bool, string) {
 		schema := &ptahv1alpha1.PtahSchema{}
 		if err := c.get(configMapSchema, schema); err != nil {
 			return false, err.Error()
 		}
 		if schema.Status.Phase == ptahv1alpha1.PhaseFailed && !retrying {
-			c.fatalf("%s failed while waiting for %s; %s", configMapSchema, what, failedConditions(c.scanner, schema.Status.Conditions))
+			note, unreachable := through.retrying(schema, schema.Generation)
+			if !unreachable {
+				c.fatalf("%s failed while waiting for %s; %s", configMapSchema, what, failedConditions(c.scanner, schema.Status.Conditions))
+			}
+			if note != "" {
+				c.logf("%s", note)
+			}
+			return false, string(schema.Status.Phase)
 		}
 		if done(schema) {
 			matched = schema
@@ -197,6 +207,10 @@ func (c *configMapRun) waitForSchemaThrough(what string, retrying bool, done fun
 	return matched
 }
 
+// waitForMigration waits for done, and fails at once if the migration fails. A
+// migration whose target did not answer reads Failed only after an Apply that
+// spent its approval, so it has no failure to wait through
+// (failedOnUnreachableTarget).
 func (c *configMapRun) waitForMigration(what string, done func(*ptahv1alpha1.PtahMigration) bool) *ptahv1alpha1.PtahMigration {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahMigration
@@ -228,8 +242,15 @@ func settledMigration(migration *ptahv1alpha1.PtahMigration) bool {
 	return migration.Status.ObservedGeneration == migration.Generation && migration.Status.ActiveOperation == nil
 }
 
+// configMapDatabases are the databases the phase makes on the data plane's
+// server.
+var configMapDatabases = []string{
+	configMapSchemaDatabase, configMapMigrationDatabase, configMapUnreadableDatabase,
+	configMapRefusedDatabase, configMapRefusedMigrationDatabase, reachabilitySchemaDatabase, reachabilityMigrationDatabase,
+}
+
 // reset removes what an earlier run of this phase left, by the names this
-// phase alone uses, and the two databases.
+// phase alone uses, and its databases.
 func (c *configMapRun) reset() {
 	c.t.Helper()
 	objects := []client.Object{
@@ -253,8 +274,7 @@ func (c *configMapRun) reset() {
 	for _, object := range objects {
 		c.deleteAndWait(object)
 	}
-	for _, database := range []string{configMapSchemaDatabase, configMapMigrationDatabase, configMapUnreadableDatabase,
-		configMapRefusedDatabase, configMapRefusedMigrationDatabase, reachabilitySchemaDatabase, reachabilityMigrationDatabase} {
+	for _, database := range configMapDatabases {
 		_, err := serverSQL(c.ctx, c.cluster, c.in.TestNamespace, c.engine, "DROP DATABASE IF EXISTS "+database+" WITH (FORCE)")
 		c.check(err, "drop database %s", database)
 	}
@@ -1463,8 +1483,10 @@ func (c *configMapRun) finish() {
 	}
 }
 
-// cleanup prints what the phase's resources decided when it failed. The statuses
-// carry no SQL and no credential by contract.
+// cleanup prints what the phase's resources decided and what the database
+// server logged about the phase's databases when it failed. The statuses carry
+// no SQL and no credential by contract, and the database server's log is
+// projected and scanned (postgresServerLog).
 func (c *configMapRun) cleanup() {
 	if c.cluster == nil || !c.parent.Failed() {
 		return
@@ -1483,4 +1505,6 @@ func (c *configMapRun) cleanup() {
 			_, _ = fmt.Fprintf(os.Stderr, "e2e ConfigMap sources: migration %s status %+v\n", name, migration.Status)
 		}
 	}
+	_, _ = fmt.Fprintf(os.Stderr, "e2e ConfigMap sources: %s\n",
+		databaseServerLog(ctx, c.cluster, c.in.TestNamespace, c.engine, c.scanner, configMapDatabases...))
 }
