@@ -26,8 +26,12 @@ const (
 	// prefixes the name of every job it runs.
 	databaseLinesCallerJob = "Added lines"
 	databaseLineSupported  = "supported"
-	// databaseLineJobsPage is what the API allows on one page of a run's jobs.
-	databaseLineJobsPage = 100
+	// databaseLineJobsPage is how many of a run's jobs one request asks for.
+	// The API allows 100, but it builds the whole page before it answers, and
+	// for a database-lines run it gives up on a large one: run 45223146080, 139
+	// jobs, answered 502 to every request for 75 or more and 200 to 50
+	// (measured 2026-12-10). Thirty is the API's own default.
+	databaseLineJobsPage = 30
 )
 
 var databaseEvidenceRunPattern = regexp.MustCompile(`^[1-9][0-9]*$`)

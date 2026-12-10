@@ -549,8 +549,10 @@ func TestTwoLinesOnOneRunAreEachHeldToTheirOwnJobs(t *testing.T) {
 	if err := fixture.verify(t); err != nil {
 		t.Fatalf("two lines green on one run: %v", err)
 	}
-	if reads := fixture.requested("/actions/runs/"+databaseLineFixtureRun+"/jobs") - before; reads != 1 {
-		t.Fatalf("one run was read %d times", reads)
+	// One read of the run takes as many requests as its jobs fill pages.
+	pages := (len(fixture.jobs) + fixture.pageSize - 1) / fixture.pageSize
+	if reads := fixture.requested("/actions/runs/"+databaseLineFixtureRun+"/jobs") - before; reads != pages {
+		t.Fatalf("the run's jobs took %d requests, and one read of its %d jobs takes %d", reads, len(fixture.jobs), pages)
 	}
 }
 
