@@ -67,7 +67,7 @@ preflight fails closed and requires a new release commit.
 ## Make a release
 
 These steps are in the order that works, and each note beside them was paid
-for by a release that took another path. `v0.2.18` stands for the version being
+for by a release that took another path. `v0.2.19` stands for the version being
 made; the pull request that prepares a version changes it on this page.
 
 ### Before the tag
@@ -77,7 +77,7 @@ made; the pull request that prepares a version changes it on this page.
    [Configuration](../../use/configuration/), this page, the tag
    `support/qualification/probes/fresh_install_test.py` pins, and the
    version's section in [Release notes](../release-notes/).
-   `go run ./hack/releaseverify -tag v0.2.18` reports whether they name one
+   `go run ./hack/releaseverify -tag v0.2.19` reports whether they name one
    version.
 2. **Merge, and wait for the complete CI run on that exact `master`
    commit.** A newer merge cancels it, and a commit whose run was cancelled
@@ -154,8 +154,8 @@ Push an annotated tag on the recorded commit:
 
 ```sh
 commit=replace-with-the-recorded-commit
-git tag -a v0.2.18 -m "ptah-operator 0.2.18" "$commit"
-git push origin refs/tags/v0.2.18
+git tag -a v0.2.19 -m "ptah-operator 0.2.19" "$commit"
+git push origin refs/tags/v0.2.19
 ```
 
 Approve the `release` environment of the run the push started. It prepares
@@ -201,7 +201,7 @@ Request publication from the tag with the recorded manifest digest:
 
 ```sh
 qualified_manifest_sha256='replace-with-the-recorded-64-character-digest'
-gh workflow run release.yml --ref v0.2.18 \
+gh workflow run release.yml --ref v0.2.19 \
   -f action=publish -f manifest_sha256="$qualified_manifest_sha256"
 ```
 
@@ -231,7 +231,7 @@ over the previous release as the operations guide describes, on each
 architecture:
 
 ```sh
-tag=v0.2.18
+tag=v0.2.19
 previous=replace-with-the-previous-release
 for arch in amd64 arm64; do
   gh workflow run fresh-install.yml --ref master -f tag="$tag" -f architecture="$arch"
@@ -245,7 +245,7 @@ Once they pass, declare the release in one pull request:
 - **Its row in `support/ptah.json`.** The executor pin and the measured scope
   are the development row's as the tag holds it. Set
   `documentation.published` to `true` and `documentation.source` to
-  `v0.2.18` to build its guide from the tag. Do not declare a published guide
+  `v0.2.19` to build its guide from the tag. Do not declare a published guide
   before the tag exists.
 - **The compatibility table.** Run `npm run compatibility:write` in
   `docs/site`; the Documentation workflow refuses a table the catalog no
@@ -360,7 +360,7 @@ not move behind state that has already been written.
 | Version | What state at this version carries that an earlier manager cannot read |
 | --- | --- |
 | 1 | The durable contract of the first release: execution bindings, plan and applied records, approvals, the operation claim, `status.unresolvedRun` on a `PtahMigration` (the record of an Apply whose outcome nobody established), and `status.activeOperation.retryNotBefore` (the delay a retried operation waits out). |
-| 2 | A database URL bound from a SecretProviderClass, first released in 0.2.20. `urlFromSecretProviderClass` stands in place of `urlFrom` in a claim's `status.activeOperation.target`, and on a `PtahSchema` in `status.activeOperation.observationDev` and in `status.pendingObservation.target` and `.dev`. A manager at 1 reads such a binding as a Secret with no name and dispatches nothing from it: its builder refuses a target bound that way, and the API server refuses a Job whose development database volume names no Secret. |
+| 2 | A database URL bound from a SecretProviderClass, first released in 0.2.19. `urlFromSecretProviderClass` stands in place of `urlFrom` in a claim's `status.activeOperation.target`, and on a `PtahSchema` in `status.activeOperation.observationDev` and in `status.pendingObservation.target` and `.dev`. A manager at 1 reads such a binding as a Secret with no name and dispatches nothing from it: its builder refuses a target bound that way, and the API server refuses a Job whose development database volume names no Secret. |
 
 A resource records its version where the run is bound to the components that
 executed it, and never clears it. A record a resource can only hold after it
@@ -571,7 +571,7 @@ every other ref is refused, and attestations still require the resolved release
 commit and the exact signer workflow:
 
 ```sh
-tag=v0.2.18
+tag=v0.2.19
 version=${tag#v}
 repository=stokaro/ptah-operator
 source_sha="$(gh api "repos/$repository/commits/$tag" --jq .sha)"
