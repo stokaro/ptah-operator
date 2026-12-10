@@ -16,20 +16,21 @@ release that says so, and this is where it is said. A version that asks
 nothing of you says so in as many words, rather than leaving you to read it
 out of silence.
 
-## 0.2.20
+## 0.2.19
 
 **Before you upgrade.** The manager image is new, so keep `--force-conflicts`
 on the upgrade, and let every Apply finish first. A database URL can now come
 from a SecretProviderClass and a source can be an S3 object, so the CRD schema
 version moves from 26 to 28 and the controller-state version from 1 to 2. Once
-this release's hook has updated the CRDs, 0.2.19's CRD hook refuses
-[a rollback](../../use/operations/#rollback) to 0.2.19, since they are newer
-than 0.2.19 reads. The controller-state version is part of the execution
-binding, so the upgrade retires the binding: approve again whatever was
-waiting, after the resource has read its database and planned. A read still
-running when the new manager starts runs again.
+this release's hook has updated the CRDs, 0.2.18's CRD hook refuses
+[a rollback](../../use/operations/#rollback) to 0.2.18, since they are newer
+than 0.2.18 reads. The executor moves to Ptah v0.35.1. It and the
+controller-state version are both part of the execution binding, so the
+upgrade retires the binding: approve again whatever was waiting, after the
+resource has read its database with v0.35.1 and planned. A read still running
+when the new manager starts runs again.
 
-An Apply whose Job 0.2.19 created is not waited for: its claim was recorded
+An Apply whose Job 0.2.18 created is not waited for: its claim was recorded
 under the earlier controller state, so the new manager records it with outcome
 `Unknown`, whatever it did. Then a `PtahSchema` reads its database before it
 runs anything else, and a `PtahMigration` waits for a history read or a
@@ -43,7 +44,7 @@ kubectl get ptahschema,ptahmigration -A \
   -o custom-columns=KIND:.kind,NAMESPACE:.metadata.namespace,NAME:.metadata.name,OPERATION:.status.activeOperation.type
 ```
 
-The runner protocol and the executor, Ptah v0.35.1, are those of 0.2.19.
+The runner protocol is that of 0.2.18.
 
 - **A database URL can come from a SecretProviderClass.**
   `spec.target.urlFromSecretProviderClass` names a `SecretProviderClass` of
@@ -62,12 +63,6 @@ The runner protocol and the executor, Ptah v0.35.1, are those of 0.2.19.
   [Credentials from a SecretProviderClass](../../reference/credentials-and-admission/#secret-provider-class)
   has the contract. A resource that keeps `urlFrom` needs no change to its
   spec.
-- **A Plan no longer runs without the development database it names.** A
-  `PtahSchema` Plan whose `spec.dev` Secret key held an empty URL ran, and
-  Ptah planned without a development database. The runner now refuses such a
-  Plan with `missing_dev` before Ptah starts, as it refuses one whose class
-  writes no URL, and the message names the Secret key or the class object to
-  fix.
 - **A schema or a migration can be read from an S3-compatible bucket.**
   `spec.desired.s3` and `spec.artifact.s3` name an endpoint, a region, a
   bucket, a key and the SHA-256 of the object's bytes, and the runner reads the
@@ -77,26 +72,6 @@ The runner protocol and the executor, Ptah v0.35.1, are those of 0.2.19.
   later operation. A source policy bounds it with `allowedS3Buckets`. No AWS
   credential chain or workload identity is read, and no redirect is followed.
   [From S3](../../use/sources/#from-s3) has the fields.
-- **An HTTPS fetch has room for what Ptah's pull admits.** Its work volume held
-  64 MiB, which is also Ptah's download bound, so a download of that size
-  under `transport.caFrom` failed for lack of space beside the runner's copy of
-  the CA, a larger one served without a length failed the same way rather than
-  as too large, and so could 64 MiB selected in many small files. The
-  `fetch-https-source` step's volumes are now sized from those bounds.
-
-## 0.2.19
-
-**Before you upgrade.** The manager image is new, so keep `--force-conflicts`
-on the upgrade. The CRD schema version and the runner protocol are those of
-0.2.18. The executor moves to Ptah v0.35.1, which retires the execution
-binding: approve again whatever was waiting, after the resource has read its
-database with v0.35.1 and planned. A read still running when the new manager
-starts runs again. An Apply whose Job 0.2.18 created is waited for rather than
-retired: the new manager reads its result under the v0.35.0 binding it was
-dispatched under, records the outcome it reported, and moves the binding on the
-next pass, so the upgrade needs no pause for Applies to end. Such an Apply can
-still be recorded `Unknown` in the cases [0.2.16](#0216) names.
-
 - **PostgreSQL 15.x joins the supported release lines.** Run 45153382451 of
   the Added database lines workflow passed the whole lifecycle on it on every
   supported Kubernetes minor at Ptah v0.35.0. A cluster on 16.x, 17.x or 18.x
@@ -105,6 +80,18 @@ still be recorded `Unknown` in the cases [0.2.16](#0216) names.
   the same workflow passed the whole lifecycle on it on every supported
   Kubernetes minor at Ptah v0.35.0. A cluster on MySQL 8.4.x has nothing to
   change.
+- **A Plan no longer runs without the development database it names.** A
+  `PtahSchema` Plan whose `spec.dev` Secret key held an empty URL ran, and
+  Ptah planned without a development database. The runner now refuses such a
+  Plan with `missing_dev` before Ptah starts, as it refuses one whose class
+  writes no URL, and the message names the Secret key or the class object to
+  fix.
+- **An HTTPS fetch has room for what Ptah's pull admits.** Its work volume held
+  64 MiB, which is also Ptah's download bound, so a download of that size
+  under `transport.caFrom` failed for lack of space beside the runner's copy of
+  the CA, a larger one served without a length failed the same way rather than
+  as too large, and so could 64 MiB selected in many small files. The
+  `fetch-https-source` step's volumes are now sized from those bounds.
 - **A Plan that Ptah fails without a refusal code logs Ptah's sentence.** The
   Plan Pod's log has one line, `ptah-runner: ptah reported:`, with the first
   line of what Ptah said, as a failed Apply already logged. The runner removes
