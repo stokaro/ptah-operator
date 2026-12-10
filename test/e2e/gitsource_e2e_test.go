@@ -337,17 +337,27 @@ func (c *gitRun) waitForSchema(what string, done func(*ptahv1alpha1.PtahSchema) 
 // waitForSchemaNamed reads the schema until done holds and returns the document
 // that satisfied it. It ends the scenario on a failure for the spec the schema
 // holds, as the data plane's wait does: a schema whose earlier generation failed
-// reads Failed until the edit that repairs it is observed.
+// reads Failed until the edit that repairs it is observed. A target database
+// that did not answer is the exception, which the operator retries
+// (failedOnUnreachableTarget): the wait logs it and goes on.
 func (c *gitRun) waitForSchemaNamed(name, what string, done func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahSchema
+	through := unreachableTargetWait{scanner: c.scanner}
 	c.wait(what, func() (bool, string) {
 		schema := &ptahv1alpha1.PtahSchema{}
 		if err := c.get(name, schema); err != nil {
 			return false, err.Error()
 		}
 		if failedForCurrentSpec(schema) {
-			c.fatalf("%s failed while waiting for %s; %s", name, what, failedConditions(c.scanner, schema.Status.Conditions))
+			note, retrying := through.retrying(schema, schema.Generation)
+			if !retrying {
+				c.fatalf("%s failed while waiting for %s; %s", name, what, failedConditions(c.scanner, schema.Status.Conditions))
+			}
+			if note != "" {
+				c.logf("%s", note)
+			}
+			return false, string(schema.Status.Phase)
 		}
 		if done(schema) {
 			matched = schema
@@ -358,6 +368,10 @@ func (c *gitRun) waitForSchemaNamed(name, what string, done func(*ptahv1alpha1.P
 	return matched
 }
 
+// waitForMigration waits for done, and fails at once if the migration fails. A
+// migration whose target did not answer reads Failed only after an Apply that
+// spent its approval, so it has no failure to wait through
+// (failedOnUnreachableTarget).
 func (c *gitRun) waitForMigration(what string, done func(*ptahv1alpha1.PtahMigration) bool) *ptahv1alpha1.PtahMigration {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahMigration
@@ -390,8 +404,13 @@ func (c *gitRun) deleteAndWait(object client.Object) {
 	})
 }
 
+// gitDatabases are the databases the phase makes on the data plane's server.
+var gitDatabases = []string{
+	gitSchemaDatabase, gitMigrationDatabase, gitPinnedDatabase, gitCAPinDatabase, gitUnreadableDatabase, gitUnreadableMigrationDatabase,
+}
+
 // reset removes what an earlier run of this phase left, by the names this
-// phase alone uses, and the two databases.
+// phase alone uses, and its databases.
 func (c *gitRun) reset() {
 	c.t.Helper()
 	namespace := c.in.TestNamespace
@@ -418,9 +437,7 @@ func (c *gitRun) reset() {
 	for _, object := range objects {
 		c.deleteAndWait(object)
 	}
-	for _, database := range []string{
-		gitSchemaDatabase, gitMigrationDatabase, gitPinnedDatabase, gitCAPinDatabase, gitUnreadableDatabase, gitUnreadableMigrationDatabase,
-	} {
+	for _, database := range gitDatabases {
 		_, err := serverSQL(c.ctx, c.cluster, namespace, c.engine, "DROP DATABASE IF EXISTS "+database+" WITH (FORCE)")
 		c.check(err, "drop database %s", database)
 	}
@@ -765,12 +782,21 @@ func (c *gitRun) sourcePolicy() {
 		c.fatalf("a host the policy refuses got Resolve Jobs %v", made)
 	}
 	// The closed policy's refusal stays in the status until the edit back is
-	// resolved, so only a failure of the generation that edit made is one.
+	// resolved, so only a failure of the generation that edit made is one, and
+	// not a target database that did not answer.
 	reopened := c.setSourcePolicy(gitOpenPolicy)
+	through := unreachableTargetWait{scanner: c.scanner}
 	c.wait("the open policy to hold again", func() (bool, string) {
 		schema := c.schemaNamed(gitSchema)
 		if schema.Status.ObservedGeneration >= reopened && schema.Status.Phase == ptahv1alpha1.PhaseFailed {
-			c.fatalf("%s failed under the open policy again; %s", gitSchema, failedConditions(c.scanner, schema.Status.Conditions))
+			note, retrying := through.retrying(schema, reopened)
+			if !retrying {
+				c.fatalf("%s failed under the open policy again; %s", gitSchema, failedConditions(c.scanner, schema.Status.Conditions))
+			}
+			if note != "" {
+				c.logf("%s", note)
+			}
+			return false, string(schema.Status.Phase)
 		}
 		return schema.Status.ObservedGeneration >= reopened && schema.Status.Source.SourcePolicy != nil &&
 			schema.Status.Source.SourcePolicy.UID == open.UID && inSyncSchema(schema), string(schema.Status.Phase)
@@ -1268,9 +1294,11 @@ func (c *gitRun) finish() {
 	}
 }
 
-// cleanup prints what the resources decided and what the server logged when
-// the phase failed. The statuses carry no SQL and no credential by contract,
-// and the server logs refs and refusals, never the token.
+// cleanup prints what the resources decided, what the server logged and what
+// the database server logged about the phase's databases when the phase
+// failed. The statuses carry no SQL and no credential by contract, the server
+// logs refs and refusals, never the token, and the database server's log is
+// projected and scanned (postgresServerLog).
 func (c *gitRun) cleanup() {
 	if c.cluster == nil || !c.parent.Failed() {
 		return
@@ -1292,4 +1320,6 @@ func (c *gitRun) cleanup() {
 	if logs, err := deploymentLogs(ctx, c.cluster, c.in.TestNamespace, gitServer); err == nil {
 		_, _ = fmt.Fprintf(os.Stderr, "e2e Git sources: server log\n%s\n", logs)
 	}
+	_, _ = fmt.Fprintf(os.Stderr, "e2e Git sources: %s\n",
+		databaseServerLog(ctx, c.cluster, c.in.TestNamespace, c.engine, c.scanner, gitDatabases...))
 }

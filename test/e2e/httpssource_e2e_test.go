@@ -366,17 +366,28 @@ func (c *httpsRun) schemaNamed(name string) *ptahv1alpha1.PtahSchema {
 }
 
 // waitForSchema waits for done, and fails at once if the schema fails at or
-// after generation: a failure the phase caused before it is not one.
+// after generation: a failure the phase caused before it is not one. A target
+// database that did not answer is the exception, which the operator retries
+// (failedOnUnreachableTarget): the wait logs it and goes on, and its own bound
+// fails a database that stays silent.
 func (c *httpsRun) waitForSchema(name string, generation int64, what string, done func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahSchema
+	through := unreachableTargetWait{scanner: c.scanner}
 	c.wait(what, func() (bool, string) {
 		schema := &ptahv1alpha1.PtahSchema{}
 		if err := c.get(name, schema); err != nil {
 			return false, err.Error()
 		}
 		if schema.Status.Phase == ptahv1alpha1.PhaseFailed && schema.Status.ObservedGeneration >= generation {
-			c.fatalf("%s failed while waiting for %s; %s", name, what, failedConditions(c.scanner, schema.Status.Conditions))
+			note, retrying := through.retrying(schema, generation)
+			if !retrying {
+				c.fatalf("%s failed while waiting for %s; %s", name, what, failedConditions(c.scanner, schema.Status.Conditions))
+			}
+			if note != "" {
+				c.logf("%s", note)
+			}
+			return false, string(schema.Status.Phase)
 		}
 		if done(schema) {
 			matched = schema
@@ -387,6 +398,10 @@ func (c *httpsRun) waitForSchema(name string, generation int64, what string, don
 	return matched
 }
 
+// waitForMigration waits for done, and fails at once if the migration fails. A
+// migration whose target did not answer reads Failed only after an Apply that
+// spent its approval, so it has no failure to wait through
+// (failedOnUnreachableTarget).
 func (c *httpsRun) waitForMigration(name, what string, done func(*ptahv1alpha1.PtahMigration) bool) *ptahv1alpha1.PtahMigration {
 	c.t.Helper()
 	var matched *ptahv1alpha1.PtahMigration
@@ -423,6 +438,9 @@ func (c *httpsRun) deleteAndWait(object client.Object) {
 	})
 }
 
+// httpsDatabases are the databases the phase makes on the data plane's server.
+var httpsDatabases = []string{httpsSchemaDatabase, httpsZipDatabase, httpsMigrationDatabase, httpsCAPinDatabase}
+
 // reset removes what an earlier run of this phase left, by the names this
 // phase alone uses, and its databases.
 func (c *httpsRun) reset() {
@@ -450,7 +468,7 @@ func (c *httpsRun) reset() {
 	for _, object := range objects {
 		c.deleteAndWait(object)
 	}
-	for _, database := range []string{httpsSchemaDatabase, httpsZipDatabase, httpsMigrationDatabase, httpsCAPinDatabase} {
+	for _, database := range httpsDatabases {
 		_, err := serverSQL(c.ctx, c.cluster, c.in.TestNamespace, c.engine, "DROP DATABASE IF EXISTS "+database+" WITH (FORCE)")
 		c.check(err, "drop database %s", database)
 	}
@@ -1119,9 +1137,11 @@ func (c *httpsRun) finish() {
 	}
 }
 
-// cleanup prints what the resources decided and what the server logged when
-// the phase failed. The statuses carry no SQL and no credential by contract,
-// and the server logs the scheme of a credential, never its value.
+// cleanup prints what the resources decided, what the server logged and what
+// the database server logged about the phase's databases when the phase
+// failed. The statuses carry no SQL and no credential by contract, the server
+// logs the scheme of a credential, never its value, and the database server's
+// log is projected and scanned (postgresServerLog).
 func (c *httpsRun) cleanup() {
 	if c.cluster == nil || !c.parent.Failed() {
 		return
@@ -1146,4 +1166,6 @@ func (c *httpsRun) cleanup() {
 	if logs, err := deploymentLogs(ctx, c.cluster, c.in.TestNamespace, httpsServer); err == nil {
 		_, _ = fmt.Fprintf(os.Stderr, "e2e HTTPS sources: server log\n%s\n", logs)
 	}
+	_, _ = fmt.Fprintf(os.Stderr, "e2e HTTPS sources: %s\n",
+		databaseServerLog(ctx, c.cluster, c.in.TestNamespace, c.engine, c.scanner, httpsDatabases...))
 }
