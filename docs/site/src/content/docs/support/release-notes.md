@@ -46,6 +46,10 @@ kubectl get ptahschema,ptahmigration -A \
 
 The runner protocol is that of 0.2.18.
 
+If you use Ptah Console, move it to 0.4.1 with this release. Console 0.4.0
+cannot review most PostgreSQL plans, and some MySQL ones,
+[since 0.2.15](#0215).
+
 - **A database URL can come from a SecretProviderClass.**
   `spec.target.urlFromSecretProviderClass` names a `SecretProviderClass` of
   the Secrets Store CSI driver in the resource's namespace and the object it
@@ -536,6 +540,14 @@ of a table's rows
 ([stokaro/ptah#6119](https://github.com/stokaro/ptah/pull/6119)). The binding
 retires every such plan before an Apply could use it, so the approval you give
 is for a plan v0.33.1 made.
+
+Ptah Console 0.4.0 cannot review a plan that carries a field its plan reader
+does not know. From this release on, a PostgreSQL plan records
+`placed_schema` unless the connection URL pins a `search_path`, and from 0.2.16
+on a PostgreSQL or MySQL plan records `omissions` when its statements leave a
+declaration out. The console shows no SQL for such a plan and refuses to approve
+it. Approve with `kubectl ptah` of the operator's version. Console 0.4.1 reads
+both fields, and it is built for operator 0.2.19.
 
 A `PtahMigration` whose artifact holds an `R__<identity>.sql` file now stops at
 its history read. Since v0.30.0 Ptah reads such a file as a repeatable
