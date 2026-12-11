@@ -79,6 +79,19 @@ made; the pull request that prepares a version changes it on this page.
    version's section in [Release notes](../release-notes/).
    `go run ./hack/releaseverify -tag v0.2.19` reports whether they name one
    version.
+
+   Check the newest Ptah Console release as well. It refuses to show or
+   approve a plan that carries a field its plan reader does not know, and a
+   new Ptah can add one:
+
+   ```sh
+   hack/console-reads-plans.sh
+   ```
+
+   It reads the plans this tree captured with the console's reader and names
+   each one it refuses. If there is one, write in the version's release notes
+   which plans that console cannot review. The version's guide is built from
+   the tag, so a later warning does not reach it.
 2. **Merge, and wait for the complete CI run on that exact `master`
    commit.** A newer merge cancels it, and a commit whose run was cancelled
    carries no verdict, so hold every other merge until the release is
@@ -258,7 +271,10 @@ Once they pass, declare the release in one pull request:
   `go test ./hack/acceptancecoverage/` checks it.
 
 stokaro/ptah-console builds against a released operator; its release guide
-says how it moves to this one.
+says how it moves to this one. Its daily workflow opens the pull request that
+moves it and releases nothing. If the console released before this version
+could not review its plans, release the console next: until then nobody can
+approve those plans in it.
 
 ## Acceptance evidence
 
