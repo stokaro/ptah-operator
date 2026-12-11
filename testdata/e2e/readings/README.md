@@ -328,7 +328,11 @@ fingerprints moved, so they stay. On November 24, 2026 the v0.35.1 release image
 (commit `ff4a4368f96968e6f43322e3e5dd27f2415e0013`) and the v0.35.0 one each saved all three
 the same way, against a disposable PostgreSQL 17.11 server as its superuser,
 byte for byte as each other. Against the files here only the plan name and both
-fingerprints moved, so they stay.
+fingerprints moved, so they stay. On December 11, 2026 the v0.35.2 release image
+`ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`
+(commit `878d9d13e6dbbaf09dbade392ece89bacdc660d8`) and the v0.35.1 one each saved all three
+the same way, byte for byte as each other, and against the files here only the
+plan name and both fingerprints moved.
 
 Before them the plans were the ones the Ptah v0.29.3 release image
 `ghcr.io/stokaro/ptah@sha256:094035745e808214833f5984363f0f36c50db1d3eccb978d6eeeeaaf98512d96`

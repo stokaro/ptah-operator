@@ -776,7 +776,7 @@ name the target's does not have: Ptah tells two MySQL databases apart by name
 alone, and refuses a shadow named like the target as the target, at stage
 `realm-check`.
 
-On MySQL and MariaDB the verified Ptah build, v0.35.1, compares a view, a
+On MySQL and MariaDB the verified Ptah build, v0.35.2, compares a view, a
 stored function and a MariaDB sequence under the target's database, as it does
 tables and triggers
 ([stokaro/ptah#6416](https://github.com/stokaro/ptah/pull/6416)). Ptah v0.34.0
@@ -794,8 +794,8 @@ transaction, as a `CREATE VIEW` does, therefore needs
 `-- +ptah no_transaction` on its first line even where `spec.transactionMode`
 is `none`. Without it the next drift-checked Apply stops with
 `DriftCheckUnsupported` at stage `replay` and applies nothing
-([stokaro/ptah#6504](https://github.com/stokaro/ptah/issues/6504) asks the
-replay to take the run's mode). [Ptah compatibility](../../support/ptah/)
+([stokaro/ptah#6504](https://github.com/stokaro/ptah/issues/6504); Ptah
+replays in the run's mode since v0.36.0). [Ptah compatibility](../../support/ptah/)
 carries both and what was measured.
 
 A PostgreSQL shadow can share the target's server. Everything Ptah empties is
