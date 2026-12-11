@@ -30,12 +30,21 @@ operator=$(gh api "repos/stokaro/ptah-console/contents/go.mod?ref=$console" \
 }
 
 work=$(mktemp -d)
+# A refused plan exits 1 and is a finished check; the latch is for a script that
+# ended before it had an answer.
+CHECK_COMPLETED=0
 cleanup() {
+	status=$?
+	[ "$status" -ne 0 ] || [ "$CHECK_COMPLETED" -eq 1 ] || status=1
+	trap - EXIT HUP INT TERM
 	git -C "$root" worktree remove --force "$work/operator" >/dev/null 2>&1 || true
 	rm -rf "$work"
+	exit "$status"
 }
 trap cleanup EXIT
-trap 'exit 130' INT TERM
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 git -C "$root" worktree add --quiet --detach "$work/operator" "$operator"
 
@@ -90,3 +99,4 @@ printf 'console %s reads plans as operator %s does\n' "$console" "$operator"
 cd "$work/operator"
 go build -o "$work/read" ./internal/consolereadsplans
 "$work/read" "$plans"
+CHECK_COMPLETED=1
