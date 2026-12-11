@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-10T12:35:44.920354+00:00",
+  "frozenAt": "2026-12-11T15:26:01.821394+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "c6197e60e0b7312428b9f683ef0fd8e6af1e4e23582f4c0d6b4d412103ad7df7"
+      "sha256": "f7a67be2cbde118a69b1b4d0c52ab1c035bbf20be3841f2cb76efff7cc3947b8"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "b6054c2046dcdfcf6d52e562ee3d2ff30099009a61eae5c089e4071b4ab8cc23"
+      "sha256": "a262f64e98fe2e3efbce99cf87cb869f59afc4aa04b5dfa5a116d073572f6aeb"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -56,7 +56,7 @@
   ],
   "functionalMatrix": {
     "path": "support/qualification/0.2.0-functional-matrix.md",
-    "sha256": "9bc56d0dd6f72d765159e5b9157c6c509110d5e964526e9b8aea842b9c6fded9",
+    "sha256": "d0c190a3cb011e99d41921dbfb1cf2a50dff25e0e6508396fcfd50866cf718e8",
     "generatedFromCommit": "a8b90b5816e9e45d6ba97a1bf006918896d892e3",
     "command": "go run ./hack/acceptancecoverage",
     "kubernetesMinors": [
@@ -82,10 +82,10 @@
     "disposition": "v0.2.19 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 144,
+  "revision": 145,
   "supersedes": {
-    "freezeCommit": "878c4e54b4330c7798e5e95124836bcc389e6d0d",
-    "sha256": "6ce61a98cc85a970ab8ba239e75430c679a50ffbfdd3665e4255cc23cfd85893"
+    "freezeCommit": "33abf14b29d73305afd681e5d65d5ec9af435c69",
+    "sha256": "35320e29d65d94889c9b6fbf403e2b4ff622d55ef8f8691ddd82b7d328f2b9ae"
   },
-  "revisionReason": "Declare the published v0.2.19 in support/ptah.json, as the release procedure asks once the tag exists, and record v0.2.19 as the published predecessor of the next candidate. The profile, its targets and every other input are unchanged."
+  "revisionReason": "Move the executor the edge row of support/ptah.json verifies from Ptah v0.35.1 to the v0.35.2 release image, which is the v0.35.1 source built with Go 1.27.5 and golang.org/x/net v0.64.0. Every reading, every saved plan, every runner harness document but the OCI inspections that name the build, the schema SQL contract's statements and the capacity bands are unchanged; the contract, the capture record and the calibration name the new commit. The functional matrix names the new build, and the databases page describes it. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
 }

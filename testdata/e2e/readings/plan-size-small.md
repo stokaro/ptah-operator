@@ -67,8 +67,12 @@ release image
 (commit `ff4a4368f96968e6f43322e3e5dd27f2415e0013`) and the v0.35.0 one, run the same way
 against PostgreSQL 17.11 and MySQL 8.4.11, wrote both documents byte for byte as
 each other. Against the files here only the plan name and the fingerprints
-moved, both on PostgreSQL and the `to_fingerprint` on MySQL, so both stay. Each
-run was
+moved, both on PostgreSQL and the `to_fingerprint` on MySQL, so both stay. On
+December 11, 2026 the v0.35.2 release image
+`ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`
+(commit `878d9d13e6dbbaf09dbade392ece89bacdc660d8`) and the v0.35.1 one, run the same way, wrote
+both documents byte for byte as each other, and against the files here moved the
+same fields. Each run was
 `ptah schema plan --schema-file <source> --output <plan> --json` against empty
 PostgreSQL 17.11 and MySQL 8.4.11 databases named `plan_size`, from the images
 `support/databases.json` pins for those lines, and the source is what

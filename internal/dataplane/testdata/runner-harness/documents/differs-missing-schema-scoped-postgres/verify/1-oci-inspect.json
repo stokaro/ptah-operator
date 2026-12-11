@@ -1,16 +1,16 @@
 {
-  "reference": "oci://harness-registry:5000/schemas/differs-missing-schema-scoped-postgres@sha256:bbdb4fb85da57d7ab7a1fe7c12327f75096914cff53ddaa7bc10c85708d6b78b",
-  "pinned_reference": "oci://harness-registry:5000/schemas/differs-missing-schema-scoped-postgres@sha256:bbdb4fb85da57d7ab7a1fe7c12327f75096914cff53ddaa7bc10c85708d6b78b",
-  "digest": "sha256:bbdb4fb85da57d7ab7a1fe7c12327f75096914cff53ddaa7bc10c85708d6b78b",
+  "reference": "oci://harness-registry:5000/schemas/differs-missing-schema-scoped-postgres@sha256:d791f99d7d09658ebb66dcfad804c0a4ec8ffdec03c5898e4dfec81f862dbc15",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-missing-schema-scoped-postgres@sha256:d791f99d7d09658ebb66dcfad804c0a4ec8ffdec03c5898e4dfec81f862dbc15",
+  "digest": "sha256:d791f99d7d09658ebb66dcfad804c0a4ec8ffdec03c5898e4dfec81f862dbc15",
   "media_type": "application/vnd.oci.image.manifest.v1+json",
   "size": 813,
   "artifact_type": "application/vnd.stokaro.ptah.schema.v1",
   "annotations": {
     "io.stokaro.ptah.kind": "application/vnd.stokaro.ptah.schema.v1",
     "io.stokaro.ptah.schema-format": "hcl",
-    "io.stokaro.ptah.version": "0.35.1",
-    "org.opencontainers.image.created": "2026-11-23T23:26:47Z",
-    "org.opencontainers.image.revision": "ff4a4368f96968e6f43322e3e5dd27f2415e0013"
+    "io.stokaro.ptah.version": "0.35.2",
+    "org.opencontainers.image.created": "2026-12-11T15:16:30Z",
+    "org.opencontainers.image.revision": "878d9d13e6dbbaf09dbade392ece89bacdc660d8"
   },
   "layers": [
     {

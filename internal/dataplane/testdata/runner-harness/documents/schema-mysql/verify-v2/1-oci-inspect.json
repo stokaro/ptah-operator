@@ -1,16 +1,16 @@
 {
-  "reference": "oci://harness-registry:5000/schemas/schema-mysql@sha256:c2b9283cc04bea5649f242c10aa6abbf1eaf7ba672ff842be7fbc0676a127e9e",
-  "pinned_reference": "oci://harness-registry:5000/schemas/schema-mysql@sha256:c2b9283cc04bea5649f242c10aa6abbf1eaf7ba672ff842be7fbc0676a127e9e",
-  "digest": "sha256:c2b9283cc04bea5649f242c10aa6abbf1eaf7ba672ff842be7fbc0676a127e9e",
+  "reference": "oci://harness-registry:5000/schemas/schema-mysql@sha256:38604bc8860604765926e3b10b71e51b9b7fe1ec0045e955c906cb5a800ce8a5",
+  "pinned_reference": "oci://harness-registry:5000/schemas/schema-mysql@sha256:38604bc8860604765926e3b10b71e51b9b7fe1ec0045e955c906cb5a800ce8a5",
+  "digest": "sha256:38604bc8860604765926e3b10b71e51b9b7fe1ec0045e955c906cb5a800ce8a5",
   "media_type": "application/vnd.oci.image.manifest.v1+json",
   "size": 813,
   "artifact_type": "application/vnd.stokaro.ptah.schema.v1",
   "annotations": {
     "io.stokaro.ptah.kind": "application/vnd.stokaro.ptah.schema.v1",
     "io.stokaro.ptah.schema-format": "hcl",
-    "io.stokaro.ptah.version": "0.35.1",
-    "org.opencontainers.image.created": "2026-11-23T23:24:23Z",
-    "org.opencontainers.image.revision": "ff4a4368f96968e6f43322e3e5dd27f2415e0013"
+    "io.stokaro.ptah.version": "0.35.2",
+    "org.opencontainers.image.created": "2026-12-11T15:09:24Z",
+    "org.opencontainers.image.revision": "878d9d13e6dbbaf09dbade392ece89bacdc660d8"
   },
   "layers": [
     {

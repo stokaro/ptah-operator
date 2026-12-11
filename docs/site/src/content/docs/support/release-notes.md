@@ -16,6 +16,31 @@ release that says so, and this is where it is said. A version that asks
 nothing of you says so in as many words, rather than leaving you to read it
 out of silence.
 
+## 0.2.20
+
+**Before you upgrade.** The manager image is new, so keep `--force-conflicts`
+on the upgrade. The CRD schema version, the controller-state version and the
+runner protocol are those of 0.2.19. The executor moves to Ptah v0.35.2, which
+retires the execution binding: approve again whatever was waiting, after the
+resource has read its database with v0.35.2 and planned. A read still running
+when the new manager starts runs again. An Apply whose Job 0.2.19 created is
+waited for rather than retired: the new manager reads its result under the
+v0.35.1 binding it was dispatched under, records the outcome it reported, and
+moves the binding on the next pass, so the upgrade needs no pause for Applies to
+end. Such an Apply can still be recorded `Unknown` in the cases
+[0.2.16](#0216) names.
+
+- **The operator and its executor are built with Go 1.27.5.** It and
+  `golang.org/x/net` v0.64.0 fix six vulnerabilities that 0.2.19 is built with.
+  `govulncheck` finds that the manager and the Ptah v0.35.1 executor reach all
+  six: GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and
+  GO-2026-7052. The runner, the certificate rotator, the CRD manager and
+  `kubectl ptah` reach four of them, all but GO-2026-7037 and GO-2026-7039. It
+  finds none in this release.
+- **Ptah v0.35.2 plans and applies what v0.35.1 did.** It is the same Go source
+  built with the fixed versions, so nothing a newer Ptah changed comes with this
+  release.
+
 ## 0.2.19
 
 **Before you upgrade.** The manager image is new, so keep `--force-conflicts`

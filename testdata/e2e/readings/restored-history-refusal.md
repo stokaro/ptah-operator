@@ -45,7 +45,9 @@ MySQL reading record for record on MySQL 9.7.4
 and on MySQL 26.10.0
 (`mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999`).
 On 2026-11-24 the v0.35.1 release image (`ff4a4368`) reproduced both readings
-record for record, and the MySQL one on MySQL 26.10.0 as well. They exercise the migration selection guard used by the operator's `restoredHistoryProof`.
+record for record, and the MySQL one on MySQL 26.10.0 as well. On 2026-12-11 the
+v0.35.2 release image (`878d9d13`) reproduced both record for record. They
+exercise the migration selection guard used by the operator's `restoredHistoryProof`.
 
 The probe applied the repository's two-migration fixture, then removed
 migration 2's column and revision row. `migrations up --expect-sequence`

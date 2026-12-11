@@ -77,8 +77,14 @@ checked-in PostgreSQL 17 and MySQL 8.4 reading again, and the v0.35.1 release
 image, commit `ff4a4368f96968e6f43322e3e5dd27f2415e0013`, reproduced every reading the
 same way, the PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses, both History
 readings and both restored-history refusals included, and all four saved
-exclusion plans byte for byte. No reading or saved plan changed; the contract
-and [`schema-sql-capture.json`](schema-sql-capture.json) name the new commit.
+exclusion plans byte for byte. On December 11, 2026 the v0.35.1 image reproduced
+them all again, and the v0.35.2 release image, commit
+`878d9d13e6dbbaf09dbade392ece89bacdc660d8`, which is v0.35.1's source built
+with Go 1.27.5, did the same: every PostgreSQL 17 and MySQL 8.4 reading, the
+PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses, the five MariaDB
+12.3 schema witnesses, and all four saved exclusion plans byte for byte. No
+reading or saved plan changed; the contract and
+[`schema-sql-capture.json`](schema-sql-capture.json) name the new commit.
 [`schema-sql-capture.json`](schema-sql-capture.json) records the executor and
 server images, every command's exit status and record count, and the SHA-256 of
 each reading and saved plan.

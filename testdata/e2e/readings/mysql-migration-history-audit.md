@@ -35,7 +35,8 @@ whether the table exists.
   and on MySQL 26.10.0
   (`mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999`)
   reproduced this reading record for record, and on 2026-11-24 so did the v0.35.1 release
-  image (`ff4a4368`) on MySQL 8.4.11 and on MySQL 26.10.0
+  image (`ff4a4368`) on MySQL 8.4.11 and on MySQL 26.10.0, and on 2026-12-11 the v0.35.2
+  release image (`878d9d13`) on MySQL 8.4.11
 - Client address: `172.19.0.3`
 - Database: `ptah_audit_history`
 

@@ -67,7 +67,7 @@ preflight fails closed and requires a new release commit.
 ## Make a release
 
 These steps are in the order that works, and each note beside them was paid
-for by a release that took another path. `v0.2.19` stands for the version being
+for by a release that took another path. `v0.2.20` stands for the version being
 made; the pull request that prepares a version changes it on this page.
 
 ### Before the tag
@@ -77,7 +77,7 @@ made; the pull request that prepares a version changes it on this page.
    [Configuration](../../use/configuration/), this page, the tag
    `support/qualification/probes/fresh_install_test.py` pins, and the
    version's section in [Release notes](../release-notes/).
-   `go run ./hack/releaseverify -tag v0.2.19` reports whether they name one
+   `go run ./hack/releaseverify -tag v0.2.20` reports whether they name one
    version.
 
    Check the newest Ptah Console release as well. It refuses to show or
@@ -91,7 +91,8 @@ made; the pull request that prepares a version changes it on this page.
    It reads the plans this tree captured with the console's reader and names
    each one it refuses. If there is one, write in the version's release notes
    which plans that console cannot review. The version's guide is built from
-   the tag, so a later warning does not reach it.
+   the tag, so a warning added later reaches it only through
+   [a correction](../ptah/#correcting-a-release-guide).
 2. **Merge, and wait for the complete CI run on that exact `master`
    commit.** A newer merge cancels it, and a commit whose run was cancelled
    carries no verdict, so hold every other merge until the release is
@@ -167,8 +168,8 @@ Push an annotated tag on the recorded commit:
 
 ```sh
 commit=replace-with-the-recorded-commit
-git tag -a v0.2.19 -m "ptah-operator 0.2.19" "$commit"
-git push origin refs/tags/v0.2.19
+git tag -a v0.2.20 -m "ptah-operator 0.2.20" "$commit"
+git push origin refs/tags/v0.2.20
 ```
 
 Approve the `release` environment of the run the push started. It prepares
@@ -214,7 +215,7 @@ Request publication from the tag with the recorded manifest digest:
 
 ```sh
 qualified_manifest_sha256='replace-with-the-recorded-64-character-digest'
-gh workflow run release.yml --ref v0.2.19 \
+gh workflow run release.yml --ref v0.2.20 \
   -f action=publish -f manifest_sha256="$qualified_manifest_sha256"
 ```
 
@@ -244,7 +245,7 @@ over the previous release as the operations guide describes, on each
 architecture:
 
 ```sh
-tag=v0.2.19
+tag=v0.2.20
 previous=replace-with-the-previous-release
 for arch in amd64 arm64; do
   gh workflow run fresh-install.yml --ref master -f tag="$tag" -f architecture="$arch"
@@ -258,7 +259,7 @@ Once they pass, declare the release in one pull request:
 - **Its row in `support/ptah.json`.** The executor pin and the measured scope
   are the development row's as the tag holds it. Set
   `documentation.published` to `true` and `documentation.source` to
-  `v0.2.19` to build its guide from the tag. Do not declare a published guide
+  `v0.2.20` to build its guide from the tag. Do not declare a published guide
   before the tag exists.
 - **The compatibility table.** Run `npm run compatibility:write` in
   `docs/site`; the Documentation workflow refuses a table the catalog no
@@ -587,7 +588,7 @@ every other ref is refused, and attestations still require the resolved release
 commit and the exact signer workflow:
 
 ```sh
-tag=v0.2.19
+tag=v0.2.20
 version=${tag#v}
 repository=stokaro/ptah-operator
 source_sha="$(gh api "repos/$repository/commits/$tag" --jq .sha)"
