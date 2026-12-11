@@ -562,6 +562,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:4af960b0b09433db92705fb228942bf816d95ba5d3ead3f039a427955edba961",
       "reason": "The dialect check the runner links through dataplane.DecodePlan now accepts mariadb where mariadb is the expected value, which is what pkg/planread passes for a plan whose manifest records a MariaDB server's dialect. The runner passes the engine its Job names, PostgreSQL or MySQL, never mariadb, so it accepts, refuses and returns what it did. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:3e6b787ed023fa87beedad797eba9845e061832bc4bd69c3ba73ed7c3920d0bc",
+      "reason": "Dependency updates the runner links, with no change to its own source: golang.org/x/net v0.64.0 and golang.org/x/crypto v0.60.0. In x/net the linked changes are in http2 and in idna, which the HTTP client uses. In x/crypto nacl/box now refuses a low-order public key: the runner seals a plan to the key the manager generated and already reports a seal that failed. What the runner accepts, enforces and returns is written in this repository and did not change, so a controller of either side reads what this runner writes. Protocol 1 stays."
     }
   ]
 }
