@@ -110,6 +110,24 @@ phase can be replayed against the retained cluster in minutes rather than
 through a fresh run. Nothing in CI sets it; the run names what it kept, and the
 caller removes those resources by name afterwards.
 
+`E2E_STOP_AFTER=cluster` checks cluster creation and nothing after it: a new
+node image, a change to the kind configuration or to the topology a suite
+declares. The run creates the cluster `E2E_SUITE` would get, runs every check
+the bootstrap makes of a new cluster -- the nodes, the control-plane topology,
+the load balancer image, the kubelet log budget, the API server's endpoints,
+feature gates, version and the OpenAPI boundaries -- and then stops before the
+registry stage. The kind-cluster stage closes as passed, the ordinary cleanup
+removes the cluster, and the run exits 0. It builds neither the Go phase
+binary nor the three task images: the images reach the cluster only in the
+registry stage, after the stop, so building them would spend minutes on bytes
+the run never uses. For the same reason it refuses `E2E_PREBUILT_IMAGE_DIR` and
+`E2E_RELEASE_MANIFEST`. `hack/e2e-cluster-stop-selftest.sh` measures where it
+stops and what it skips.
+
+```bash
+E2E_STOP_AFTER=cluster E2E_SUITE=data-plane K8S_VERSION=1.36.4 make e2e
+```
+
 Replaying one phase is what `hack/e2e-rerun-phase.sh <work-dir> <phase>` does.
 Each phase is a Go test driven entirely by the environment the harness hands
 it, and the harness records that environment beside the work directory, so the

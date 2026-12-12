@@ -3625,7 +3625,9 @@ func verifyE2EWiring(files e2eWiringFiles) error {
 			`docker --context "$DOCKER_CONTEXT" export "$IMAGE_AUDIT_CONTAINER_ID" >"$IMAGE_AUDIT_ARCHIVE"`,
 		}),
 		// A release run installs the release's operator image instead of the one
-		// built here, so that image is audited as well as the local build.
+		// built here, so that image is audited as well as the local build. Only
+		// a run that stops at the cluster, which builds and installs no image,
+		// leaves the audit out.
 		exactSourceLineSequence("candidate operator images audited, the release image included", []string{
 			`audit_candidate_images() {`,
 			`audit_controller_image "$OPERATOR_IMAGE"`,
@@ -3634,6 +3636,7 @@ func verifyE2EWiring(files e2eWiringFiles) error {
 			`audit_controller_image "$RELEASE_OPERATOR_IMAGE"`,
 			`fi`,
 			`}`,
+			`if [ "$E2E_STOP_AFTER" != cluster ]; then`,
 			`audit_candidate_images`,
 		}),
 		exactSourceLineSequence("fixture image audit by captured ID", []string{
@@ -3695,6 +3698,14 @@ func verifyE2EWiring(files e2eWiringFiles) error {
 			`-f "$ROOT_DIR/hack/controller-object-schema-contract.jq" \`,
 			`"$CONTROLLER_BATCH_OPENAPI_FILE" >/dev/null ||`,
 			`fail "Kubernetes $K8S_VERSION Job/Pod API exceeds the reviewed controller write boundary"`,
+		}),
+		// The stop that checks cluster creation comes after every check the
+		// bootstrap makes of the new cluster and before the registry stage
+		// puts anything on it. auditClusterHandoff holds what the block does.
+		exactSourceLine("cluster stop after the cluster's last check", clusterHandoffOpener),
+		exactSourceLineSequence("registry stage after the cluster stop", []string{
+			`ensure_source_image "$E2E_REGISTRY_IMAGE"`,
+			`timing_next bootstrap registry`,
 		}),
 		exactSourceLine("all-node registry configuration call", `configure_registry_hosts_on_kind_nodes`),
 		exactSourceLine("runtime fullname release-values argument", `--arg fullnameOverride "$RUNTIME_FULLNAME" \`),
@@ -3945,6 +3956,12 @@ func verifyE2EWiring(files e2eWiringFiles) error {
 	if err != nil {
 		return err
 	}
+	// And a third: the mode that checks cluster creation and stops before the
+	// registry, with the cleanup still to run.
+	handoff, err = auditClusterHandoff(harness, handoff)
+	if err != nil {
+		return err
+	}
 	if err := rejectEarlySuccessfulExit(harness, handoff, harnessContract[len(harnessContract)-1].pattern); err != nil {
 		return err
 	}
@@ -4135,6 +4152,11 @@ func verifyStaticChecksWiring(files e2eWiringFiles) error {
 		// name holds, and one that removed what it did not pull would take
 		// another run's image.
 		exactSourceLine("kind load balancer self-test wiring", `"$ROOT_DIR/hack/e2e-kind-load-balancer-selftest.sh"`),
+		// A stop at the cluster is an early exit that reports a pass. One
+		// that stopped before a check, built what it never loads, or left the
+		// cluster behind would still exit 0, so what it runs and skips is
+		// measured here.
+		exactSourceLine("cluster stop self-test wiring", `"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh"`),
 	}
 	if err := verifyOrderedSourceContract(files.staticChecks, staticContents, staticContract); err != nil {
 		return err
@@ -4157,9 +4179,12 @@ func verifyStaticChecksWiring(files e2eWiringFiles) error {
 	if bytes.Count(staticContents, []byte("e2e-kind-load-balancer-selftest.sh")) != 1 {
 		return fmt.Errorf("%s: the kind load balancer self-test must be wired exactly once", files.staticChecks)
 	}
+	if bytes.Count(staticContents, []byte("e2e-cluster-stop-selftest.sh")) != 1 {
+		return fmt.Errorf("%s: the cluster stop self-test must be wired exactly once", files.staticChecks)
+	}
 	for _, step := range []sourceContractStep{
 		staticContract[2], staticContract[3], staticContract[4], staticContract[5], staticContract[6],
-		staticContract[7],
+		staticContract[7], staticContract[8],
 	} {
 		if err := rejectStaticControlFlowBypass(files.staticChecks, staticContents, step.pattern); err != nil {
 			return err
@@ -5494,6 +5519,8 @@ const bootstrapHandoffOpener = `if [ "$E2E_STOP_AFTER" = bootstrap ]; then`
 
 const imageHandoffOpener = `if [ "$E2E_STOP_AFTER" = images ]; then`
 
+const clusterHandoffOpener = `if [ "$E2E_STOP_AFTER" = cluster ]; then`
+
 // auditImageHandoff audits the harness's second early exit: the mode that builds
 // the four task images, writes them for the matrix to load, and stops before a
 // cluster exists.
@@ -5504,36 +5531,94 @@ const imageHandoffOpener = `if [ "$E2E_STOP_AFTER" = images ]; then`
 // writes the images, latches the run as complete so the exit trap reports a
 // pass rather than a silent failure, and ends at its own exit.
 func auditImageHandoff(path string, contents []byte) ([]byte, error) {
-	opener := []byte("\n" + imageHandoffOpener + "\n")
+	return auditPassingHandoff(path, contents, passingHandoff{
+		opener:   imageHandoffOpener,
+		name:     "shared-image hand-off",
+		purpose:  "writing the images",
+		required: []string{"export_task_images", "PHASE_COMPLETED=1"},
+	})
+}
+
+// auditClusterHandoff audits the third: the mode that creates the cluster, runs
+// the checks the bootstrap makes of it, and stops before the registry stage
+// puts anything on it.
+//
+// It closes the stage it stops in as passed, records the run's identity beside
+// its timings, and latches the run as complete, so the exit reads as the pass
+// it is. Unlike the demonstration hand-off it keeps the cleanup trap: the stop
+// exists to check cluster creation, and the cluster it checked is removed by
+// the same cleanup as after any run.
+func auditClusterHandoff(path string, contents []byte) ([]byte, error) {
+	return auditPassingHandoff(path, contents, passingHandoff{
+		opener:   clusterHandoffOpener,
+		name:     "cluster hand-off",
+		purpose:  "stopping as a pass at the cluster",
+		required: []string{"timing_end pass", "write_timing_context", "PHASE_COMPLETED=1"},
+		forbidden: []forbiddenStatement{{
+			text:        "trap -",
+			consequence: "releases the cleanup trap, so the cluster it stops at would outlive the run",
+		}},
+	})
+}
+
+// passingHandoff describes an early exit that ends a run as a pass and leaves
+// the cleanup trap to run: what opens it, what it is called in a refusal, what
+// it is for, the statements it has to make, and the ones it must not.
+type passingHandoff struct {
+	opener    string
+	name      string
+	purpose   string
+	required  []string
+	forbidden []forbiddenStatement
+}
+
+// forbiddenStatement is text a hand-off must not hold, and what holding it
+// would do.
+type forbiddenStatement struct {
+	text        string
+	consequence string
+}
+
+// auditPassingHandoff holds one such block to its contract and returns the
+// harness with the block masked, so the early-exit scan still refuses every
+// exit it does not audit. Masking is by spaces rather than by deletion, so
+// every line number the scan reports is still the file's.
+func auditPassingHandoff(path string, contents []byte, handoff passingHandoff) ([]byte, error) {
+	opener := []byte("\n" + handoff.opener + "\n")
 	start := bytes.Index(contents, opener)
 	if start < 0 {
-		return nil, fmt.Errorf("%s: the shared-image hand-off is missing its audited opener", path)
+		return nil, fmt.Errorf("%s: the %s is missing its audited opener", path, handoff.name)
 	}
 	if bytes.Count(contents, opener) != 1 {
-		return nil, fmt.Errorf("%s: the shared-image hand-off opener appears more than once", path)
+		return nil, fmt.Errorf("%s: the %s opener appears more than once", path, handoff.name)
 	}
 	closer := []byte("\nfi\n")
 	end := bytes.Index(contents[start+len(opener):], closer)
 	if end < 0 {
-		return nil, fmt.Errorf("%s: the shared-image hand-off is not closed at column zero", path)
+		return nil, fmt.Errorf("%s: the %s is not closed at column zero", path, handoff.name)
 	}
 	block := contents[start+len(opener) : start+len(opener)+end]
 
-	for _, required := range []string{"export_task_images", "PHASE_COMPLETED=1"} {
+	for _, required := range handoff.required {
 		if !bytes.Contains(block, []byte(required)) {
 			return nil, fmt.Errorf(
-				"%s: the shared-image hand-off does not %s, so writing the images is not what it does",
-				path, required)
+				"%s: the %s does not %s, so %s is not what it does",
+				path, handoff.name, required, handoff.purpose)
+		}
+	}
+	for _, forbidden := range handoff.forbidden {
+		if bytes.Contains(block, []byte(forbidden.text)) {
+			return nil, fmt.Errorf("%s: the %s %s", path, handoff.name, forbidden.consequence)
 		}
 	}
 	lines := bytes.Split(bytes.TrimRight(block, "\n"), []byte("\n"))
 	if last := bytes.TrimSpace(lines[len(lines)-1]); !bytes.Equal(last, []byte("exit 0")) {
 		return nil, fmt.Errorf(
-			"%s: the shared-image hand-off ends with %q rather than its exit", path, last)
+			"%s: the %s ends with %q rather than its exit", path, handoff.name, last)
 	}
 	if count := bytes.Count(block, []byte("exit")); count != 1 {
 		return nil, fmt.Errorf(
-			"%s: the shared-image hand-off holds %d exits; it may hold the one it ends with", path, count)
+			"%s: the %s holds %d exits; it may hold the one it ends with", path, handoff.name, count)
 	}
 
 	masked := append([]byte(nil), contents...)
