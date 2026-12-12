@@ -1631,7 +1631,7 @@ func (r *MigrationReconciler) consumeMigrationResult(
 			RegistryAuthFrom:  migration.Spec.Artifact.RegistryAuthFrom.DeepCopy(),
 		}
 		// An OCI source reads no ConfigMap and takes no source policy, so
-		// what an earlier ConfigMap or Git source recorded goes with it.
+		// what an earlier source of another kind recorded goes with it.
 		migration.Status.ConfigMap = nil
 		migration.Status.SourcePolicy = nil
 		migration.Spec.Artifact.Transport.DeepCopyInto(&migration.Status.Artifact.Transport)

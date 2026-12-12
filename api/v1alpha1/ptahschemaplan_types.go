@@ -76,8 +76,9 @@ type PtahSchemaPlanSpec struct {
 	// ContractVersion versions plan publication and reconstruction separately
 	// from the Kubernetes API version. Version 1 is a plan computed from an OCI
 	// artifact, and binds artifactDigest and the verification policy. Version
-	// 2 is a plan computed from a ConfigMap or a Git commit, and binds source
-	// instead. A manager that knows only version 1 refuses a version 2 plan.
+	// 2 is a plan computed from a ConfigMap, a Git commit, an HTTPS download or
+	// an S3 object, and binds source instead. A manager that knows only version
+	// 1 refuses a version 2 plan.
 	// +kubebuilder:validation:Enum=1;2
 	ContractVersion int32 `json:"contractVersion"`
 
@@ -99,8 +100,8 @@ type PtahSchemaPlanSpec struct {
 	// content rather than to the tag it was resolved through.
 	// +optional
 	ArtifactDigest string `json:"artifactDigest,omitempty"`
-	// Source is the ConfigMap source this plan was computed from: the
-	// ConfigMap's UID and the content digest of the selected files.
+	// Source is the ConfigMap, Git, HTTPS or S3 source this plan was computed
+	// from: its revision and the content digest of the selected files.
 	// +optional
 	Source *PlanSourceBinding `json:"source,omitempty"`
 	// CoordinationDigest is the database realm this plan takes its turn in: the

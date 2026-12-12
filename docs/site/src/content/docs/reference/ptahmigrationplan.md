@@ -248,7 +248,7 @@ spec:
 | Field | Type | What it does |
 | --- | --- | --- |
 | `spec.artifactDigest` | `string` | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. ArtifactDigest is the OCI migration artifact this plan reads its files from, pinned to content rather than to the tag it was resolved through. |
-| `spec.contractVersion` | `integer`, required | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. ContractVersion versions plan publication separately from the Kubernetes API version. Version 1 is a plan computed from an OCI artifact, and binds artifactDigest and the verification policy. Version 2 is a plan computed from a ConfigMap or a Git commit, and binds source instead. A manager that knows only version 1 refuses a version 2 plan. |
+| `spec.contractVersion` | `integer`, required | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. ContractVersion versions plan publication separately from the Kubernetes API version. Version 1 is a plan computed from an OCI artifact, and binds artifactDigest and the verification policy. Version 2 is a plan computed from a ConfigMap, a Git commit, an HTTPS download or an S3 object, and binds source instead. A manager that knows only version 1 refuses a version 2 plan. |
 | `spec.controllerImage` | `string`, required | ControllerImage is the digest-pinned manager that published this plan. It is a record, not a binding: the fingerprint leaves it out, and a later manager may apply the plan. |
 | `spec.controllerRevision` | `string`, required | ControllerRevision is that manager's revision, recorded the same way. |
 | `spec.controllerStateVersion` | `integer`, required | ControllerStateVersion is the state semantics that manager writes. |
@@ -278,7 +278,7 @@ spec:
 | `spec.runnerImage` | `string`, required | RunnerImage is the digest-pinned runner image of the manager that published this plan, recorded and not bound. |
 | `spec.runnerProtocolVersion` | `integer`, required | RunnerProtocolVersion is the runner protocol the plan binds: what the runner enforces inside the Pod and the result frame it returns. |
 | `spec.shadowIdentityDigest` | `string` | ShadowIdentityDigest identifies the shadow database the drift check replays into, when the policy asks for one. The Apply refuses to run against another. |
-| `spec.source` | `object` | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. Source is the ConfigMap source this plan reads its files from: the ConfigMap's UID and the content digest of the selected files. |
+| `spec.source` | `object` | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. Source is the ConfigMap, Git, HTTPS or S3 source this plan reads its files from: its revision and the content digest of the selected files. |
 | `spec.source.contentDigest` | `string`, required | ContentDigest is the content digest of the files the plan was computed from. |
 | `spec.source.kind` | `string`, required, one of `ConfigMap`, `Git`, `HTTPS`, `S3` | Kind of source the plan was computed from. |
 | `spec.source.policy` | `object` | Policy is the source policy the source was checked against, when the resource names one. |
