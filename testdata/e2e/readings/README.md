@@ -546,3 +546,33 @@ waited for that reason, timed out on this status.
 predicates to accepting them, to refusing the other reading, and to refusing
 copies with the one field each mistake would change. They name the test
 namespace, the registry, the Jobs and the plan, and hold no credentials or SQL.
+
+`secret-store-target-refused-schema.json`,
+`secret-store-shadow-refused-migration.json` and
+`secret-store-shadow-plan-migration.json` are what the same row printed on a
+later local kind run on December 12, 2026, with Kubernetes 1.36.4 on arm64,
+operator `22117cc3` (a local build of the change that added them, whose data
+plane ran only `databases-and-fixtures` and this row) and the same Ptah image.
+In that run every class first writes its URL under another name than the one
+its resource reads: the target's class `e2e-store-orders` writes `orders`
+while the schema reads `orders-url`. The target reading is the status the row's
+wait matched at generation 1 once the Vault role bound the schema's account: an
+Observe claimed for its second attempt, phase `Failed`, and
+`ReconciliationFailed=True` with reason `OperationFailed` and the runner's
+`missing_target` sentence naming the file and the class. The migration
+`e2e-secret-store-ledger` reads its target from a Secret and its drift check's
+shadow from the class `e2e-store-shadow`, which first writes `shadow` while the
+migration reads `shadow-url`. The shadow refusal is the status matched at
+generation 1: a history read claimed for its second attempt, no plan, and
+`Progressing=True` with reason `ShadowDatabaseUnavailable` and the
+`missing_shadow` sentence naming the class and the object. The shadow plan is
+the status matched at the same generation once the class wrote `shadow-url`:
+the history names the shadow's identity digest, a plan with no operation
+claimed, and `ApprovalRequired=True`.
+`TestClassTargetRefusedNeedsTheRunnersCodeAtTheGeneration`,
+`TestClassShadowRefusedNeedsTheCodeAndNoPlanAtTheGeneration` and
+`TestClassShadowPlanHeldNeedsTheShadowAndThePlanAtTheGeneration` hold the
+row's predicates to accepting them, to refusing the row's other readings, and
+to refusing copies with the one field each mistake would change. They name the
+test namespace, the registry, the Jobs and the plan, and hold no credentials or
+SQL.
