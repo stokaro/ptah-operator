@@ -20,6 +20,7 @@ minor.
 | PostgreSQL | 15.x | `postgres:15-alpine@sha256:1d4031d6ed0a9b774b365f99a3c16127217eb19f699d8d43fc43b732748601ef` |
 | MySQL | 9.7.x LTS | `mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446` |
 | MySQL | MariaDB 12.3.x | `mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8` |
+| MySQL | MariaDB 11.8.x LTS | `mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc` |
 
 The immutable references identify the current matrix environments; they do not
 restrict production to one image vendor. A release line outside this table is
@@ -260,7 +261,7 @@ the commands an Observe and a Plan run, against PostgreSQL 17.11 and MySQL
 v0.23.0; the runner harness rows that hold the MySQL refusals pass unchanged at
 v0.26.0, v0.28.0, v0.29.0, v0.29.2, v0.29.3, v0.29.4, v0.29.5, v0.30.1, v0.31.0, v0.32.0, v0.33.0, v0.33.1, v0.34.0, v0.35.0, v0.35.1 and v0.35.2. The acceptance rows that
 change a database by hand and read what the next Observe or Plan reports run at
-the pinned build on PostgreSQL 15, 16, 17 and 18, on MySQL 8.4 and 9.7, and on MariaDB 12.3. They connect as
+the pinned build on PostgreSQL 15, 16, 17 and 18, on MySQL 8.4 and 9.7, and on MariaDB 12.3 and 11.8. They connect as
 the login the statements above create, with `CREATE` on the database added only
 where the artifact declares an extension, or as a MySQL account that holds the
 grant above and nothing else. Another role or account makes each change they
