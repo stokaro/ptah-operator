@@ -94,8 +94,9 @@ plans that reached an Apply there; a plan waiting for a person has no
 ConfigMap at all.
 
 `kubectl ptah approve` turns the review into the approval. It shows the
-current plan again with the identities the approval will carry, asks for a
-decision, and creates the approval as you, so admission records your identity:
+current plan again, with the source it was computed from and the identities the
+approval will carry, asks for a decision, and creates the approval as you, so
+admission records your identity:
 
 ```sh
 kubectl ptah approve schema/application -n application

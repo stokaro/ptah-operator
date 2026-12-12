@@ -24,8 +24,9 @@ import (
 type Format string
 
 const (
-	// Text is the default: what the plan is, then each statement it holds
-	// under a line that gives its severity and the reason Ptah gave.
+	// Text is the default: what the plan is and the source it was computed
+	// from, then each statement it holds under a line that gives its severity
+	// and the reason Ptah gave.
 	Text Format = "text"
 	// SQL is the statements alone, for piping somewhere else. A plan this plugin
 	// does not read whole has no such format, because a pipe would run it.
@@ -44,6 +45,9 @@ var Formats = []Format{Text, SQL, JSON}
 // Every format is written from the document the store verified. The JSON one
 // is that document unchanged rather than a re-serialization of the decoded
 // plan, so what a reader saves still matches the content digest above it.
+// The source the plan was computed from is recorded on the plan object, not in
+// that document, so only the text format names it: the JSON format would stop
+// being the stored bytes, and the SQL format would stop being SQL.
 func Render(out io.Writer, plan planread.Plan, format Format) error {
 	switch format {
 	case Text:
@@ -82,7 +86,40 @@ func privilegesLine(plan planread.DisplayPlan) string {
 	return strings.Join(parts, "; ")
 }
 
+// SourceLines are the lines that say what a plan's content was computed from, as
+// the plan records it: a source's kind and revision, the digest of the files
+// selected from it and the source policy they were checked against, or an OCI
+// artifact's digest. An approval of the plan is an approval of SQL computed
+// from those bytes. A schema plan and a migration plan record the source the
+// same way, and both print it through this function.
+//
+// The API server refuses a plan that records neither, so a plan read from one
+// always names one or the other. A reader that meets a plan with neither says
+// so rather than printing nothing, which would read as a plan with no source to
+// check.
+func SourceLines(source *planread.Source, artifactDigest string) [][2]string {
+	if source != nil {
+		lines := [][2]string{
+			{"Source", statusview.Clean(string(source.Kind))},
+			{"Revision", statusview.Clean(source.Revision)},
+			{"Content", statusview.Clean(source.ContentDigest)},
+		}
+		if source.PolicyDigest != "" {
+			lines = append(lines, [2]string{"Source policy", statusview.Clean(source.PolicyDigest)})
+		}
+		return lines
+	}
+	if artifactDigest != "" {
+		return [][2]string{{"Source", "OCI artifact"}, {"Artifact", statusview.Clean(artifactDigest)}}
+	}
+	return [][2]string{{"Source", "none recorded"}}
+}
+
 // RenderDisplay writes a plan as text, saying what it is before what it does.
+//
+// The source lines follow the plan's own digest and dialect: Content digest is
+// the digest of the plan document, and Content, under Source, the digest of the
+// files the plan was computed from.
 //
 // The chunk names are deliberately absent. They are how the plan is stored, not
 // what it says, and a reader who needs them is diagnosing the store rather than
@@ -107,6 +144,9 @@ func RenderDisplay(out io.Writer, plan planread.DisplayPlan) error {
 	field("Fingerprint", plan.Fingerprint)
 	field("Content digest", plan.ContentDigest)
 	field("Dialect", plan.Dialect)
+	for _, line := range SourceLines(plan.Source, plan.ArtifactDigest) {
+		field(line[0], line[1])
+	}
 	field("Statements", fmt.Sprintf("%d", len(plan.Statements)))
 	if len(plan.Notes) > 0 {
 		field("Notes", fmt.Sprintf("%d", len(plan.Notes)))

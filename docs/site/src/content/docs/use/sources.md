@@ -685,4 +685,8 @@ A plan computed from any of these sources is bound to that content and to
 the source's identity, the ConfigMap's UID, the URL and path of a repository
 or a download, or the endpoint, bucket, key and path of an object, in place of
 an artifact digest. [Plans and approvals](../../reference/plans-and-approvals/)
-says what an approval binds.
+says what an approval binds. `kubectl ptah plan` prints that binding for a
+schema plan, and `kubectl ptah approve` for a schema or a migration plan: the
+kind of source, its revision, the content digest, and the source policy's
+digest when the resource names one, as
+[What comes out](../read-a-plan/#what-comes-out) shows.

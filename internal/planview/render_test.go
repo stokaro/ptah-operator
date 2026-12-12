@@ -337,3 +337,130 @@ func TestRenderTextPrintsEachNoteWhereThePlanPlacesIt(t *testing.T) {
 		t.Fatalf("-o sql prints a note:\n%s", rendered.String())
 	}
 }
+
+// The text output says what a plan was computed from, in the lines and with the
+// labels a migration plan's review uses, after the plan's own digest and
+// dialect: a source with its revision, the digest of its files and of the
+// source policy, an OCI artifact's digest, or that the plan records neither.
+// Each row is read through both reads the plugin uses. -o sql and -o json
+// carry none of it: one is SQL alone, and the other is the stored document,
+// which does not hold the source.
+func TestRenderTextNamesWhatThePlanWasComputedFrom(t *testing.T) {
+	t.Parallel()
+	var (
+		content  = "sha256:" + strings.Repeat("1", 64)
+		policy   = "sha256:" + strings.Repeat("2", 64)
+		revision = "sha256:" + strings.Repeat("3", 64)
+	)
+	bound := func(binding operatorv1alpha1.PlanSourceBinding) func(*operatorv1alpha1.PtahSchemaPlanSpec) {
+		return func(spec *operatorv1alpha1.PtahSchemaPlanSpec) {
+			// A plan computed from a source is contract 2, which binds the
+			// source and no artifact or verification policy.
+			spec.ContractVersion = 2
+			spec.ArtifactDigest, spec.VerificationPolicyUID, spec.VerificationPolicyDigest = "", "", ""
+			spec.Source = &binding
+		}
+	}
+	underPolicy := &operatorv1alpha1.SourcePolicyBinding{UID: "uid-source-policy", Digest: policy}
+	for _, test := range []struct {
+		name   string
+		adjust func(*operatorv1alpha1.PtahSchemaPlanSpec)
+		edit   func(*operatorv1alpha1.PtahSchemaPlanSpec)
+		lines  string
+	}{
+		{
+			name:  "an OCI artifact",
+			lines: "Source:         OCI artifact\nArtifact:       sha256:artifact-v1\n",
+		},
+		{
+			name: "a ConfigMap under a source policy",
+			adjust: bound(operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "uid-storefront-schema", ContentDigest: content, Policy: underPolicy,
+			}),
+			lines: "Source:         ConfigMap\nRevision:       uid-storefront-schema\nContent:        " + content +
+				"\nSource policy:  " + policy + "\n",
+		},
+		{
+			name:   "a Git commit",
+			adjust: bound(operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindGit, Revision: revision, ContentDigest: content}),
+			lines:  "Source:         Git\nRevision:       " + revision + "\nContent:        " + content + "\n",
+		},
+		{
+			name:   "an HTTPS download",
+			adjust: bound(operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindHTTPS, Revision: revision, ContentDigest: content}),
+			lines:  "Source:         HTTPS\nRevision:       " + revision + "\nContent:        " + content + "\n",
+		},
+		{
+			name: "an S3 object under a source policy",
+			adjust: bound(operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindS3, Revision: revision, ContentDigest: content, Policy: underPolicy,
+			}),
+			lines: "Source:         S3\nRevision:       " + revision + "\nContent:        " + content +
+				"\nSource policy:  " + policy + "\n",
+		},
+		{
+			// The API server refuses a plan object that records neither, and
+			// the in-memory one does not, which is how a reader meets one.
+			name:  "nothing recorded",
+			edit:  func(spec *operatorv1alpha1.PtahSchemaPlanSpec) { spec.ArtifactDigest = "" },
+			lines: "Source:         none recorded\n",
+		},
+		{
+			// A revision is the manager's text and no pattern bounds it, so
+			// it is cleaned as a reason is before it reaches a terminal.
+			name: "a revision carrying an escape sequence",
+			adjust: bound(operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "uid-\x1b[2Jstorefront", ContentDigest: content,
+			}),
+			lines: "Source:         ConfigMap\nRevision:       uid-\\x1b[2Jstorefront\nContent:        " + content + "\n",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			lab := planreadtest.NewLab(t, "storefront")
+			var adjust []func(*operatorv1alpha1.PtahSchemaPlanSpec)
+			if test.adjust != nil {
+				adjust = append(adjust, test.adjust)
+			}
+			plan := lab.PublishDocument(t, planreadtest.Document(t, []string{"CREATE TABLE customers (id BIGINT PRIMARY KEY)"}), "v1", adjust...)
+			if test.edit != nil {
+				lab.EditManifest(t, plan, test.edit)
+			}
+			lab.SetCurrent(t, plan)
+			whole := load(t, lab, planread.Current)
+			shown, err := planread.LoadForDisplay(context.Background(), lab.Client(), planreadtest.Namespace, "storefront", planread.Current)
+			if err != nil {
+				t.Fatalf("LoadForDisplay() error = %v", err)
+			}
+
+			// Between the dialect and the statement count, and nothing else
+			// there: a source line of another kind, or a policy line where the
+			// plan names no policy, breaks the run of lines.
+			want := "\nDialect:        postgresql\n" + test.lines + "Statements:     1\n"
+			var displayed bytes.Buffer
+			if err := planview.RenderDisplay(&displayed, shown); err != nil {
+				t.Fatalf("RenderDisplay() error = %v", err)
+			}
+			for read, text := range map[string]string{
+				"Render(text)":  renderPlan(t, whole, planview.Text),
+				"RenderDisplay": displayed.String(),
+			} {
+				if !strings.Contains(text, want) {
+					t.Errorf("%s does not carry\n%s\nin\n%s", read, want, text)
+				}
+				if strings.ContainsRune(text, 0x1b) {
+					t.Errorf("%s passed a control character through:\n%q", read, text)
+				}
+			}
+
+			for _, format := range []planview.Format{planview.SQL, planview.JSON} {
+				out := renderPlan(t, whole, format)
+				for _, absent := range []string{"Source", "OCI artifact", "sha256:artifact-v1", revision, content, policy} {
+					if strings.Contains(out, absent) {
+						t.Errorf("-o %s carries %q:\n%s", format, absent, out)
+					}
+				}
+			}
+		})
+	}
+}

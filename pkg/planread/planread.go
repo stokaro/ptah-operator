@@ -56,8 +56,8 @@ const (
 
 // SupportedContract reports whether this build reads plans of a contract
 // version: 1, a plan computed from an OCI artifact, and 2, a plan computed
-// from a ConfigMap or a Git commit. A plan that records another one is
-// refused with ErrUnsupported.
+// from a ConfigMap, Git, HTTPS or S3 source. A plan that records another one
+// is refused with ErrUnsupported.
 func SupportedContract(version int32) bool {
 	return fingerprint.ValidatePlanContractVersion(version) == nil
 }
@@ -130,6 +130,24 @@ type RowSet struct {
 	Columns []string
 }
 
+// Source is the source other than an OCI artifact that a plan was computed
+// from, as the plan object records it in spec.source. An approval of the plan
+// approves SQL computed from these files and no others.
+type Source struct {
+	// Kind is the kind of source: ConfigMap, Git, HTTPS or S3.
+	Kind operatorv1alpha1.SourceKind
+	// Revision is the source object the files were read from: the
+	// ConfigMap's UID, or for Git, HTTPS and S3 "sha256:" and the SHA-256 of
+	// where the files were read from. The PtahSchemaPlan reference says what
+	// each kind hashes.
+	Revision string
+	// ContentDigest is the digest of the files the plan was computed from.
+	ContentDigest string
+	// PolicyDigest is the digest of the source policy the source was checked
+	// against, and empty when the resource names none.
+	PolicyDigest string
+}
+
 // Chunk is one verified piece of a plan's storage.
 type Chunk struct {
 	Name   string
@@ -162,6 +180,14 @@ type Plan struct {
 	// ones rather than shown as a reason the plan waited. They appear only
 	// where the reader and the manager are different builds.
 	UnrecordedPrivilegeChanges []string
+	// ArtifactDigest is the OCI artifact a plan of contract 1 was computed
+	// from, and empty for a plan computed from another source.
+	ArtifactDigest string
+	// Source is the source a plan of contract 2 was computed from, and nil
+	// for a plan computed from an OCI artifact. The API server holds a plan to
+	// one of the two; a reader that meets neither has met a plan object the
+	// API server did not validate.
+	Source *Source
 
 	Statements []Statement
 	// Notes are the plan's notes, in order.
@@ -203,6 +229,9 @@ type DisplayPlan struct {
 	// PrivilegeChanges and UnrecordedPrivilegeChanges are Plan's.
 	PrivilegeChanges           []string
 	UnrecordedPrivilegeChanges []string
+	// ArtifactDigest and Source are Plan's: what the plan was computed from.
+	ArtifactDigest string
+	Source         *Source
 
 	Statements  []Statement
 	Notes       []Note
@@ -233,6 +262,8 @@ func (p Plan) Display() DisplayPlan {
 		Destructive:                p.Destructive,
 		PrivilegeChanges:           p.PrivilegeChanges,
 		UnrecordedPrivilegeChanges: p.UnrecordedPrivilegeChanges,
+		ArtifactDigest:             p.ArtifactDigest,
+		Source:                     p.Source,
 		Statements:                 p.Statements,
 		Notes:                      p.Notes,
 		ManagedRows:                p.ManagedRows,
@@ -405,6 +436,8 @@ func (s storedPlan) read(decoded dataplane.PlanFile) Plan {
 		Destructive:                s.plan.Spec.Destructive,
 		PrivilegeChanges:           recorded(s.plan),
 		UnrecordedPrivilegeChanges: unrecorded(s.plan, decoded),
+		ArtifactDigest:             s.plan.Spec.ArtifactDigest,
+		Source:                     source(s.plan.Spec.Source),
 		Statements:                 statements(decoded, storedSeverities(s.document, len(decoded.Statements))),
 		Notes:                      notes(decoded),
 		ManagedRows:                rowSets(decoded),
@@ -424,6 +457,18 @@ func recorded(plan *operatorv1alpha1.PtahSchemaPlan) []string {
 		kinds = append(kinds, string(kind))
 	}
 	return kinds
+}
+
+// source is the binding a plan records, or nil for a plan that records none.
+func source(binding *operatorv1alpha1.PlanSourceBinding) *Source {
+	if binding == nil {
+		return nil
+	}
+	read := &Source{Kind: binding.Kind, Revision: binding.Revision, ContentDigest: binding.ContentDigest}
+	if binding.Policy != nil {
+		read.PolicyDigest = binding.Policy.Digest
+	}
+	return read
 }
 
 // unrecorded is what this reading of the SQL finds and the record lacks. The
