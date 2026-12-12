@@ -96,8 +96,9 @@ in the database, and it does not read the database again.
 
 ## What comes out
 
-Without `-o` you get what the plan is, and then each statement it holds,
-under a line that says where it sits in the plan and how it was rated:
+Without `-o` you get what the plan is and what it was computed from, and then
+each statement it holds, under a line that says where it sits in the plan and
+how it was rated:
 
 ```sh
 kubectl ptah plan storefront --applied -n application
@@ -109,6 +110,8 @@ Plan:           applied (ptah-plan-4b44084123f0958600629632)
 Fingerprint:    sha256:4b44084123f095860062963255f9f84c2921946524e187186eca71ca88cc366e
 Content digest: sha256:99a821c0f52b1eb6d643633d40a7db7467b81e10a3be16982626807ef6c692ad
 Dialect:        postgres
+Source:         OCI artifact
+Artifact:       sha256:dd419e4c5e671e66a62f179cd46cdbd2a46a7bf5655100d45762195496fe4747
 Statements:     1
 Destructive:    false
 Privileges:     none
@@ -121,6 +124,30 @@ CREATE TABLE "public"."customers" (
   "email" text NOT NULL
 );
 ```
+
+`Source` says what the plan was computed from, as the plan object records it,
+so you can see which files the SQL came from before you approve it. A plan
+computed from an OCI artifact prints `Source: OCI artifact` and `Artifact`, the
+artifact's digest. A plan computed from a ConfigMap, a Git repository, an HTTPS
+download or an S3 object prints the kind instead:
+
+```text
+Source:         Git
+Revision:       sha256:e9d73228a4577745bdb062d980fbe1702743476e1969509e17e7ebd81e9e1d44
+Content:        sha256:6b66422ad46eaf04a5bcfdbea80931669bcda887bbfe00360d5d0336d696d7e8
+Source policy:  sha256:74a17f6288de046a845cadae7742c875fe1d4948a4386a30008b15fbd437d360
+```
+
+`Revision` is the source object the files were read from: the ConfigMap's UID,
+or for Git, HTTPS and S3 a digest of where they were read from, which the
+[PtahSchemaPlan reference](../../reference/ptahschemaplan/) spells out for each
+kind. `Content` is the digest of the files the plan was computed from; while the
+source still resolves to those files, [`kubectl ptah schema`](#schema) prints the
+same digest on its own `Content` line. `Content digest`, earlier in the output,
+is a different digest: the plan document's own. `Source policy` appears only
+when the resource names a source policy. The API server holds every plan to an
+artifact or a source, and a plan object that records neither prints
+`Source: none recorded` rather than nothing.
 
 The statements come out as the planner wrote them. Since v0.30.0 Ptah names a
 PostgreSQL object with its schema, as `"public"."customers"`, where earlier
@@ -195,7 +222,8 @@ inside a string, a comment or a function body.
 
 `-o json` prints the stored plan document byte for byte, so what you save still
 matches the content digest printed above it. It is the executable plan, not the
-Kubernetes object:
+Kubernetes object, so it carries no `Source` line: the source is recorded on the
+plan object, in `spec.source` or `spec.artifactDigest`:
 
 ```sh
 kubectl ptah plan storefront --applied -n application -o json > plan.json

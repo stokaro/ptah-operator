@@ -9,6 +9,7 @@ import (
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/planview"
 	"github.com/stokaro/ptah-operator/internal/statusview"
+	"github.com/stokaro/ptah-operator/pkg/planread"
 )
 
 // RenderReview writes what a person is asked to approve: the identities the
@@ -92,25 +93,14 @@ func renderMigrationPlan(out io.Writer, review Review) error {
 }
 
 // planSource is the source a migration plan binds its SQL to, as the plan
-// records it: the OCI artifact's digest, or the ConfigMap or Git revision with
-// the digest of the files selected from it. An approval of the plan is an
-// approval of those bytes.
+// records it, in the lines a schema plan's review prints its source in.
 func planSource(spec operatorv1alpha1.PtahMigrationPlanSpec) [][2]string {
-	if source := spec.Source; source != nil {
-		lines := [][2]string{
-			{"Source", statusview.Clean(string(source.Kind))},
-			{"Revision", statusview.Clean(source.Revision)},
-			{"Content", statusview.Clean(source.ContentDigest)},
+	var source *planread.Source
+	if binding := spec.Source; binding != nil {
+		source = &planread.Source{Kind: binding.Kind, Revision: binding.Revision, ContentDigest: binding.ContentDigest}
+		if binding.Policy != nil {
+			source.PolicyDigest = binding.Policy.Digest
 		}
-		if source.Policy != nil {
-			lines = append(lines, [2]string{"Source policy", statusview.Clean(source.Policy.Digest)})
-		}
-		return lines
 	}
-	if spec.ArtifactDigest != "" {
-		return [][2]string{{"Source", "OCI artifact"}, {"Artifact", statusview.Clean(spec.ArtifactDigest)}}
-	}
-	// A contract-1 plan binds an artifact digest and a contract-2 plan a
-	// source; one with neither says so rather than printing nothing.
-	return [][2]string{{"Source", "none recorded"}}
+	return planview.SourceLines(source, spec.ArtifactDigest)
 }

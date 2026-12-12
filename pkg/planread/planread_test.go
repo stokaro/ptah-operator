@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -233,6 +234,95 @@ func TestLoadKeepsUnrecordedPrivilegeChangesApart(t *testing.T) {
 	}
 	if got := strings.Join(plan.UnrecordedPrivilegeChanges, ","); got != "Ownership" {
 		t.Fatalf("unrecorded privilege changes = %q, want Ownership", got)
+	}
+}
+
+// Both reads say what a plan was computed from, as the plan object records it:
+// a source with its revision, the digest of its files and the digest of the
+// source policy it was checked against, or an OCI artifact's digest. Each row
+// sets one of them, so a read that took one from another row, or the artifact
+// from a plan bound to a source, fails it.
+func TestBothReadsCarryWhatThePlanWasComputedFrom(t *testing.T) {
+	t.Parallel()
+	var (
+		content  = "sha256:" + strings.Repeat("1", 64)
+		policy   = "sha256:" + strings.Repeat("2", 64)
+		revision = "sha256:" + strings.Repeat("3", 64)
+	)
+	for _, test := range []struct {
+		name     string
+		binding  *operatorv1alpha1.PlanSourceBinding
+		artifact string
+		want     *planread.Source
+	}{
+		{name: "an OCI artifact", artifact: "sha256:artifact-v1"},
+		{
+			name: "a ConfigMap under a source policy",
+			binding: &operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "uid-storefront-schema", ContentDigest: content,
+				Policy: &operatorv1alpha1.SourcePolicyBinding{UID: "uid-source-policy", Digest: policy},
+			},
+			want: &planread.Source{
+				Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "uid-storefront-schema", ContentDigest: content, PolicyDigest: policy,
+			},
+		},
+		{
+			name:    "a Git commit",
+			binding: &operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindGit, Revision: revision, ContentDigest: content},
+			want:    &planread.Source{Kind: operatorv1alpha1.SourceKindGit, Revision: revision, ContentDigest: content},
+		},
+		{
+			name:    "an HTTPS download",
+			binding: &operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindHTTPS, Revision: revision, ContentDigest: content},
+			want:    &planread.Source{Kind: operatorv1alpha1.SourceKindHTTPS, Revision: revision, ContentDigest: content},
+		},
+		{
+			name: "an S3 object under a source policy",
+			binding: &operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindS3, Revision: revision, ContentDigest: content,
+				Policy: &operatorv1alpha1.SourcePolicyBinding{UID: "uid-source-policy", Digest: policy},
+			},
+			want: &planread.Source{Kind: operatorv1alpha1.SourceKindS3, Revision: revision, ContentDigest: content, PolicyDigest: policy},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			lab := planreadtest.NewLab(t, "storefront")
+			stored := lab.PublishDocument(t, planreadtest.Document(t, []string{"CREATE TABLE customers (id BIGINT)"}), "v1",
+				func(spec *operatorv1alpha1.PtahSchemaPlanSpec) {
+					if test.binding == nil {
+						return
+					}
+					// A plan computed from a source is contract 2, which
+					// binds the source and no artifact or verification
+					// policy.
+					spec.ContractVersion = 2
+					spec.ArtifactDigest, spec.VerificationPolicyUID, spec.VerificationPolicyDigest = "", "", ""
+					spec.Source = test.binding
+				})
+			lab.SetCurrent(t, stored)
+
+			whole, err := planread.Load(context.Background(), lab.Client(), planreadtest.Namespace, "storefront", planread.Current)
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			shown, err := planread.LoadForDisplay(context.Background(), lab.Client(), planreadtest.Namespace, "storefront", planread.Current)
+			if err != nil {
+				t.Fatalf("LoadForDisplay() error = %v", err)
+			}
+			for read, got := range map[string]struct {
+				artifact string
+				source   *planread.Source
+			}{
+				"Load":           {whole.ArtifactDigest, whole.Source},
+				"LoadForDisplay": {shown.ArtifactDigest, shown.Source},
+			} {
+				if got.artifact != test.artifact || !reflect.DeepEqual(got.source, test.want) {
+					t.Errorf("%s() read the artifact %q and the source %+v, want %q and %+v",
+						read, got.artifact, got.source, test.artifact, test.want)
+				}
+			}
+		})
 	}
 }
 

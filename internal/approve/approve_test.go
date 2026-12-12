@@ -53,10 +53,10 @@ func TestParseTargetNamesTheFamily(t *testing.T) {
 
 // waiting stores a schema whose current plan waits for a person, the state in
 // which admission takes an approval.
-func waiting(t *testing.T) (*planreadtest.Lab, *operatorv1alpha1.PtahSchemaPlan) {
+func waiting(t *testing.T, adjust ...func(*operatorv1alpha1.PtahSchemaPlanSpec)) (*planreadtest.Lab, *operatorv1alpha1.PtahSchemaPlan) {
 	t.Helper()
 	lab := planreadtest.NewLab(t, "storefront")
-	plan, _ := lab.Publish(t, []string{"ALTER TABLE orders DROP COLUMN legacy_note;"}, "drop")
+	plan := lab.PublishDocument(t, planreadtest.Document(t, []string{"ALTER TABLE orders DROP COLUMN legacy_note;"}), "drop", adjust...)
 	lab.SetCurrent(t, plan)
 	setStatus(t, lab, func(status *operatorv1alpha1.PtahSchemaStatus) {
 		status.Phase = operatorv1alpha1.PhaseAwaitingApproval
@@ -680,11 +680,69 @@ func TestSubmitSendsNothingForAMigrationPlanThatIsNotStored(t *testing.T) {
 	}
 }
 
+// A person approving a schema plan reads which source its SQL was computed
+// from, in the lines a migration plan's review uses, under the identities the
+// approval carries.
+func TestRenderReviewShowsTheSourceASchemaPlanWasComputedFrom(t *testing.T) {
+	t.Parallel()
+	const (
+		content  = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+		policy   = "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+		revision = "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+	)
+	for _, test := range []struct {
+		name   string
+		adjust []func(*operatorv1alpha1.PtahSchemaPlanSpec)
+		lines  string
+	}{
+		{name: "an OCI artifact", lines: "Source:         OCI artifact\nArtifact:       sha256:artifact-drop\n"},
+		{
+			name: "a Git commit under a source policy",
+			adjust: []func(*operatorv1alpha1.PtahSchemaPlanSpec){func(spec *operatorv1alpha1.PtahSchemaPlanSpec) {
+				spec.ContractVersion = 2
+				spec.ArtifactDigest, spec.VerificationPolicyUID, spec.VerificationPolicyDigest = "", "", ""
+				spec.Source = &operatorv1alpha1.PlanSourceBinding{
+					Kind: operatorv1alpha1.SourceKindGit, Revision: revision, ContentDigest: content,
+					Policy: &operatorv1alpha1.SourcePolicyBinding{UID: "uid-source-policy", Digest: policy},
+				}
+			}},
+			lines: "Source:         Git\nRevision:       " + revision + "\nContent:        " + content +
+				"\nSource policy:  " + policy + "\n",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			lab, plan := waiting(t, test.adjust...)
+			review, err := approve.Load(context.Background(), lab.Client(), approve.Schema, planreadtest.Namespace, "storefront")
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			var out strings.Builder
+
+			if err := approve.RenderReview(&out, review); err != nil {
+				t.Fatalf("RenderReview() error = %v", err)
+			}
+
+			text := out.String()
+			for _, want := range []string{
+				"PtahSchema:    application/storefront, UID " + string(lab.Schema().UID) + "\n",
+				"Plan:          " + plan.Name + ", UID " + string(plan.UID) + "\n",
+				"\nDialect:        postgresql\n" + test.lines + "Statements:     1\n",
+			} {
+				if !strings.Contains(text, want) {
+					t.Fatalf("RenderReview() wrote\n%s\nmissing %q", text, want)
+				}
+			}
+		})
+	}
+}
+
 func TestRenderReviewShowsAMigrationPlanAndWhereItsSQLIs(t *testing.T) {
 	t.Parallel()
 	const artifact = "sha256:3333333333333333333333333333333333333333333333333333333333333333"
 	const content = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
 	const policy = "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+	const revision = "sha256:4444444444444444444444444444444444444444444444444444444444444444"
 	migrations := []operatorv1alpha1.PlannedMigration{
 		{Version: 14, Description: "add shipments", Checksum: "sha256:c14", TransactionMode: "none"},
 		{Version: 15, VersionKey: "15b", Description: "backfill\x1b[2Jcarriers", Checksum: "sha256:c15", Checkpoint: true},
@@ -701,6 +759,10 @@ func TestRenderReviewShowsAMigrationPlanAndWhereItsSQLIs(t *testing.T) {
 			s.Source = &operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "uid-orders-migrations",
 				ContentDigest: content, Policy: &operatorv1alpha1.SourcePolicyBinding{UID: "uid-policy", Digest: policy}}
 		}, []string{"Source:          ConfigMap", "Revision:        uid-orders-migrations", "Content:         " + content, "Source policy:   " + policy}},
+		{"a Git commit under no source policy", func(s *operatorv1alpha1.PtahMigrationPlanSpec) {
+			s.ContractVersion = 2
+			s.Source = &operatorv1alpha1.PlanSourceBinding{Kind: operatorv1alpha1.SourceKindGit, Revision: revision, ContentDigest: content}
+		}, []string{"  Source:          Git\n  Revision:        " + revision + "\n  Content:         " + content + "\n"}},
 		{"nothing recorded", func(*operatorv1alpha1.PtahMigrationPlanSpec) {}, []string{"Source:          none recorded"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -736,6 +798,10 @@ func TestRenderReviewShowsAMigrationPlanAndWhereItsSQLIs(t *testing.T) {
 			}
 			if strings.ContainsRune(text, 0x1b) {
 				t.Fatalf("RenderReview() passed a control character through:\n%q", text)
+			}
+			// A policy line appears only where the plan binds a policy.
+			if !strings.Contains(text, policy) && strings.Contains(text, "Source policy") {
+				t.Fatalf("RenderReview() wrote a source policy line for a plan that binds none:\n%s", text)
 			}
 		})
 	}
