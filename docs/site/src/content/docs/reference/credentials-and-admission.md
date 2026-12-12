@@ -343,36 +343,55 @@ Pod's logs, the Pod, the Job or the namespace's Events. Pod Security
 template wrote it, which is what [Pod admission](#admission) compares.
 
 The suite's row creates a `PtahSchema` whose target names a class while the
-Vault role binds another ServiceAccount. The store refuses the Observe's Pod,
-and the resource says so in the kubelet's words with the class named after
-them:
+Vault role binds another ServiceAccount. Every class the row creates at first
+writes its URL under another name than the one its resource reads. The store
+refuses the Observe's Pod, and the resource says so in the kubelet's words with
+the class named after them:
 
 ```text
-Job ptah-observe-e2e-secret-store-<hash> cannot start its Pod: MountVolume.SetUp failed for volume "database-url" : rpc error: code = Unknown desc = failed to mount secrets store objects for pod <namespace>/<pod>, err: rpc error: code = Unknown desc = error making mount request: couldn't read secret "orders-url": failed to login: Error making API request. URL: POST http://vault.e2e-vault.svc:8200/v1/auth/kubernetes/login Code: 403. Errors: * service account name not authorized (volume database-url reads SecretProviderClass <namespace>/e2e-store-orders)
+Job ptah-observe-e2e-secret-store-<hash> cannot start its Pod: MountVolume.SetUp failed for volume "database-url" : rpc error: code = Unknown desc = failed to mount secrets store objects for pod <namespace>/<pod>, err: rpc error: code = Unknown desc = error making mount request: couldn't read secret "orders": failed to login: Error making API request. URL: POST http://vault.e2e-vault.svc:8200/v1/auth/kubernetes/login Code: 403. Errors: * service account name not authorized (volume database-url reads SecretProviderClass <namespace>/e2e-store-orders)
 ```
 
 Binding the role to the account in `spec.execution.serviceAccountName` lets the
-same Job finish, with no edit to the resource. The resource's `spec.dev` names a
-second class, which at first writes the development database's URL under
-another name than the one the resource reads. The Plan mounts both classes and
-stops before Ptah starts, and the resource reports `ReconciliationFailed` with
-reason `OperationFailed`:
+same Job finish, with no edit to the resource. Its Pod mounts the class and
+finds no file under the name the resource reads, and the resource reports
+`ReconciliationFailed` with reason `OperationFailed`:
+
+```text
+missing_target: the operation found no URL in file "orders-url" (missing or empty) in the volume of SecretProviderClass "e2e-store-orders". Check that the class writes an object under that name, as its objectName or its objectAlias
+```
+
+Once the class writes the object under that name, the Observe's next attempt
+reads the database, with no edit to the resource. The resource's `spec.dev`
+names a second class. The Plan mounts both classes and stops before Ptah
+starts, again with `ReconciliationFailed` and reason `OperationFailed`:
 
 ```text
 missing_dev: the Plan found no URL in file "scratch-url" (missing or empty) in the volume of SecretProviderClass "e2e-store-scratch", and computes no plan without its development database. Check that the class writes an object under that name, as its objectName or its objectAlias
 ```
 
-Once the class writes the object under that name, the Plan's next attempt
-plans, again with no edit to the resource. The API server refuses the same
-resource with its development database from the target's class. The row then
+Once that class writes the object, the Plan's next attempt plans. A
+`PtahMigration` beside the schema reads its drift check's shadow from a third
+class. Its history read finds no shadow file, and the migration publishes no
+plan and reports `Progressing=True` with reason `ShadowDatabaseUnavailable`:
+
+```text
+missing_shadow: the SecretProviderClass volume holds no URL in the shadow database file (missing or empty). Check the URL that SecretProviderClass "e2e-store-shadow" writes as object "shadow-url": the drift check's shadow database has to be a database of its own, and no plan is published until the history read can name it
+```
+
+Once the class writes the object, the next history read names the shadow, and
+the migration holds a plan that binds it. Each resource stays at the generation
+its refusal was reported for. The API server refuses the schema with its
+development database from the target's class. The row then
 changes the login's password in PostgreSQL and in Vault between the Plan and
 its Apply, and the Apply connects with the new one and the resource reaches
 `InSync`. A token of the operation account for the result receiver's audience
 is refused by the role, with `invalid audience`. No password reaches the
 resource, its Events, the Pods or the logs of their containers.
 
-Nothing else was run: no cloud secret manager, no Vault outside dev mode, and
-no MySQL target.
+Nothing else was run: no cloud secret manager, no Vault outside dev mode, no
+MySQL target, and no migration Apply under a drift check whose shadow comes from
+a class.
 
 ## Credentials from an external secret store {#external-secret-stores}
 

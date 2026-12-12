@@ -99,6 +99,14 @@ const (
 	schemaArtifactType         = "application/vnd.stokaro.ptah.schema.v1"
 )
 
+// The SecretProviderClass row's migration: its target, which it reads from a
+// Secret, and the database its drift check's shadow URL names.
+const (
+	secretStoreLedgerPGDatabase = "ptah_e2e_secret_store_ledger"
+	secretStoreLedgerPGSecret   = "e2e-postgresql-secret-store-ledger-db"
+	secretStoreShadowPGDatabase = "ptah_e2e_secret_store_shadow"
+)
+
 // posixCksum is the checksum POSIX cksum prints: CRC-32 with the polynomial
 // 0x04C11DB7, most significant bit first, over the data and then its length
 // in the fewest bytes, least significant first, complemented. The shell phases
@@ -156,9 +164,14 @@ type fixtureCredentials struct {
 	// login's password: the same login, with the password every other URL
 	// here carries and a suffix. secretStoreDevPGURL is the development
 	// database the row's Plan reads from a second class.
+	// secretStoreLedgerPGURL is the target of the row's migration, from a
+	// Secret, and secretStoreShadowPGURL its drift check's shadow, from a
+	// third class.
 	secretStorePGURL        string
 	secretStoreRotatedPGURL string
 	secretStoreDevPGURL     string
+	secretStoreLedgerPGURL  string
+	secretStoreShadowPGURL  string
 	mysqlPassword           string
 	mysqlRootPassword       string
 	mysqlURL                string
@@ -186,9 +199,11 @@ func deriveFixtureCredentials(namespace string) fixtureCredentials {
 		secretStorePGURL:      loginURL(secretStorePGLogin, secretStorePGDatabase),
 		secretStoreRotatedPGURL: "postgres://" + secretStorePGLogin + ":" + pgPassword + "Rotated@" + pgService + "." +
 			namespace + ".svc.cluster.local:5432/" + secretStorePGDatabase + "?sslmode=disable",
-		secretStoreDevPGURL: pgURL(secretStoreDevPGDatabase),
-		mysqlPassword:       mysqlPassword,
-		mysqlRootPassword:   "e2eMyRoot" + suffix + "Q7",
+		secretStoreDevPGURL:    pgURL(secretStoreDevPGDatabase),
+		secretStoreLedgerPGURL: pgURL(secretStoreLedgerPGDatabase),
+		secretStoreShadowPGURL: pgURL(secretStoreShadowPGDatabase),
+		mysqlPassword:          mysqlPassword,
+		mysqlRootPassword:      "e2eMyRoot" + suffix + "Q7",
 		mysqlURL: "mysql://" + mysqlUser + ":" + mysqlPassword + "@tcp(" + mysqlService + "." + namespace +
 			".svc.cluster.local:3306)/" + mysqlDatabase,
 	}
