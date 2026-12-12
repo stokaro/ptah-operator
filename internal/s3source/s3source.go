@@ -234,6 +234,10 @@ type Options struct {
 	Archive sourcearchive.Options
 	// ExpectDigest, when set, is the content digest the files have to have.
 	ExpectDigest string
+	// Writer takes the selected files as they are read. Nil, they are only
+	// hashed: a Resolve needs their digest and not the files. The caller
+	// discards what Writer wrote when Fetch fails.
+	Writer *sourcecontent.Writer
 	// TempDir holds the object while it is read; empty, the system's
 	// temporary directory.
 	TempDir string
@@ -254,13 +258,15 @@ type Result struct {
 	VersionID string
 	// ContentDigest is the digest of Files, as sourcecontent defines it.
 	ContentDigest string
-	// Files are the selected files, with paths relative to the selected
-	// directory, or the file's own name for a selected file.
-	Files []sourcecontent.File
+	// Files are the manifest lines of the selected files, with paths
+	// relative to the selected directory, or the file's own name for a
+	// selected file.
+	Files []sourcecontent.Entry
 }
 
 // Fetch reads the object, holds it to the download digest, and reads the
-// selected files from it.
+// selected files from it into o.Writer, hashing each as it is written. No
+// file is held in memory.
 func Fetch(ctx context.Context, o Options) (Result, error) {
 	if err := o.Object.Validate(); err != nil {
 		return Result{}, err
@@ -285,19 +291,25 @@ func Fetch(ctx context.Context, o Options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	// The object goes once the selection is in memory, so the temporary
-	// directory never holds it beside the output.
-	files, err := func() ([]sourcecontent.File, error) {
+	writer := o.Writer
+	if writer == nil {
+		if writer, err = sourcecontent.NewWriter("", sourcearchive.MaxSelectedBytes); err != nil {
+			return Result{}, err
+		}
+	}
+	// The object goes once the selection is read, and nothing holds it
+	// beside the selection but the writer's destination.
+	err = func() error {
 		defer remove(body.file)
 		if body.digest != o.ExpectDownloadDigest {
-			return nil, fmt.Errorf("%w: %s gave %s, not %s", ErrDownloadDigest, o.Object, body.digest, o.ExpectDownloadDigest)
+			return fmt.Errorf("%w: %s gave %s, not %s", ErrDownloadDigest, o.Object, body.digest, o.ExpectDownloadDigest)
 		}
-		return sourcearchive.Read(body.file, body.size, o.Archive)
+		return sourcearchive.Stream(body.file, body.size, o.Archive, writer.Write)
 	}()
 	if err != nil {
 		return Result{}, err
 	}
-	content, err := sourcecontent.Digest(files)
+	content, err := writer.Digest()
 	if err != nil {
 		return Result{}, fmt.Errorf("%w: %s in %s: %w", sourcearchive.ErrSelection, o.Archive.Path, o.Object, err)
 	}
@@ -306,7 +318,7 @@ func Fetch(ctx context.Context, o Options) (Result, error) {
 	}
 	return Result{
 		DownloadDigest: body.digest, DownloadSize: body.size, VersionID: body.version,
-		ContentDigest: content, Files: files,
+		ContentDigest: content, Files: writer.Entries(),
 	}, nil
 }
 

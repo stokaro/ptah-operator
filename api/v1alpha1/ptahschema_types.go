@@ -834,7 +834,14 @@ type ExecutionSpec struct {
 	// +kubebuilder:validation:XValidation:rule="duration(self) >= duration('1s') && duration(self) <= duration('10m')",message="connectTimeout must be between 1s and 10m"
 	ConnectTimeout metav1.Duration `json:"connectTimeout,omitempty"`
 
-	// Resources are the requests and limits of the container that runs SQL.
+	// Resources are the requests and limits of every container in an
+	// operation Pod: the one that runs SQL, and the init containers before
+	// it, which install the runner and fetch or copy the source. A fetch
+	// writes the selected files to memory-backed volumes, and what it
+	// writes there counts against the memory limit of the container that
+	// fetches, beside the memory the fetch itself uses, so a source near
+	// its 64 MiB bound can need more than 128Mi. Unset, every container gets
+	// what the namespace's LimitRange gives one that asks for nothing.
 	Resources corev1.ResourceRequirements `json:"resources,omitempty"`
 
 	// ServiceAccountName is the identity operation Pods run as. It is theirs

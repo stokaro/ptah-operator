@@ -567,6 +567,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:3e6b787ed023fa87beedad797eba9845e061832bc4bd69c3ba73ed7c3920d0bc",
       "reason": "Dependency updates the runner links, with no change to its own source: golang.org/x/net v0.64.0 and golang.org/x/crypto v0.60.0. In x/net the linked changes are in http2 and in idna, which the HTTP client uses. In x/crypto nacl/box now refuses a low-order public key: the runner seals a plan to the key the manager generated and already reports a seal that failed. What the runner accepts, enforces and returns is written in this repository and did not change, so a controller of either side reads what this runner writes. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:88c3a7af7aca76cd9666c61e3c48297d4cef9bd25fba88f2228ff6ad61f047c0",
+      "reason": "A Git, HTTPS or S3 fetch writes the selected files to the source volume as it reads them, hashing each on the way, instead of reading them all into memory first (#1228). A Git or HTTPS fetch moves each file Ptah wrote into the source volume and removes it from the work volume once written; an S3 fetch streams each selected file out of the object; an S3 Resolve hashes the selection and holds none of it. The files, their modes, the content digest they are held to and every refusal code are unchanged, a refused fetch still leaves no source directory, and the spec.execution.resources doc comment the runner links through the API package changed. Protocol 1 stays."
     }
   ]
 }
