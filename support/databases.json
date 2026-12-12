@@ -15,6 +15,9 @@
     "names that run, and the line takes its row in the table. The bar for the table",
     "does not change: the complete lifecycle, green on every supported minor.",
     "",
+    "MySQL adds its LTS lines only. An innovation release, such as 26.10, is best",
+    "effort: no run tests it, and the operator does not refuse it.",
+    "",
     "A run on a pull request is only evidence if it is left to conclude: a push to",
     "the pull request cancels it, and merging or closing the pull request cancels it",
     "through cancel-closed-pull-request.yml. Wait for the verdict, then promote.",
@@ -131,27 +134,6 @@
       "imageCreated": "2026-11-03",
       "state": "supported",
       "evidenceRun": "48820110015",
-      "leftOut": [
-        {
-          "suite": "migrations-postgresql",
-          "reason": "Its one phase is the versioned migration rows on PostgreSQL. Its data-plane preparation starts MySQL, and no row reads it."
-        },
-        {
-          "suite": "migration-faults-postgresql",
-          "reason": "Its one phase is the versioned migration fault rows on PostgreSQL. Its data-plane preparation starts MySQL, and no row reads it."
-        },
-        {
-          "suite": "migration-authority-postgresql",
-          "reason": "Its one phase is the migration approval and runtime rows on PostgreSQL. Its data-plane preparation starts MySQL, and no row reads it."
-        }
-      ]
-    },
-    {
-      "engine": "mysql",
-      "line": "26.10.x",
-      "image": "mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999",
-      "imageCreated": "2026-11-03",
-      "state": "pending",
       "leftOut": [
         {
           "suite": "migrations-postgresql",

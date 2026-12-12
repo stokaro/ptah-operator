@@ -19,8 +19,10 @@ Kubernetes minor.
 | MySQL | 9.7.x LTS | `mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446` |
 
 The immutable references identify the current matrix environments; they do
-not restrict production to one image vendor. Other release lines are
-unsupported. `support/databases.json` declares a line that is being added, and
+not restrict production to one image vendor. A release line outside this table
+is best effort: no CI run tests it, and the operator does not refuse it. For
+MySQL the table takes LTS lines only, so an innovation release such as 26.10 is
+best effort. `support/databases.json` declares a line that is being added, and
 the `Added database lines` workflow runs that same lifecycle on it, on a
 schedule and before a release, on every supported Kubernetes minor. A line joins
 this table only after that run is green on it. The CRD selects an engine but
