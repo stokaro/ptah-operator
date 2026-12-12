@@ -1,0 +1,37 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ptah-realm-census-reader
+  namespace: application
+rules:
+  # kubectl ptah realm reads a realm's census by listing the PtahSchemas and
+  # PtahMigrations in every namespace the PtahRealm lists. Apply this Role and
+  # its binding in each of those namespaces, changing the namespace, and the
+  # census it prints is the whole one the operator takes.
+  #
+  # The PtahRealm itself is read with the get that
+  # examples/realm-administrator-role.yaml grants.
+  #
+  # A list across all namespaces is needed only to see the resources the realm
+  # refuses outside the namespaces it lists, which it counts against nothing.
+  # This Role does not grant it, and it grants nothing the census does not
+  # read: no plans, no approvals, no Pods and no Secrets.
+  - apiGroups: ["operator.ptah.run"]
+    resources: ["ptahschemas", "ptahmigrations"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ptah-realm-census-readers
+  namespace: application
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ptah-realm-census-reader
+subjects:
+  # The group that administers the cluster's databases: the one
+  # realm-administrator-role.yaml binds.
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: <realm-administrator-group>

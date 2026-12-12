@@ -5017,6 +5017,9 @@ var goPhaseBindings = map[string]string{
 	// full or prepare: the migration suites run the data plane for the
 	// namespace it stands up and none of its own acceptance.
 	"E2E_DATAPLANE_MODE": `$DATAPLANE_MODE`,
+	// The Secrets Store CSI driver and Vault, mirrored only where the data
+	// plane runs its own acceptance.
+	"E2E_SECRET_STORE_FILE": `$SECRET_STORE_FILE`,
 }
 
 // phaseInvocationPattern matches one `run_recorded_phase <name> run_go_phase

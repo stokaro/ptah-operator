@@ -236,6 +236,15 @@ func (d *dataPlane) waitForSchemaEvent(name, reason, saying string, recorded fun
 // the spec it holds ends the wait at once.
 func (d *dataPlane) waitForSchema(name, description string, match func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	d.t.Helper()
+	return d.waitForSchemaThrough(name, description, nil, match)
+}
+
+// waitForSchemaThrough is waitForSchema that goes on through a failure the
+// operator retries and the row is lifting without an edit to the resource: a
+// Failed reading retrying accepts. Any other failure for the spec the schema
+// holds still ends the wait at once.
+func (d *dataPlane) waitForSchemaThrough(name, description string, retrying, match func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
+	d.t.Helper()
 	deadline := time.Now().Add(waitTimeout)
 	var last *ptahv1alpha1.PtahSchema
 	for time.Now().Before(deadline) {
@@ -246,7 +255,7 @@ func (d *dataPlane) waitForSchema(name, description string, match func(*ptahv1al
 			if match(schema) {
 				return schema
 			}
-			if failedForCurrentSpec(schema) {
+			if failedForCurrentSpec(schema) && (retrying == nil || !retrying(schema)) {
 				d.fatalf("%s entered Failed while waiting for %s; %s", name, description, failedConditions(d.scanner, schema.Status.Conditions))
 			}
 		}

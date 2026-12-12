@@ -84,7 +84,10 @@ with Go 1.27.5, did the same: every PostgreSQL 17 and MySQL 8.4 reading, the
 PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses, the five MariaDB
 12.3 schema witnesses, and all four saved exclusion plans byte for byte. No
 reading or saved plan changed; the contract and
-[`schema-sql-capture.json`](schema-sql-capture.json) name the new commit.
+[`schema-sql-capture.json`](schema-sql-capture.json) name the new commit. On
+December 12, 2026 the v0.35.2 image reproduced the five MariaDB 12.3 schema
+witnesses again and took the MariaDB 11.8 ones, as
+[MariaDB 11.8](#mariadb-118) says.
 [`schema-sql-capture.json`](schema-sql-capture.json) records the executor and
 server images, every command's exit status and record count, and the SHA-256 of
 each reading and saved plan.
@@ -693,6 +696,24 @@ and 65 records, and `mariadb-12.3-schema-exclusion-wide-observe` and `-plan`
 witness the excluded table's two declarations, at 59 and 113.
 [`schema-sql-capture.json`](schema-sql-capture.json) lists them, and the two
 MariaDB migration readings, under the server image `mariadb-12.3`.
+
+## MariaDB 11.8
+
+MariaDB 11.8 LTS runs under engine `mysql` as 12.3 does, and adds no
+declaration. On December 12, 2026 `--mariadb-line 11.8` ran the stale-plan
+sequence and the wide exclusion on MariaDB 11.8.9
+(`mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc`)
+with the v0.35.2 image. `mariadb-11.8-schema-drift-observe`, `-drift-plan` and
+`-drift-stale-apply`, at 58, 111 and 65 records, and
+`mariadb-11.8-schema-exclusion-wide-observe` and `-plan`, at 59 and 113, hold
+the records of the 12.3 witnesses of the same names, apart from the timestamps
+and run values a rerun changes, with the same exit statuses. The same procedure
+with `--mariadb-line 12.3 --compare`, run first as a control, reproduced the
+checked-in 12.3 witnesses. The contract written from the readings with the
+11.8 witnesses added is the checked-in one byte for byte.
+[`schema-sql-capture.json`](schema-sql-capture.json) lists them under the
+server image `mariadb-11.8`. The line keeps no migration readings: the
+migration audits read the 12.3 ones, and the line smoke runs no SQL audit.
 
 ## The documented login
 

@@ -144,6 +144,20 @@ E2E_MYSQL_SERVER=${E2E_MYSQL_SERVER:-mysql}
 # their unit tests ran under.
 E2E_PROMETHEUS_SOURCE_IMAGE=${E2E_PROMETHEUS_SOURCE_IMAGE:-prom/prometheus:v3.15.0@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e}
 E2E_ALERTMANAGER_SOURCE_IMAGE=${E2E_ALERTMANAGER_SOURCE_IMAGE:-prom/alertmanager:v0.34.1@sha256:e9733bafb1bdef9b00e25a21f8f99dc26a22224bf16641ad754d1649f4c3357a}
+# The data plane's SecretProviderClass row: the Secrets Store CSI driver with
+# its two sidecars, and a dev-mode Vault with Vault's CSI provider, installed
+# from the two charts pinned by SHA-256 below. The images are the ones those
+# chart versions name, pinned by index digest; the run copies the image each
+# index names for the cluster's architecture.
+E2E_SECRETS_STORE_DRIVER_SOURCE_IMAGE=${E2E_SECRETS_STORE_DRIVER_SOURCE_IMAGE:-registry.k8s.io/csi-secrets-store/driver:v1.6.2@sha256:939ef17f3840e0902fe5d6d16574bdc2e70636994ca0107f52bb3b9bc67df081}
+E2E_CSI_NODE_DRIVER_REGISTRAR_SOURCE_IMAGE=${E2E_CSI_NODE_DRIVER_REGISTRAR_SOURCE_IMAGE:-registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.16.0@sha256:ab482308a4921e28a6df09a16ab99a457e9af9641ff44fb1be1a690d07ce8b70}
+E2E_CSI_LIVENESS_PROBE_SOURCE_IMAGE=${E2E_CSI_LIVENESS_PROBE_SOURCE_IMAGE:-registry.k8s.io/sig-storage/livenessprobe:v2.18.0@sha256:c4cc074199c045dd73ab85f28897e2a32f4d6f38ffdba4f3b13b8007ccbd3570}
+E2E_VAULT_SOURCE_IMAGE=${E2E_VAULT_SOURCE_IMAGE:-docker.io/hashicorp/vault:2.0.4@sha256:5be49781ecf78bfe775c5309c6a4d9f4e9e040b6c885c99eb2b12fb69855e1a2}
+E2E_VAULT_CSI_PROVIDER_SOURCE_IMAGE=${E2E_VAULT_CSI_PROVIDER_SOURCE_IMAGE:-docker.io/hashicorp/vault-csi-provider:1.7.4@sha256:6510bbc21b3e39e3f201b726b60bd25ed06fddfb7c6bc044ffff17c5e9958d3c}
+E2E_SECRETS_STORE_CHART_URL=https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.6.2.tgz
+E2E_SECRETS_STORE_CHART_SHA256=edd883f72bc915ca37c0cf0ca303de47ec15a13b281dd80282a2be271d322738
+E2E_VAULT_CHART_URL=https://helm.releases.hashicorp.com/vault-0.34.1.tgz
+E2E_VAULT_CHART_SHA256=df4c37fac32496892ff1e1d6fd7954d3a402cc7b1b2b4c2226af11b8a57564c4
 E2E_RUN_ID=${E2E_RUN_ID:-}
 E2E_API_SERVER_PORT=${E2E_API_SERVER_PORT:-}
 E2E_REGISTRY_PORT=${E2E_REGISTRY_PORT:-}
@@ -2469,6 +2483,47 @@ mirror_task_image() {
 	push_task_image "$mirror_source" "$mirror_repository"
 }
 
+# copy_platform_image copies the one image a pinned third-party index names
+# for the cluster's architecture into the task registry, unchanged. A Docker
+# tag-and-push of such an index re-encodes it, and on a containerd image store
+# refuses some with "does not provide any platform"; copying the whole index
+# would carry every platform its publisher builds, Windows images included.
+copy_platform_image() {
+	copy_source=$1
+	copy_repository=$2
+	copy_platform=$3
+	copy_output=$(go -C "$ROOT_DIR" run ./hack/imagecopy \
+		-from "$copy_source" \
+		-to "${REMOTE_REGISTRY}/${copy_repository}:${IMAGE_TAG}" \
+		-to-plain-http \
+		-to-username "$REGISTRY_USERNAME" \
+		-to-password-file "$REGISTRY_PASSWORD_FILE" \
+		-platform "$copy_platform") ||
+		fail "could not copy the $copy_platform image of $copy_source into the task registry"
+	copy_index=$(printf '%s\n' "$copy_output" | jq -r '.index // empty')
+	[ "$copy_index" = "${copy_source#*@}" ] ||
+		fail "the $copy_platform image copied for $copy_source came from index $copy_index"
+	copy_digest=$(printf '%s\n' "$copy_output" | jq -r '.digest // empty')
+	printf '%s\n' "$copy_digest" | grep -Eq '^sha256:[0-9a-f]{64}$' ||
+		fail "the $copy_platform image copied for $copy_source has no digest"
+	PUSHED_IMAGE_REF="${REGISTRY_HOST}/${copy_repository}@${copy_digest}"
+	printf 'e2e: copied the %s image %s of %s into the task registry unchanged\n' \
+		"$copy_platform" "$copy_digest" "$copy_source"
+}
+
+# fetch_pinned_chart downloads a chart package and refuses it unless its
+# SHA-256 is the one pinned beside its address.
+fetch_pinned_chart() {
+	chart_url=$1
+	chart_sha256=$2
+	chart_file=$3
+	curl --fail --silent --show-error --location --retry 3 --output "$chart_file" "$chart_url" ||
+		fail "could not download $chart_url"
+	chart_digest=$(sha256 <"$chart_file")
+	[ "$chart_digest" = "$chart_sha256" ] ||
+		fail "$chart_url has SHA-256 $chart_digest, and the driver pins $chart_sha256"
+}
+
 # copy_release_image copies a prepared release image into the task registry
 # with its index and every platform manifest unchanged, so the digest a Pod
 # runs is the digest the release names. A push through Docker would re-encode
@@ -3065,6 +3120,43 @@ if suite_runs_phase alerting || suite_runs_phase alerting-operations || suite_ru
 	mirror_task_image "$E2E_ALERTMANAGER_SOURCE_IMAGE" alertmanager
 	E2E_ALERTMANAGER_IMAGE=$PUSHED_IMAGE_REF
 fi
+# Pulled only where the data plane runs its own acceptance, whose
+# SecretProviderClass row is the one reader. Every other run writes an empty
+# object, which that row refuses.
+SECRET_STORE_FILE=$WORK_DIR/secret-store.json
+if [ "$DATAPLANE_MODE" = full ] && suite_runs_phase dataplane; then
+	secret_store_architecture=$(kubectl --kubeconfig "$KUBECONFIG_FILE" --request-timeout=15s get nodes \
+		-o jsonpath='{range .items[*]}{.status.nodeInfo.architecture}{"\n"}{end}' | LC_ALL=C sort -u)
+	case $secret_store_architecture in
+	amd64 | arm64) ;;
+	*) fail "the kind nodes run '$(printf '%s' "$secret_store_architecture" | tr '\n' ' ')', and the SecretProviderClass row copies one of amd64 and arm64" ;;
+	esac
+	copy_platform_image "$E2E_SECRETS_STORE_DRIVER_SOURCE_IMAGE" secrets-store-driver "linux/$secret_store_architecture"
+	secrets_store_driver_image=$PUSHED_IMAGE_REF
+	copy_platform_image "$E2E_CSI_NODE_DRIVER_REGISTRAR_SOURCE_IMAGE" csi-node-driver-registrar "linux/$secret_store_architecture"
+	csi_node_driver_registrar_image=$PUSHED_IMAGE_REF
+	copy_platform_image "$E2E_CSI_LIVENESS_PROBE_SOURCE_IMAGE" csi-livenessprobe "linux/$secret_store_architecture"
+	csi_liveness_probe_image=$PUSHED_IMAGE_REF
+	copy_platform_image "$E2E_VAULT_SOURCE_IMAGE" vault "linux/$secret_store_architecture"
+	vault_image=$PUSHED_IMAGE_REF
+	copy_platform_image "$E2E_VAULT_CSI_PROVIDER_SOURCE_IMAGE" vault-csi-provider "linux/$secret_store_architecture"
+	vault_csi_provider_image=$PUSHED_IMAGE_REF
+	fetch_pinned_chart "$E2E_SECRETS_STORE_CHART_URL" "$E2E_SECRETS_STORE_CHART_SHA256" \
+		"$WORK_DIR/secrets-store-csi-driver.tgz"
+	fetch_pinned_chart "$E2E_VAULT_CHART_URL" "$E2E_VAULT_CHART_SHA256" "$WORK_DIR/vault.tgz"
+	jq -n \
+		--arg driverImage "$secrets_store_driver_image" \
+		--arg registrarImage "$csi_node_driver_registrar_image" \
+		--arg livenessProbeImage "$csi_liveness_probe_image" \
+		--arg vaultImage "$vault_image" \
+		--arg providerImage "$vault_csi_provider_image" \
+		--arg driverChart "$WORK_DIR/secrets-store-csi-driver.tgz" \
+		--arg vaultChart "$WORK_DIR/vault.tgz" \
+		'{$driverImage, $registrarImage, $livenessProbeImage, $vaultImage, $providerImage, $driverChart, $vaultChart}' \
+		>"$SECRET_STORE_FILE"
+else
+	printf '{}\n' >"$SECRET_STORE_FILE"
+fi
 
 # external-postgresql-container-create-begin
 timing_next bootstrap external-postgres
@@ -3440,6 +3532,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=$DATAPLANE_MODE \
 	run_recorded_phase dataplane run_go_phase dataplane
 
@@ -3476,6 +3569,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=full \
 	run_recorded_phase schema-faults run_go_phase schema-faults
 
@@ -3512,6 +3606,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=full \
 	run_recorded_phase schema-approvals run_go_phase schema-approvals
 
@@ -3549,6 +3644,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=full \
 	run_recorded_phase schema-runtime run_go_phase schema-runtime
 
@@ -3711,6 +3807,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=full \
 E2E_KIND_CLUSTER_NAME=$CLUSTER_NAME \
 E2E_ENGINE=postgresql \
@@ -3748,6 +3845,7 @@ E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
 E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
 E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
 E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_SECRET_STORE_FILE=$SECRET_STORE_FILE \
 E2E_DATAPLANE_MODE=full \
 E2E_KIND_CLUSTER_NAME=$CLUSTER_NAME \
 E2E_ENGINE=mysql \

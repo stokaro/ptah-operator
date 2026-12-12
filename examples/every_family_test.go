@@ -161,7 +161,10 @@ func TestOnlyTheRealmAdministratorWritesRealms(t *testing.T) {
 	}
 	assertClusterGroupBinding(t, role, binding, "<realm-administrator-group>")
 
-	for _, example := range []string{"desired-state-author-role.yaml", "diagnostic-reader-role.yaml", "approver-plan-reader-role.yaml"} {
+	for _, example := range []string{
+		"desired-state-author-role.yaml", "diagnostic-reader-role.yaml", "approver-plan-reader-role.yaml",
+		"realm-census-reader-role.yaml",
+	} {
 		for _, rule := range readRoleRules(t, example) {
 			for _, resource := range rule.Resources {
 				if clusterScoped[resource] || resource == "*" {

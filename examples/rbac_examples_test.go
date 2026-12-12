@@ -151,6 +151,28 @@ func TestThePlanReaderRoleReadsEveryPlanThroughOneRule(t *testing.T) {
 	assertGroupBinding(t, role, binding, "<plan-reviewer-group>")
 }
 
+// kubectl ptah realm lists the PtahSchemas and PtahMigrations of each
+// namespace a realm lists, so reading the whole census takes that list in
+// those namespaces and nothing more. The example is a namespaced Role bound in
+// each of them: a ClusterRole, or a list across all namespaces, would show the
+// realm's administrator every tenant's resources to read one realm's census.
+func TestTheRealmCensusReaderListsTheClaimantsOfOneNamespace(t *testing.T) {
+	role, binding := readRoleExample(t, "realm-census-reader-role.yaml")
+	if role.Namespace != "application" || binding.Namespace != role.Namespace {
+		t.Fatalf("realm census reader namespace = %q/%q, want application", role.Namespace, binding.Namespace)
+	}
+	wantRules := []rbacv1.PolicyRule{{
+		APIGroups: []string{"operator.ptah.run"},
+		Resources: []string{"ptahschemas", "ptahmigrations"},
+		Verbs:     []string{"get", "list"},
+	}}
+	if !reflect.DeepEqual(role.Rules, wantRules) {
+		t.Fatalf("realm census reader rules = %#v, want %#v", role.Rules, wantRules)
+	}
+	// The people who read a realm's census are the ones who write realms.
+	assertGroupBinding(t, role, binding, "<realm-administrator-group>")
+}
+
 func readRoleExample(t *testing.T, path string) (*rbacv1.Role, *rbacv1.RoleBinding) {
 	t.Helper()
 	content, err := os.ReadFile(path)

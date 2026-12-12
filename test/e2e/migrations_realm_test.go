@@ -673,19 +673,40 @@ func TestRealmCensusSeparatesTheRival(t *testing.T) {
 		t.Fatalf("the reading has no member %s", name)
 		return nil
 	}
+	// Each conjunct of the filter has a row below that changes the one field
+	// it reads, and keeps the rest of the reading as the filter wants it.
 	mrRefusesEach(t, mrRealmCensus(t), accepts, []mrMutation[realmview.View]{
 		{"no member at all", func(v *realmview.View) { v.Members = nil }},
 		{"the rival counted", func(v *realmview.View) {
 			rival := member(v, "e2e-migrations-postgresql-rival")
-			rival.Standing, rival.Counted, rival.Refusal = "Claimant", true, ""
+			rival.Standing, rival.Counted, rival.Refusal = "Claimant", true, new("")
+			v.Census.Claimants = 2
+		}},
+		{"the rival counted and still refused", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Counted = true
 			v.Census.Claimants = 2
 		}},
 		{"the rival refused for its engine", func(v *realmview.View) {
 			member(v, "e2e-migrations-postgresql-rival").Standing = "EngineMismatch"
 		}},
+		{"the rival refused with a conflict", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Refusal = new(string(ptahv1alpha1.ReasonRealmConflict))
+		}},
+		{"the rival's refusal undecided", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Refusal = nil
+		}},
+		{"the rival of another kind", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Kind = "PtahMigration"
+		}},
+		{"the rival in another namespace", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Namespace = "elsewhere"
+		}},
+		{"the rival under another name", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Name = "e2e-migrations-postgresql-other"
+		}},
 		{"the rival suspended", func(v *realmview.View) {
 			rival := member(v, "e2e-migrations-postgresql-rival")
-			rival.Standing, rival.Refusal = "Suspended", ""
+			rival.Standing, rival.Refusal = "Suspended", new("")
 		}},
 		{"the rival left out", func(v *realmview.View) {
 			v.Members = slices.DeleteFunc(v.Members, func(m realmview.Member) bool { return m.Name == "e2e-migrations-postgresql-rival" })
@@ -695,13 +716,26 @@ func TestRealmCensusSeparatesTheRival(t *testing.T) {
 			v.Census.Claimants = 0
 		}},
 		{"the migration refused", func(v *realmview.View) {
-			member(v, "e2e-migrations-postgresql").Refusal = "RealmConflict"
+			member(v, "e2e-migrations-postgresql").Refusal = new(string(ptahv1alpha1.ReasonRealmConflict))
+		}},
+		{"the migration's refusal undecided", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Refusal = nil
 		}},
 		{"the migration not counted", func(v *realmview.View) {
 			member(v, "e2e-migrations-postgresql").Counted = false
+			v.Census.Claimants = 0
+		}},
+		{"the migration being deleted", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Standing = "Deleting"
+		}},
+		{"the migration of another kind", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Kind = "PtahSchema"
 		}},
 		{"the migration in another namespace", func(v *realmview.View) {
 			member(v, "e2e-migrations-postgresql").Namespace = "elsewhere"
+		}},
+		{"the migration under another name", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Name = "e2e-migrations-postgresql-other"
 		}},
 		{"a count that is not the members counted", func(v *realmview.View) { v.Census.Claimants = 2 }},
 		{"a list that could not be read", func(v *realmview.View) {

@@ -719,10 +719,19 @@ being deleted and claims nothing. SHARED is the resource's
 for a script.
 
 The command reads with your permissions: `get` on `ptahrealms`, and `list` on
-`ptahschemas` and `ptahmigrations` across all namespaces. Without that list it
-reads each namespace the realm lists, which holds the whole census, and says
-that a refused resource elsewhere may be missing. A namespace it cannot list is
-named, and the census is marked incomplete rather than printed as whole.
+`ptahschemas` and `ptahmigrations` in each namespace the realm lists, which
+holds the whole census.
+[`examples/realm-census-reader-role.yaml`](https://github.com/stokaro/ptah-operator/blob/master/examples/realm-census-reader-role.yaml)
+is a Role that grants that list, to bind in each of those namespaces. A `list`
+across all namespaces adds only the resources the realm refuses outside them;
+without it, the command says such a resource may be missing.
+
+A namespace it cannot list is named, and the census is marked incomplete rather
+than printed as whole. A claimant it missed can only add to the conflict, so an
+incomplete census says `Contested: yes` when the claimants it read contest the
+realm and `Contested: unknown` when they do not, never `no`. `-o json` then
+leaves out `census.contested` and the `refusal` of each claimant it counted,
+so a script does not read a refusal the operator may make as none.
 
 The census of a coordination key covers one namespace:
 

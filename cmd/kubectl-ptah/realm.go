@@ -61,23 +61,32 @@ func realmCommand(ctx context.Context, arguments []string, stdout, stderr io.Wri
 		return exitUsage
 	}
 
+	// A target the command line names whole is checked before the kubeconfig
+	// is read, so a name no realm can have exits 2 whatever the kubeconfig
+	// holds. A key without -n is a realm in the kubeconfig context's
+	// namespace, and is checked once that is known.
+	if target.Key == "" || *namespace != "" {
+		target.Namespace = *namespace
+		if err := target.Validate(); err != nil {
+			fmt.Fprintf(stderr, "kubectl-ptah: %v\n", err)
+			return exitUsage
+		}
+	}
 	reader, resolved, err := connector(*kubeconfig, *kubeContext, *namespace, *timeout)
 	if err != nil {
 		fmt.Fprintf(stderr, "kubectl-ptah: %v\n", err)
 		return exitFailed
 	}
-	if target.Key != "" {
+	if target.Key != "" && *namespace == "" {
 		if resolved == "" {
 			fmt.Fprintf(stderr, "kubectl-ptah: no namespace for the key: pass -n or set one in the kubeconfig context\n")
 			return exitFailed
 		}
 		target.Namespace = resolved
-	}
-	// Validated once the namespace is known, since a key's realm is the key in
-	// one namespace for one engine.
-	if err := target.Validate(); err != nil {
-		fmt.Fprintf(stderr, "kubectl-ptah: %v\n", err)
-		return exitUsage
+		if err := target.Validate(); err != nil {
+			fmt.Fprintf(stderr, "kubectl-ptah: %v\n", err)
+			return exitUsage
+		}
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
