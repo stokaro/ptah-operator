@@ -127,3 +127,55 @@ func TestDestructivePlanKeepsTheSpellingABooleanLabelHad(t *testing.T) {
 		t.Fatalf("DestructivePlan(false) = %q, want the label %q", got, "false")
 	}
 }
+
+// Every spelling of a family counts under the family, so a resource spelled
+// postgres or mariadb adds no label value, and a spelling of no family still
+// counts as unknown.
+func TestEngineLabelIsTheFamily(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		engine operatorv1alpha1.DatabaseEngine
+		label  string
+	}{
+		{operatorv1alpha1.DatabaseEnginePostgreSQL, "postgresql"},
+		{"postgres", "postgresql"},
+		{"postgresql", "postgresql"},
+		{"pgx", "postgresql"},
+		{operatorv1alpha1.DatabaseEngineMySQL, "mysql"},
+		{"mysql", "mysql"},
+		{"mariadb", "mysql"},
+		{"MariaDB", "mysql"},
+		{"oracle", "unknown"},
+		{"cockroachdb", "unknown"},
+	} {
+		t.Run(string(test.engine), func(t *testing.T) {
+			t.Parallel()
+			registry := prometheus.NewRegistry()
+			metrics := New(registry)
+			metrics.ObserveDrift(test.engine, DriftInSync)
+			metrics.ObservePlan(FamilySchema, test.engine, PlanNonDestructive)
+
+			families, err := registry.Gather()
+			if err != nil {
+				t.Fatal(err)
+			}
+			examined := 0
+			for _, family := range families {
+				for _, metric := range family.Metric {
+					for _, label := range metric.Label {
+						if label.GetName() != "engine" {
+							continue
+						}
+						examined++
+						if label.GetValue() != test.label {
+							t.Errorf("%s counted engine %q under %q, want %q", family.GetName(), test.engine, label.GetValue(), test.label)
+						}
+					}
+				}
+			}
+			if examined != 2 {
+				t.Fatalf("read %d engine labels, want the drift and the plan series", examined)
+			}
+		})
+	}
+}

@@ -518,6 +518,19 @@ func referencePublisherJob(namespace, name, image, configMap, reference, version
 	}
 }
 
+// referenceEngineSpelling is how the reference-data phase spells its schema's
+// engine. The MySQL phase spells it mariadb against its MySQL server: until
+// 0.2.21 the operator ran only the two names the API declares and stopped such
+// a resource Blocked with UnsupportedEngine, and mariadb is the MySQL-family
+// spelling no other row carries to InSync. The PostgreSQL phase keeps the
+// declared name, since the ConfigMap rows carry pgx and postgres.
+func referenceEngineSpelling(engine migrationEngine) string {
+	if engine.name == "mysql" {
+		return "mariadb"
+	}
+	return engine.kind
+}
+
 // referenceSchemaDocument is the reference schema: the engine's reference
 // database, the published fixtures, a plan held for approval, and destructive
 // changes allowed through that approval.

@@ -34,6 +34,18 @@ func planSealMismatchFixture(
 	digestOnClaim string,
 ) (*SchemaReconciler, client.Client, *operatorv1alpha1.PtahSchema) {
 	t.Helper()
+	return planFixtureUnder(t, sealedTo, digestOnClaim, operatorv1alpha1.DatabaseEnginePostgreSQL)
+}
+
+// planFixtureUnder is planSealMismatchFixture for a schema whose
+// spec.target.engine is spelled engine.
+func planFixtureUnder(
+	t *testing.T,
+	sealedTo planseal.PublicKey,
+	digestOnClaim string,
+	engine operatorv1alpha1.DatabaseEngine,
+) (*SchemaReconciler, client.Client, *operatorv1alpha1.PtahSchema) {
+	t.Helper()
 
 	const declaredRowValue = "restart-witness@example.com"
 	policyBytes := "policy"
@@ -42,6 +54,7 @@ func planSealMismatchFixture(
 		`INSERT INTO users (email) VALUES ('`+declaredRowValue+`')`)
 
 	schema := schemaFixture()
+	schema.Spec.Target.Engine = engine
 	schema.Spec.Policy.Apply = operatorv1alpha1.ApplyPolicyOnApproval
 	schema.Finalizers = []string{activeOperationFinalizer}
 	schema.Status.Phase = operatorv1alpha1.PhasePlanning

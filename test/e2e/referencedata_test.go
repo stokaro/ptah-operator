@@ -707,3 +707,23 @@ func TestReferenceApprovalDocument(t *testing.T) {
 		t.Fatalf("approval = %+v", approval)
 	}
 }
+
+// The MySQL reference-data schema is the one row that carries a MySQL-family
+// spelling to InSync, and the PostgreSQL one keeps the declared name.
+func TestReferenceEngineSpelling(t *testing.T) {
+	t.Parallel()
+	for engine, want := range map[string]string{"mysql": "mariadb", "postgresql": "PostgreSQL"} {
+		spelled, err := migrationEngineFor(engine)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := referenceEngineSpelling(spelled); got != want {
+			t.Errorf("referenceEngineSpelling(%s) = %q, want %q", engine, got, want)
+		}
+		schema := &ptahv1alpha1.PtahSchema{}
+		rdDecodeStrict(t, referenceSchemaDocument("ns", referenceEngineSpelling(spelled), referenceNamesFor(engine, "registry:5000", "schemas")), schema)
+		if string(schema.Spec.Target.Engine) != want {
+			t.Errorf("the %s reference schema carries engine %q, want %q", engine, schema.Spec.Target.Engine, want)
+		}
+	}
+}

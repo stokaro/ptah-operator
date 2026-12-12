@@ -467,7 +467,10 @@ func (c *configMapRun) schemaFromConfigMap() {
 		"metadata": map[string]any{"namespace": c.in.TestNamespace, "name": configMapSchema},
 		"spec": map[string]any{
 			"target": map[string]any{
-				"engine": "PostgreSQL", "coordinationKey": "e2e/" + configMapSchemaDatabase,
+				// pgx is a spelling of PostgreSQL. Until 0.2.21 the operator ran
+				// only the two names the API declares and stopped this resource
+				// Blocked with UnsupportedEngine; it runs as its family now.
+				"engine": configMapSchemaEngine, "coordinationKey": "e2e/" + configMapSchemaDatabase,
 				"urlFrom": map[string]any{"name": configMapSchemaSecret, "key": "url"},
 			},
 			"desired": map[string]any{"configMap": map[string]any{
@@ -493,11 +496,16 @@ func (c *configMapRun) schemaFromConfigMap() {
 	c.assertSnapshot("PtahSchema", planned.UID, source.Snapshot)
 	c.assertSnapshotJobs(labelSchema, configMapSchema, "observe", "plan")
 	c.approveSchemaPlan("e2e-configmap-schema-v1", planned)
-	c.waitForSchema("the first plan to apply", inSyncSchema)
+	applied := c.waitForSchema("the first plan to apply", inSyncSchema)
 	if tables := c.query(configMapSchemaDatabase, "SELECT count(*) FROM information_schema.tables WHERE table_name='e2e_configmap_items'"); tables != "1" {
 		c.fatalf("the applied schema left %q tables named e2e_configmap_items, want 1", tables)
 	}
-	c.logf("PASS a schema from a ConfigMap applied with no registry, through snapshot %s", source.Snapshot.Name)
+	if applied.Spec.Target.Engine != configMapSchemaEngine || applied.Status.Target.Engine != ptahv1alpha1.DatabaseEnginePostgreSQL {
+		c.fatalf("the in-sync schema spelled %q reports engine %q, want the family %q",
+			applied.Spec.Target.Engine, applied.Status.Target.Engine, ptahv1alpha1.DatabaseEnginePostgreSQL)
+	}
+	c.logf("PASS a schema from a ConfigMap, spelled %s, applied with no registry, through snapshot %s",
+		configMapSchemaEngine, source.Snapshot.Name)
 }
 
 // schemaEdits edits the source ConfigMap twice. An edit to a key the schema
@@ -559,7 +567,8 @@ func (c *configMapRun) migrationFromConfigMap() {
 		"metadata": map[string]any{"namespace": c.in.TestNamespace, "name": configMapMigration},
 		"spec": map[string]any{
 			"target": map[string]any{
-				"engine": "PostgreSQL", "coordinationKey": "e2e/" + configMapMigrationDatabase,
+				// postgres is a spelling of PostgreSQL, as pgx is for the schema.
+				"engine": configMapMigrationEngine, "coordinationKey": "e2e/" + configMapMigrationDatabase,
 				"urlFrom": map[string]any{"name": configMapMigrationSecret, "key": "url"},
 			},
 			"artifact":  map[string]any{"configMap": map[string]any{"name": configMapMigrationSource, "items": items}},

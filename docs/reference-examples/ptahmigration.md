@@ -10,6 +10,11 @@ An artifact holding the sequence, the policy it must satisfy, and the database
 to run it against. `spec.policy.apply` defaults to `OnApproval`: the resource
 reads the history, plans the versions that are missing, and waits.
 
+`engine` names the database family: `PostgreSQL`, which may also be spelled
+`postgres`, `postgresql` or `pgx`, or `MySQL`, which may also be spelled
+`mysql` or `mariadb`, in any letter case. Every spelling runs as its family,
+and the history read is held to that family's URLs.
+
 ```yaml
 apiVersion: operator.ptah.run/v1alpha1
 kind: PtahMigration

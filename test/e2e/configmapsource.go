@@ -28,6 +28,11 @@ const (
 	configMapMigrationSource   = "e2e-configmap-migration-source"
 	configMapSchemaSecret      = "e2e-configmap-schema-database"
 	configMapMigrationSecret   = "e2e-configmap-migration-database"
+	// The schema and the migration spell PostgreSQL as the realm census has
+	// always folded it, and as the operator runs it since 0.2.21, so the
+	// phase's main rows carry a synonym to InSync.
+	configMapSchemaEngine    ptahv1alpha1.DatabaseEngine = "pgx"
+	configMapMigrationEngine ptahv1alpha1.DatabaseEngine = "postgres"
 	// configMapUnselectedKey is a key both source ConfigMaps hold and neither
 	// resource selects: editing it is the edit that must change nothing.
 	configMapUnselectedKey = "README"
