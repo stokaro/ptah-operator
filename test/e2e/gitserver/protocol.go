@@ -134,10 +134,19 @@ func uploadPack(r io.Reader, w io.Writer, repository *served, byID bool) error {
 	if _, err := packfile.NewEncoder(&pack, repository.storage, false).Encode(objects, 0); err != nil {
 		return err
 	}
-	if _, err := sideband.NewMuxer(sideband.Sideband64k, w).Write(pack.Bytes()); err != nil {
-		return err
+	// go-git's side-band muxer fills a line with 65520 bytes of channel and
+	// data, past the 65516 a pkt-line holds, so a pack longer than one line
+	// failed with "payload is too long". Each line here holds the channel
+	// byte and at most what is left of the limit.
+	encoder := pktline.NewEncoder(w)
+	for data := pack.Bytes(); len(data) > 0; {
+		size := min(len(data), pktline.MaxPayloadSize-1)
+		if err := encoder.Encode(sideband.PackData.WithPayload(data[:size])); err != nil {
+			return err
+		}
+		data = data[size:]
 	}
-	return pktline.NewEncoder(w).Flush()
+	return encoder.Flush()
 }
 
 // history walks back from the wants, depth commits deep, or to the root when

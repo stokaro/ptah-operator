@@ -150,6 +150,12 @@ func TestRunnerAgainstThePinnedImage(t *testing.T) {
 			}
 		}
 	})
+	// The rows at Ptah's Git bounds read a repository of their own, after
+	// the rewritten one.
+	t.Run("git-bounds", func(t *testing.T) {
+		l.serveGit(t, gitBoundsSpec)
+		gitBounds(t, l)
+	})
 
 	report(t, l)
 	keepFresh(t, l, gate)

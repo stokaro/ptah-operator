@@ -406,3 +406,79 @@ func TestAlertPartitionsRetainEveryIncident(t *testing.T) {
 		t.Fatalf("alert partitions changed incident coverage: got %v, want %v", got, want)
 	}
 }
+
+// A line smoke runs the data plane's schema rows and the migration phases'
+// rows through their own code, so it has to read exactly what those two read:
+// an input neither reads is one the driver binds for nothing, and one either
+// reads and the smoke does not carry fails the smoke when it starts.
+func TestLineSmokeReadsExactlyWhatItsTwoPartsRead(t *testing.T) {
+	t.Parallel()
+	union := map[string]bool{}
+	for _, part := range []Phase{DataPlane.Phase, MigrationsPostgreSQL.Phase} {
+		for _, name := range part.Inputs() {
+			union[name] = true
+		}
+	}
+	for _, smoke := range []Phase{LineSmokePostgreSQL.Phase, LineSmokeMySQL.Phase} {
+		got := slices.Sorted(slices.Values(smoke.Inputs()))
+		want := slices.Sorted(func(yield func(string) bool) {
+			for name := range union {
+				if !yield(name) {
+					return
+				}
+			}
+		})
+		if !slices.Equal(got, want) {
+			t.Errorf("%s reads %v, and its two parts read %v", smoke.Name, got, want)
+		}
+	}
+}
+
+func TestNarrowHandsEachPartItsOwnInputs(t *testing.T) {
+	t.Parallel()
+	var smoke LineSmokeInputs
+	value := reflect.ValueOf(&smoke).Elem()
+	for index := range value.NumField() {
+		value.Field(index).SetString("value of " + value.Type().Field(index).Tag.Get(environmentTag))
+	}
+	dataPlane, err := Narrow(smoke, DataPlane)
+	if err != nil {
+		t.Fatalf("Narrow(DataPlane) error = %v", err)
+	}
+	if dataPlane.ExternalPostgresImage != "value of E2E_EXTERNAL_POSTGRES_IMAGE" || dataPlane.Mode != "value of E2E_DATAPLANE_MODE" {
+		t.Errorf("Narrow(DataPlane) = %+v, which did not carry the smoke's values", dataPlane)
+	}
+	migrations, err := Narrow(smoke, MigrationsMySQL)
+	if err != nil {
+		t.Fatalf("Narrow(MigrationsMySQL) error = %v", err)
+	}
+	if migrations.Engine != "value of E2E_ENGINE" || migrations.KindClusterName != "value of E2E_KIND_CLUSTER_NAME" {
+		t.Errorf("Narrow(MigrationsMySQL) = %+v, which did not carry the smoke's values", migrations)
+	}
+}
+
+func TestNarrowRefusesAnInputTheSourceDoesNotCarry(t *testing.T) {
+	t.Parallel()
+	// The certificate rotation phase carries none of what the migration
+	// phases read beyond the kubeconfig and the test namespace.
+	_, err := Narrow(CertRotationInputs{
+		Kubeconfig: "/work/kubeconfig", OperatorNamespace: "ptah-system", TestNamespace: "ptah-e2e",
+		HelmRelease: "ptah", ChartPackage: "/work/chart.tgz",
+	}, MigrationsPostgreSQL)
+	if err == nil {
+		t.Fatal("Narrow() read migration inputs out of the certificate rotation's")
+	}
+	for _, name := range []string{"migrations-postgresql", "E2E_ENGINE", "E2E_RUNNER_IMAGE"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("Narrow() error %q does not name %s", err, name)
+		}
+	}
+	var smoke LineSmokeInputs
+	smoke.Kubeconfig = "/work/kubeconfig"
+	if _, err := Narrow(smoke, DataPlane); err == nil || !strings.Contains(err.Error(), "E2E_TEST_NAMESPACE") {
+		t.Errorf("Narrow() error = %v, want a refusal of the empty E2E_TEST_NAMESPACE", err)
+	}
+	if _, err := Narrow("E2E_KUBECONFIG", DataPlane); err == nil {
+		t.Error("Narrow() read inputs out of a string")
+	}
+}

@@ -6,6 +6,6 @@
     {"engine": "mysql", "line": "8.4.x LTS", "image": "mysql:8.4@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
   ],
   "added": [
-    {"engine": "postgresql", "line": "18.x", "image": "postgres:18-alpine@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "imageCreated": "2026-01-01", "state": "pending", "leftOut": [{"suite": "migrations-mysql", "reason": "It runs MySQL alone."}]}
+    {"engine": "postgresql", "line": "18.x", "image": "postgres:18-alpine@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "imageCreated": "2026-01-01", "state": "pending"}
   ]
 }

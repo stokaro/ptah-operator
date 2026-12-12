@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T09:18:02.106447+00:00",
+  "frozenAt": "2026-12-12T10:26:23.861617+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -27,15 +27,15 @@
     },
     {
       "path": "support/e2e-suites.json",
-      "sha256": "ed24c59f21edd24efe332ff1b6895f44eb6297e695f871c801ed71f36c2590ee"
+      "sha256": "cfb9724f5ad0fe32381f64bc0f32fc6e85c666cc8bb79b417229ba55bce9c4a2"
     },
     {
       "path": "support/ptah.json",
-      "sha256": "a6a3a9db41829b1d10a427fd10ecfa625233116e195ef08cf70813e2d2680003"
+      "sha256": "bc977e57635082f5df961eb2eeb964fd9dab1082336cd6385f17273d90731461"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "04f7ac5eb4e3671f65e70f01bb063c7bc47e9db2ca686c09ec77d5b4ad3a7c3d"
+      "sha256": "05980ea48b930c1de646edeec1a8acc01986ffbfe8e7fe6e63e7b0cfb062110d"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 148,
+  "revision": 149,
   "supersedes": {
-    "freezeCommit": "b526d8bf24c73af89938b2e4418f5f29a0dc9cef",
-    "sha256": "1bdd1c19de5faff654db1eaae14ec47b1a137b2b2577a4840de455a660f86926"
+    "freezeCommit": "8926c455e0e25b7ef9f1173491fc47fd27d89a3d",
+    "sha256": "8292a220d1d0c8adaa4aaabf3c230eb7d98c040d8c6d7e1bff40bcc430b98f2d"
   },
-  "revisionReason": "Add the phase s3-sources to the schema-runtime suite: a schema and a migration sequence read from S3 objects pinned by digest, served by MinIO built from source into the fixture image. The suite's summary and comment in support/e2e-suites.json and its row in support/qualification/0.2.0-coverage.md name the S3 source. Suites, cells, platforms, the profile and its targets are unchanged."
+  "revisionReason": "The added database lines run one line smoke each on the newest supported minor instead of every acceptance suite on every minor: support/e2e-suites.json declares the smokes, and the databases page says how a line is tested. The edge row of support/ptah.json words two older evidence runs as log entries, in the edge row and in the released rows that share them, so the compatibility page keeps its references."
 }

@@ -34,6 +34,19 @@ and plans nothing until it does.
   behind a `postgres://` URL, is not refused: Ptah v0.35.2 names no dialect in
   what a migration read returns. See
   [A database URL of another engine](../../troubleshoot/condition-reasons/#a-database-url-of-another-engine).
+- **MariaDB 12.3.x joins the supported release lines, under engine `mysql`.**
+  Run 48820110015 of the Added database lines workflow passed it on every
+  supported Kubernetes minor at Ptah v0.35.2. A cluster on MySQL has nothing to
+  change.
+- **MySQL 26.10 leaves the database catalog.** It was a pending line and never
+  in the support table. MySQL takes LTS lines only, so an innovation release is
+  best effort: no CI run tests it, and the operator does not refuse it.
+- **An added release line is proven by a smoke on the newest supported
+  Kubernetes minor.** PostgreSQL 17.x and MySQL 8.4.x LTS keep the complete
+  lifecycle on every supported minor on every push. Each other line in the
+  table runs one job: a schema planned, approved, applied and in sync, a
+  column dropped behind the operator found and planned with nothing applied,
+  and a migration's history read, approved and applied.
 
 ## 0.2.20
 

@@ -120,6 +120,56 @@ func TestASuiteCatalogThatCannotBeExecutedIsRefused(t *testing.T) {
       "isolationWorker": "yes"`,
 			wantError: `isolationWorker`,
 		},
+		"a line smoke for an engine no line runs": {
+			old: `"engine": "mysql",
+      "phases": ["line-smoke-mysql"],`,
+			new: `"engine": "oracle",
+      "phases": ["line-smoke-mysql"],`,
+			wantError: `names engine "oracle", which no database line runs`,
+		},
+		"two line smokes for one engine": {
+			old: `"engine": "mysql",
+      "phases": ["line-smoke-mysql"],`,
+			new: `"engine": "postgresql",
+      "phases": ["line-smoke-mysql"],`,
+			wantError: `both smoke engine postgresql`,
+		},
+		"a line smoke with an isolation worker": {
+			old: `"phases": ["line-smoke-mysql"],
+      "prepare": ["dataplane"]`,
+			new: `"phases": ["line-smoke-mysql"],
+      "prepare": ["dataplane"],
+      "isolationWorker": true`,
+			wantError: `line smoke "line-smoke-mysql" declares isolationWorker`,
+		},
+		"a line smoke running a suite's phase": {
+			old:       `"phases": ["line-smoke-mysql"],`,
+			new:       `"phases": ["migrations-mysql"],`,
+			wantError: `phase "migrations-mysql" is claimed by both "migrations-mysql" and "line-smoke-mysql"`,
+		},
+		"a line smoke named after a suite": {
+			old: `"name": "line-smoke-mysql",
+      "slug": "line-smoke-mysql",`,
+			new: `"name": "data-plane",
+      "slug": "data-plane",`,
+			wantError: `suite "data-plane" appears twice`,
+		},
+		// A suite that prepared with a smoke's phase would run what the push
+		// matrix does not prove; preparation stays on what a suite proves.
+		"a suite preparing with a line smoke": {
+			old: `"phases": ["migrations-mysql"],
+      "prepare": ["dataplane"]`,
+			new: `"phases": ["migrations-mysql"],
+      "prepare": ["line-smoke-mysql"]`,
+			wantError: `prepares with phase "line-smoke-mysql", which no suite runs for its acceptance`,
+		},
+		"a line smoke preparing with another smoke": {
+			old: `"phases": ["line-smoke-mysql"],
+      "prepare": ["dataplane"]`,
+			new: `"phases": ["line-smoke-mysql"],
+      "prepare": ["line-smoke-postgresql"]`,
+			wantError: `prepares with phase "line-smoke-postgresql", which no suite runs for its acceptance`,
+		},
 		"an unknown field": {
 			old:       `"summary": "The versioned migration lifecycle and history refusals on MySQL",`,
 			new:       `"shard": 2,`,

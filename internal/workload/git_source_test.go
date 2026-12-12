@@ -356,9 +356,9 @@ func TestAGitFetchHasRoomForWhatThePullAdmits(t *testing.T) {
 	work := 2*(runner.MaxTrustFileBytes+page) + selected
 	for name, size := range map[string]int64{
 		"the 64 MiB volumes it had": 64 << 20,
-		// An HTTPS fetch's work volume holds one trust copy, a Git fetch's
-		// can hold two.
-		"the HTTPS work volume": httpsFetchVolumes.work,
+		// The runner copies the CA and the known hosts both when it is
+		// given both.
+		"room for one trust copy fewer": work - (runner.MaxTrustFileBytes + page),
 	} {
 		tooSmall := corev1.Volume{VolumeSource: corev1.VolumeSource{EmptyDir: memoryVolume(size)}}
 		if holdsAtLeast(tooSmall, work) {

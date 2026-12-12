@@ -126,8 +126,8 @@ The development state. Its guide is at [https://operator.ptah.run/edge/](https:/
 - Run 44640143851 of the same workflow passed both lines on every supported Kubernetes minor at Ptah v0.33.1.
 - Run 44900487103 of the same workflow passed both lines on every supported Kubernetes minor at Ptah v0.34.0.
 - Run 45058021225 of the same workflow passed both lines on every supported Kubernetes minor at Ptah v0.35.0.
-- PostgreSQL 15.x is evidenced by the Added database lines workflow rather than by the lifecycle matrix every push runs: run 45153382451 passed on every supported Kubernetes minor at Ptah v0.35.0.
-- MySQL 9.7.x LTS is evidenced the same way: run 45223146080 of the Added database lines workflow passed on every supported Kubernetes minor at Ptah v0.35.0.
+- Run 45153382451 of the same workflow passed PostgreSQL 15.x, which joined the supported lines on it, on every supported Kubernetes minor at Ptah v0.35.0.
+- Run 45223146080 of the same workflow passed MySQL 9.7.x LTS, which joined the supported lines on it, on every supported Kubernetes minor at Ptah v0.35.0.
 - Run 48820110015 of the same workflow passed PostgreSQL 18.x, 16.x and 15.x and MySQL 9.7.x LTS on every supported Kubernetes minor at Ptah v0.35.2.
 - MariaDB 12.3.x, which runs under engine mysql, is evidenced the same way: run 48820110015 passed on every supported Kubernetes minor at Ptah v0.35.2.
 - The published verified set is a repository document. It is not compiled into the manager, and nothing compares a running executor's ptahVersion against it, so a combination outside this set is outside what the matrix measured rather than something the operator refuses. What is refused before a database is mutated is a change of any bound execution component between the plan and the apply -- Ptah, the executor image, the runner protocol version, the controller-state version -- checked before the Job is created. The manager's image and revision and the runner image are recorded and not bound: a manager release that changes only them applies the plans and approvals its predecessor left. What is refused after a Job has run is a runner speaking another protocol version, which is a rejected result frame rather than a prevented mutation. Pinning both the executor image and its ptahVersion at install is a requirement on whoever installs, not a check at runtime.
@@ -523,6 +523,14 @@ Decide whether the move is wanted, then change `want` beside the row. A plan the
 manager reads as neither destructive nor a change of privileges runs unattended
 under `apply: Always`, so read any row that moves there as a finding.
 
+The `git-bounds` rows fetch a Git selection of exactly 1,000 files and 64 MiB
+through the fetch step of a Job, its volumes at the sizes the builder gives them,
+and the same selection with one byte more and with one file more. The first has to
+pass and the other two have to be refused with Ptah's reason. They write no
+capture. A release that moves either bound fails them, and the builder sizes the
+Git fetch volumes from those bounds, so move `PtahGitContentBytes` in
+`internal/workload/git_source.go` in the same change.
+
 `make runner-harness` runs the same rows and compares. A change of shape is any
 difference left once the volatile values are masked: a field added, removed or
 retyped, an element added or removed, a contract version, an outcome, an exit
@@ -575,6 +583,22 @@ grep -rnE 'ptah |-- (POSTGRES|MYSQL)|contract_version' test/e2e --include='*.go'
 Then let the matrix run against the new build. The harness does not replace
 kind: admission, RBAC, the Job and Pod lifecycle, NetworkPolicy and durable result
 delivery are proven there.
+
+Every `supported` line in `support/databases.json` names a run of the Added
+database lines workflow in `evidenceRun`, and the release preflight refuses a
+run taken at another executor. Before the change merges, dispatch the workflow
+on its branch, name the green run in every supported line's `evidenceRun`, and
+check it the way the tag push will:
+
+```sh
+branch=replace-with-the-repin-branch
+gh workflow run database-lines.yml --ref "$branch"
+GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=stokaro/ptah-operator \
+  go run ./hack/releaseverify -verify-database-lines
+```
+
+The Release workflow runs the same check when the tag is pushed, and a refusal
+there costs the version number.
 
 ## Correcting a release guide
 
