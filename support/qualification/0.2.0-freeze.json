@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "bc977e57635082f5df961eb2eeb964fd9dab1082336cd6385f17273d90731461"
+      "sha256": "1bbb5eef6fd8b46cda401fe29020f9c008a5c5566f025e6c80e00bf851dfd53b"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "1ca43ec4af953cf71971d4c2c941dfb45440279cf560c8c7255eb4e2587aa11d"
+      "sha256": "74d048e75b9e64a0b17b51a4e84b68da202f172053fe5effab38f49749b03888"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -87,5 +87,5 @@
     "freezeCommit": "854296f6516e6fcbdd9166e8e51b0e62fc0abdbf",
     "sha256": "f7976b06aacdb2a3a53ed86716c6742a72a7094499017ae33edbe5f08d0af2c7"
   },
-  "revisionReason": "MariaDB joins MySQL in taking LTS release lines only, and the databases page says so; MariaDB 11.8.x LTS is added to support/databases.json as a pending line, which leaves the page's table unchanged."
+  "revisionReason": "MariaDB joins MySQL in taking LTS release lines only, and the databases page says so; MariaDB 11.8.x LTS is added to support/databases.json as a pending line, which leaves the page's table unchanged. The edge row of support/ptah.json logs run 48963848509, the line smoke on every supported added line that their evidenceRun now names."
 }

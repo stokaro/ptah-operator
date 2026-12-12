@@ -21,18 +21,18 @@ minor.
 | MySQL | 9.7.x LTS | `mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446` |
 | MySQL | MariaDB 12.3.x | `mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8` |
 
-The immutable references identify the current matrix environments; they do
-not restrict production to one image vendor. A release line outside this table
-is best effort: no CI run tests it, and the operator does not refuse it. For
-MySQL and MariaDB the table takes LTS lines only, so an innovation release such
-as MySQL 26.10 is best effort. `support/databases.json` declares a line that is being added, and
-the `Added database lines` workflow runs the smoke on it, on a schedule and
-before a release, on the newest supported Kubernetes minor. The smoke plans,
-approves and applies a schema until it is `InSync`, drops a column behind the
-operator's back and requires the drift to be found and planned with nothing
-applied, and reads, approves and applies a migration's history, through the
-same code that runs those steps in the full lifecycle. A line joins this table
-only after that run is green on it. The CRD selects an engine but
+The immutable references identify the current matrix environments; they do not
+restrict production to one image vendor. A release line outside this table is
+best effort: no CI run tests it, and the operator does not refuse it. For MySQL
+and MariaDB the table takes LTS lines only, so an innovation release such as
+MySQL 26.10 is best effort. `support/databases.json` declares a line that is
+being added, and the `Added database lines` workflow runs the smoke on it, on a
+schedule and before a release, on the newest supported Kubernetes minor. The
+smoke plans, approves and applies a schema until it is `InSync`, drops a column
+behind the operator's back and requires the drift to be found and planned with
+nothing applied, and reads, approves and applies a migration's history, through
+the same code that runs those steps in the full lifecycle. A line joins this
+table only after that run is green on it. The CRD selects an engine but
 intentionally does not trust a user-supplied server version. The executor
 discovers server capabilities from the live connection and refuses unsupported
 DDL instead of rendering for an asserted version.

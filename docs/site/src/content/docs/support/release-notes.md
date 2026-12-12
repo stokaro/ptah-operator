@@ -50,7 +50,9 @@ and plans nothing until it does.
   lifecycle on every supported minor on every push. Each other line in the
   table runs one job: a schema planned, approved, applied and in sync, a
   column dropped behind the operator found and planned with nothing applied,
-  and a migration's history read, approved and applied.
+  and a migration's history read, approved and applied. Run 48963848509 of the
+  Added database lines workflow passed that smoke on every supported added
+  line, on Kubernetes 1.37 at Ptah v0.35.2.
 
 ## 0.2.20
 
