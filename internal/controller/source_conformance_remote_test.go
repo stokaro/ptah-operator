@@ -190,7 +190,22 @@ const (
 	// pullOversize selects a file of oversizeBytes in place of what the
 	// source holds, as a source past the bound would give.
 	pullOversize
+	// pullWritesOther reports what it read, and writes other bytes than it
+	// reports.
+	pullWritesOther
+	// pullReportsOther reads the commit or the download asked for and
+	// reports, and writes, other content than it holds.
+	pullReportsOther
 )
+
+// otherContent is files with every file's bytes changed.
+func otherContent(files []sourcecontent.File) []sourcecontent.File {
+	changed := make([]sourcecontent.File, 0, len(files))
+	for _, file := range files {
+		changed = append(changed, sourcecontent.File{Path: file.Path, Data: append(bytes.Clone(file.Data), "-- not what was read\n"...)})
+	}
+	return changed
+}
 
 // ptahStandIn plays Ptah's pull for the runner, through the runner's own
 // Executor seam: it reads the remote, selects the path, writes the files to
@@ -279,7 +294,15 @@ func (p *ptahStandIn) Execute(_ context.Context, spec runner.CommandSpec, stdout
 	case pullOversize:
 		return p.pullOversize(out, schema, report, stdout)
 	}
-	if err := writePulled(out, files, schema); err != nil {
+	written := files
+	switch fault {
+	case pullWritesOther:
+		written = otherContent(files)
+	case pullReportsOther:
+		files = otherContent(files)
+		written = files
+	}
+	if err := writePulled(out, written, schema); err != nil {
 		return 2, err
 	}
 	for _, file := range files {
@@ -407,9 +430,9 @@ type s3Version struct {
 	// truncate serves this many bytes of the body under the whole body's
 	// Content-Length, as a connection that drops does.
 	truncate int
-	// claimed is a Content-Length the server announces in place of the
-	// body's, and serves nothing after.
-	claimed int64
+	// streamed is a body of this many bytes the server sends in place of
+	// the body, with no Content-Length.
+	streamed int64
 }
 
 const conformanceBucket = "app-releases"
@@ -476,9 +499,9 @@ func (b *s3Bucket) serve(writer http.ResponseWriter, request *http.Request) {
 	}
 	writer.Header().Set("x-amz-version-id", version.id)
 	switch {
-	case version.claimed != 0:
-		writer.Header().Set("Content-Length", fmt.Sprint(version.claimed))
+	case version.streamed != 0:
 		writer.WriteHeader(http.StatusOK)
+		_, _ = io.Copy(writer, io.LimitReader(repeatedReader("-- an object past the bound\n"), version.streamed))
 		return
 	case version.truncate != 0:
 		writer.Header().Set("Content-Length", fmt.Sprint(len(version.body)))

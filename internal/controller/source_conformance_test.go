@@ -36,6 +36,10 @@ import (
 // builder, the kubelet's part is runnerharness.Translate, and every result
 // reaches the manager as the frame the runner prints.
 //
+// A fetch container calls the runner package's fetch for its kind directly,
+// where cmd/ptah-runner first checks the arguments a fetch mode takes. That
+// check is cmd/ptah-runner's TestRunRefusesARemoteFetchItWasNotBuiltFor.
+//
 // One table names the kinds. Each kind has an entry for every scenario: what
 // makes the scenario happen to that kind, and the code and words its refusal
 // carries, or why the kind cannot express it. The scenario functions are
@@ -61,7 +65,7 @@ type conformanceCell struct {
 	// refusal is what the refusal must say.
 	refusal expectedRefusal
 	// atFetch says the refusal comes at the fetch before the first read
-	// rather than at the Resolve.
+	// rather than at the Resolve. Only a kind bound can be held there.
 	atFetch bool
 }
 
@@ -86,7 +90,6 @@ type sourceKind struct {
 // conformanceRun is one kind's source under one resource family.
 type conformanceRun struct {
 	t      *testing.T
-	kind   *sourceKind
 	family sourceFamily
 	world  *conformanceWorld
 
@@ -125,6 +128,8 @@ const (
 	scenarioInterruptedRead   = "interrupted resolve"
 	scenarioPinnedDigest      = "pinned digest mismatch"
 	scenarioFetchMismatch     = "fetch of other content"
+	scenarioFetchWritesOther  = "fetch writes other bytes"
+	scenarioFetchReportsOther = "fetch reports other content"
 	scenarioInterruptedFetch  = "interrupted fetch"
 	scenarioKindBound         = "kind bound exceeded"
 	scenarioPolicyBound       = "policy bound exceeded"
@@ -145,6 +150,8 @@ var conformanceScenarios = []conformanceScenario{
 	{name: scenarioInterruptedRead, stimulated: true, refuses: true, run: runRefusedReadKeepsLastGood},
 	{name: scenarioPinnedDigest, stimulated: true, refuses: true, run: runRefusedReadKeepsLastGood},
 	{name: scenarioFetchMismatch, stimulated: true, refuses: true, run: runRefusedFetch},
+	{name: scenarioFetchWritesOther, stimulated: true, refuses: true, run: runRefusedFetch},
+	{name: scenarioFetchReportsOther, stimulated: true, refuses: true, run: runRefusedFetch},
 	{name: scenarioInterruptedFetch, stimulated: true, refuses: true, run: runRefusedFetch},
 	{name: scenarioKindBound, stimulated: true, refuses: true, run: runBoundRecordsNothing},
 	{name: scenarioPolicyBound, refuses: true, run: runPolicyBound},
@@ -155,6 +162,9 @@ var conformanceScenarios = []conformanceScenario{
 func TestSourceConformance(t *testing.T) {
 	t.Parallel()
 	if err := checkConformanceTable(conformanceKinds(), conformanceScenarios); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkImpossibleCells(conformanceKinds(), conformanceImpossible); err != nil {
 		t.Fatal(err)
 	}
 	var started, ran atomic.Int64
@@ -216,8 +226,9 @@ func subtestsNarrowed() bool {
 
 // checkConformanceTable refuses a table in which a kind has no entry for a
 // scenario, an entry for no scenario, an entry that both runs and is
-// declared impossible, an impossible entry without a reason, or an entry
-// that lacks the stimulus or the refusal its scenario needs.
+// declared impossible, an impossible entry without a reason, an entry that
+// lacks the stimulus or the refusal its scenario needs, or an entry that
+// moves the refusal to the fetch in a scenario other than the kind bound.
 func checkConformanceTable(kinds []sourceKind, scenarios []conformanceScenario) error {
 	if len(kinds) == 0 || len(scenarios) == 0 {
 		return errors.New("the conformance table names no kind or no scenario")
@@ -255,10 +266,42 @@ func checkConformanceTable(kinds []sourceKind, scenarios []conformanceScenario) 
 				errs = append(errs, fmt.Errorf("%s's entry for %q has a stimulus %t, want %t", kind.name, scenario.name, cell.stimulus != nil, scenario.stimulated))
 			case scenario.refuses != cell.refusal.set() || (!scenario.refuses && cell.refusal != expectedRefusal{}):
 				errs = append(errs, fmt.Errorf("%s's entry for %q names the refusal %+v, and the scenario refuses: %t", kind.name, scenario.name, cell.refusal, scenario.refuses))
+			case cell.atFetch && scenario.name != scenarioKindBound:
+				errs = append(errs, fmt.Errorf("%s's entry for %q moves the refusal to the fetch, which only %q reads", kind.name, scenario.name, scenarioKindBound))
 			}
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// conformanceImpossible is every cell the table declares impossible, as
+// kind/scenario. The run counts its cells against the table, so a cell that
+// stops running by being declared impossible has to change this list too.
+var conformanceImpossible = []string{
+	"ConfigMap/" + scenarioFetchReportsOther,
+	"ConfigMap/" + scenarioFetchWritesOther,
+	"ConfigMap/" + scenarioPinnedDigest,
+	"S3/" + scenarioFetchReportsOther,
+	"S3/" + scenarioFetchWritesOther,
+}
+
+// checkImpossibleCells refuses a table whose impossible cells are not
+// exactly want.
+func checkImpossibleCells(kinds []sourceKind, want []string) error {
+	var got []string
+	for _, kind := range kinds {
+		for scenario, cell := range kind.cells {
+			if cell.impossible != "" {
+				got = append(got, kind.name+"/"+scenario)
+			}
+		}
+	}
+	slices.Sort(got)
+	want = slices.Sorted(slices.Values(want))
+	if !slices.Equal(got, want) {
+		return fmt.Errorf("the table declares %q impossible, want %q", got, want)
+	}
+	return nil
 }
 
 // checkKindsCoverSourceSpec refuses a kinds table that leaves out a source
@@ -305,6 +348,14 @@ func TestSourceConformanceTableIsComplete(t *testing.T) {
 	}
 	if len(kinds) != 4 {
 		t.Fatalf("the table names %d kinds, want ConfigMap, Git, HTTPS and S3", len(kinds))
+	}
+	if err := checkImpossibleCells(kinds, conformanceImpossible); err != nil {
+		t.Fatal(err)
+	}
+	moreImpossible := conformanceKinds()
+	moreImpossible[1].cells[scenarioInterruptedFetch] = conformanceCell{impossible: "a reason"}
+	if err := checkImpossibleCells(moreImpossible, conformanceImpossible); err == nil || !strings.Contains(err.Error(), "Git/"+scenarioInterruptedFetch) {
+		t.Fatalf("a cell newly declared impossible = %v, want it named", err)
 	}
 
 	type FTPSourceSpec struct{}
@@ -385,6 +436,15 @@ func TestSourceConformanceTableIsComplete(t *testing.T) {
 			},
 			want: "Git's entry for \"unchanged source\" names the refusal",
 		},
+		"a refusal moved to the fetch outside the kind bound": {
+			change: func(kinds []sourceKind) []sourceKind {
+				cell := kinds[1].cells[scenarioFetchMismatch]
+				cell.atFetch = true
+				kinds[1].cells[scenarioFetchMismatch] = cell
+				return kinds
+			},
+			want: "Git's entry for \"fetch of other content\" moves the refusal to the fetch",
+		},
 		"a kind declared twice": {
 			change: func(kinds []sourceKind) []sourceKind { return append(kinds, kinds[0]) },
 			want:   "ConfigMap is declared twice",
@@ -408,7 +468,7 @@ func TestSourceConformanceTableIsComplete(t *testing.T) {
 // resource naming it, and the manager reconciling it.
 func (k *sourceKind) openWith(t *testing.T, family sourceFamily, run *conformanceRun, objects []client.Object) *conformanceRun {
 	t.Helper()
-	run.t, run.kind, run.family = t, k, family
+	run.t, run.family = t, family
 	run.world = family.newWorld(t, run.spec, objects)
 	run.world.family = family
 	return run
@@ -474,7 +534,7 @@ func (r *conformanceRun) refusal() string {
 	return ""
 }
 
-// requireRefused holds what refused the read to the code and the words the
+// requireRefusal holds what refused the read to the code and the words the
 // kind's entry names.
 func requireRefusal(t *testing.T, got string, want expectedRefusal) {
 	t.Helper()
@@ -553,28 +613,45 @@ func runRefusedReadKeepsLastGood(t *testing.T, r *conformanceRun, cell conforman
 	r.world.due(r.spec)
 	r.resolve()
 	requireRefusal(t, r.refusal(), cell.refusal)
+	// A pass or two later the manager has had the chance to go on to the
+	// read, and must not have.
+	for range 2 {
+		_ = r.world.step()
+	}
+	if claimed, jobName, _ := r.world.operation(); claimed == r.world.readOperation && jobName != "" {
+		t.Fatalf("a refused read went on to dispatch the %s Job %s", claimed, jobName)
+	}
 	after := r.world.recorded()
 	if !reflect.DeepEqual(after.status, before.status) {
 		t.Fatalf("a refused read changed what the resource recorded of its source:\nbefore %#v\nafter  %#v", before.status, after.status)
-	}
-	if r.fetchJob != nil {
-		t.Fatalf("a refused read went on to dispatch %s", r.fetchJob.Name)
 	}
 	if after := snapshotNamesIn(t, r.world.api); !slices.Equal(after, snapshots) {
 		t.Fatalf("a refused read left the snapshots %q, where %q were", after, snapshots)
 	}
 }
 
-// A fetch that reads other bytes than the Resolve bound, or is interrupted,
-// is refused by the runner before the operation container could read
-// anything: the destination holds nothing. The manager reads the step that
-// refused, and keeps what it recorded of the source.
+// A fetch that reads other bytes than the Resolve bound, writes other bytes
+// than it reports, or is interrupted, is refused by the runner before the
+// operation container could read anything: the destination holds nothing.
+// The manager reads the step that refused, and keeps what it recorded of
+// the source.
 func runRefusedFetch(t *testing.T, r *conformanceRun, cell conformanceCell) {
 	r.resolve()
 	r.requireNoRefusal()
+	r.world.backdateResolution()
 	before := r.world.recorded()
 	snapshots := snapshotNamesIn(t, r.world.api)
 	cell.stimulus(r)
+	r.requireFetchRefusedKeepsSource(cell, before, snapshots)
+}
+
+// requireFetchRefusedKeepsSource runs the fetch of the claimed read, holds
+// its refusal to cell's, and has the manager harvest the failed step: the
+// manager names the step, and what it recorded of the source and the
+// snapshots it holds are before and snapshots.
+func (r *conformanceRun) requireFetchRefusedKeepsSource(cell conformanceCell, before recordedSource, snapshots []string) {
+	t := r.t
+	t.Helper()
 	container := r.world.containerOf(r.fetchJob, r.fetchFlag, r.projection)
 	destination, err := container.fetch(t, r.executor)
 	if err == nil {
@@ -611,24 +688,19 @@ func requireNothingDelivered(destination string) error {
 	return fmt.Errorf("a refused fetch left %d files in %s, the first %s", len(files), destination, files[0].Path)
 }
 
-// A source past the kind's own bound is refused with the bound's own words,
-// and records nothing: no revision, no content digest, no snapshot.
+// A source past the kind's own bound is refused with the bound's own words.
+// Where the Resolve holds the bound, the resource records nothing: no
+// revision, no content digest, no snapshot. Where the bound is held at the
+// fetch (atFetch), the Resolve has recorded what Ptah reported, and the
+// fetch is refused as any refused fetch is: nothing delivered, the step
+// named, the recorded source kept.
 func runBoundRecordsNothing(t *testing.T, r *conformanceRun, cell conformanceCell) {
 	cell.stimulus(r)
 	r.resolve()
 	if cell.atFetch {
-		// The Resolve reads what Ptah reports, and the bound is held where
-		// the bytes are written: by the fetch, before the first read.
 		r.requireNoRefusal()
-		container := r.world.containerOf(r.fetchJob, r.fetchFlag, r.projection)
-		destination, err := container.fetch(t, r.executor)
-		if err == nil {
-			t.Fatalf("the fetch delivered %s", destination)
-		}
-		requireRefusal(t, err.Error(), cell.refusal)
-		if err := requireNothingDelivered(destination); err != nil {
-			t.Fatal(err)
-		}
+		r.world.backdateResolution()
+		r.requireFetchRefusedKeepsSource(cell, r.world.recorded(), snapshotNamesIn(t, r.world.api))
 		return
 	}
 	requireRefusal(t, r.refusal(), cell.refusal)
@@ -801,6 +873,8 @@ func configMapKind() sourceKind {
 			},
 			refusal: expectedRefusal{code: runner.CodeSourceSnapshotMismatch, reason: "does not match its manifest line"},
 		},
+		scenarioFetchWritesOther:  {impossible: "no pull reports a ConfigMap snapshot: the runner copies it and holds the bytes to the manifest, which the fetch of other content cell refuses"},
+		scenarioFetchReportsOther: {impossible: "no pull reports a ConfigMap snapshot: the manifest the runner holds the copy to is the snapshot's own"},
 		scenarioInterruptedFetch: {
 			stimulus: func(r *conformanceRun) {
 				r.projection = func(cluster *runnerharness.Cluster) {
@@ -875,12 +949,16 @@ func gitKind() sourceKind {
 		scenarioContentChange: {stimulus: func(r *conformanceRun) {
 			r.publish(conformanceFiles(r.family, true))
 		}},
+		// The interruption is the stand-in's: it writes part of the
+		// selection and exits 1, which is all the runner sees of it. The
+		// refusal is held to the code and the exit, not to the stand-in's
+		// own words.
 		scenarioInterruptedRead: {
 			stimulus: func(r *conformanceRun) {
 				r.publish(conformanceFiles(r.family, true))
 				r.executor.(*ptahStandIn).setFault(pullInterrupted)
 			},
-			refusal: expectedRefusal{code: "child_exit", reason: "unexpected EOF: the connection closed during the transfer"},
+			refusal: expectedRefusal{code: "child_exit", reason: "ptah exited with code 1"},
 		},
 		// A commit id names its content, so the pin holds unless the remote
 		// answers another commit for it; the runner holds the pull to the
@@ -904,10 +982,24 @@ func gitKind() sourceKind {
 			},
 			refusal: expectedRefusal{code: runner.CodeGitSourceRefused, reason: "the pull read sha256:"},
 		},
+		// The pull reports the commit and the content the Resolve bound, and
+		// writes other bytes: only the hash of what was written tells.
+		scenarioFetchWritesOther: {
+			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullWritesOther) },
+			refusal:  expectedRefusal{code: runner.CodeGitSourceRefused, reason: "the files the pull wrote give sha256:"},
+		},
+		// The pull reads the commit the Resolve bound and reports other
+		// content at it: the report alone tells.
+		scenarioFetchReportsOther: {
+			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullReportsOther) },
+			refusal:  expectedRefusal{code: runner.CodeGitSourceRefused, reason: "the pull read sha256:"},
+		},
 		scenarioInterruptedFetch: {
 			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullInterrupted) },
-			refusal:  expectedRefusal{code: runner.CodeGitSourceRefused, reason: "ptah exited with code 1: unexpected EOF"},
+			refusal:  expectedRefusal{code: runner.CodeGitSourceRefused, reason: "ptah exited with code 1"},
 		},
+		// The Resolve records what Ptah reports, oversize file included;
+		// the bound is held where the bytes are written, by the fetch.
 		scenarioKindBound: {
 			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullOversize) },
 			refusal:  expectedRefusal{code: runner.CodeGitSourceRefused, reason: sourcecontent.ErrTooLarge.Error()},
@@ -966,12 +1058,13 @@ func httpsKind() sourceKind {
 		scenarioContentChange: {stimulus: func(r *conformanceRun) {
 			r.publish(conformanceFiles(r.family, true))
 		}},
+		// The interruption is the stand-in's, as for Git.
 		scenarioInterruptedRead: {
 			stimulus: func(r *conformanceRun) {
 				r.publish(conformanceFiles(r.family, true))
 				r.executor.(*ptahStandIn).setFault(pullInterrupted)
 			},
-			refusal: expectedRefusal{code: "child_exit", reason: "unexpected EOF: the connection closed during the transfer"},
+			refusal: expectedRefusal{code: "child_exit", reason: "ptah exited with code 1"},
 		},
 		scenarioPinnedDigest: {
 			stimulus: func(r *conformanceRun) {
@@ -985,10 +1078,19 @@ func httpsKind() sourceKind {
 			},
 			refusal: expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: "from the download sha256:"},
 		},
+		scenarioFetchWritesOther: {
+			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullWritesOther) },
+			refusal:  expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: "the files the pull wrote give sha256:"},
+		},
+		scenarioFetchReportsOther: {
+			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullReportsOther) },
+			refusal:  expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: "the pull read sha256:"},
+		},
 		scenarioInterruptedFetch: {
 			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullInterrupted) },
-			refusal:  expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: "ptah exited with code 1: unexpected EOF"},
+			refusal:  expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: "ptah exited with code 1"},
 		},
+		// As for Git, the bound is held by the fetch.
 		scenarioKindBound: {
 			stimulus: func(r *conformanceRun) { r.executor.(*ptahStandIn).setFault(pullOversize) },
 			refusal:  expectedRefusal{code: runner.CodeHTTPSSourceRefused, reason: sourcecontent.ErrTooLarge.Error()},
@@ -1065,17 +1167,23 @@ func s3Kind() sourceKind {
 			},
 			refusal: expectedRefusal{code: runner.CodeS3SourceRefused, reason: "object digest differs"},
 		},
+		scenarioFetchWritesOther:  {impossible: "no pull reports an S3 object: the runner reads it with its own client and hashes each file as it writes it"},
+		scenarioFetchReportsOther: {impossible: "no pull reports an S3 object: the digest the runner holds the files to is the one it computes as it writes them"},
 		scenarioInterruptedFetch: {
 			stimulus: func(r *conformanceRun) {
 				r.bucket.replace(key(r.family), "version-1", func(version *s3Version) { version.truncate = len(version.body) / 2 })
 			},
 			refusal: expectedRefusal{code: runner.CodeS3SourceRefused, reason: "object ended early"},
 		},
+		// The object streams one byte past the bound with no declared
+		// length, so only the count of what was read can refuse it. A
+		// declared length past the bound is refused before the first byte
+		// is read; internal/s3source's TestADownloadIsBounded holds that.
 		scenarioKindBound: {
 			stimulus: func(r *conformanceRun) {
-				r.bucket.replace(key(r.family), "version-1", func(version *s3Version) { version.claimed = s3source.MaxDownloadBytes + 1 })
+				r.bucket.replace(key(r.family), "version-1", func(version *s3Version) { version.streamed = s3source.MaxDownloadBytes + 1 })
 			},
-			refusal: expectedRefusal{code: runner.CodeS3SourceRefused, reason: "object too large"},
+			refusal: expectedRefusal{code: runner.CodeS3SourceRefused, reason: fmt.Sprintf("gave more than %d bytes", s3source.MaxDownloadBytes)},
 		},
 		scenarioPolicyBound: {refusal: policyRefusal},
 	}

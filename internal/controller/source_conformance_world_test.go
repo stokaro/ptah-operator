@@ -78,7 +78,6 @@ type conformanceWorld struct {
 	api    client.Client
 	logs   *replayLogs
 	key    client.ObjectKey
-	now    func() time.Time
 
 	reconcile func(context.Context, ctrl.Request) (ctrl.Result, error)
 	// read is the stored resource as an object of its kind.
@@ -163,6 +162,23 @@ func (w *conformanceWorld) clearClaim() {
 				w.t.Fatal(err)
 			}
 		}
+	}
+}
+
+// backdateResolution dates a schema's recorded resolution an hour earlier,
+// so that a later write of the same field is visible on the fixed clock. A
+// migration records no time of its resolution, so there is nothing to move.
+func (w *conformanceWorld) backdateResolution() {
+	w.t.Helper()
+	schema, ok := w.read().(*operatorv1alpha1.PtahSchema)
+	if !ok || schema.Status.Source.ResolvedAt == nil {
+		return
+	}
+	before := schema.DeepCopy()
+	backdated := metav1.NewTime(schema.Status.Source.ResolvedAt.Add(-time.Hour))
+	schema.Status.Source.ResolvedAt = &backdated
+	if err := w.api.Status().Patch(context.Background(), schema, client.MergeFrom(before)); err != nil {
+		w.t.Fatal(err)
 	}
 }
 
@@ -286,7 +302,7 @@ func newSchemaConformanceWorld(t *testing.T, spec operatorv1alpha1.SourceSpec, o
 	schema.Spec.Desired = spec
 	schema.Status.ObservedGeneration = 0
 	reconciler, api := fakeReconciler(t, &replayLogs{}, append([]client.Object{schema, conformanceTarget()}, objects...)...)
-	w := &conformanceWorld{t: t, api: api, key: client.ObjectKeyFromObject(schema), now: reconciler.now}
+	w := &conformanceWorld{t: t, api: api, key: client.ObjectKeyFromObject(schema)}
 	w.logs = reconciler.Logs.(*replayLogs)
 	reconciler.Client = w.interceptCreates(api)
 	reconciler.APIReader = reconciler.Client
@@ -377,7 +393,7 @@ func newMigrationConformanceWorld(t *testing.T, spec operatorv1alpha1.SourceSpec
 	migration := migrationFixture()
 	migration.Spec.Artifact = spec
 	reconciler, api := fakeMigrationReconciler(t, &replayLogs{}, append([]client.Object{migration, conformanceTarget()}, objects...)...)
-	w := &conformanceWorld{t: t, api: api, key: client.ObjectKeyFromObject(migration), now: reconciler.now}
+	w := &conformanceWorld{t: t, api: api, key: client.ObjectKeyFromObject(migration)}
 	w.logs = reconciler.Logs.(*replayLogs)
 	reconciler.Client = w.interceptCreates(api)
 	reconciler.APIReader = reconciler.Client
@@ -591,10 +607,6 @@ func (c podContainer) fetch(t *testing.T, executor runner.Executor) (string, err
 	t.Fatalf("container %s runs no fetch: %q", c.name, c.args)
 	return "", nil
 }
-
-// fetchFlags are the arguments that make a runner container a fetch, one for
-// each kind.
-var fetchFlags = []string{"--fetch-git-source", "--fetch-https-source", "--fetch-s3-source", "--materialize-source-snapshot"}
 
 // errNoFile is readTree's answer for a root that holds no file.
 var errNoFile = errors.New("no file")
