@@ -34,32 +34,11 @@ import (
 // their own.
 func (m *migrationRun) engineMigrations() {
 	m.t.Helper()
-	m.logf("starting the %s lifecycle on a database nothing has migrated", m.engine.kind)
-	m.jobs = map[types.UID]batchv1.Job{}
-	m.createDatabase(m.migrationDatabase())
-	m.createDatabaseSecret(m.migrationSecret(), m.migrationDatabase(), m.databaseURL(m.migrationDatabase(), ""))
-	m.publish("v1", m.fixtureDir(""), m.reference(""))
-
-	m.createMigrationRealm()
-	m.createMigrationResource()
-	m.waitForPhase(ptahv1alpha1.MigrationPhaseAwaitingApproval)
-	m.assertAwaitingApproval()
-	m.assertPlanSequence()
+	m.migrationAtTheGate()
 	m.assertKubectlPtahMigration(ptahv1alpha1.MigrationPhaseAwaitingApproval)
 	m.assertApprovalWaitFindsTheGate()
-	plan := m.planOf(m.plan)
-	if plan.UID == "" || plan.Spec.Fingerprint == "" {
-		m.fatalf("migration plan %s has no UID or fingerprint", m.plan)
-	}
-	m.planUID, m.planFingerprint = string(plan.UID), plan.Spec.Fingerprint
-
-	approval := "e2e-migrations-" + m.engine.name + "-approval"
-	m.approveAsAPerson(approval, m.migrationName(), m.plan, m.planUID, m.planFingerprint)
-	m.assertApprovalStamped(approval)
-	m.waitForPhase(ptahv1alpha1.MigrationPhaseInSync)
-	settled := m.assertInSync()
-	m.assertRunProvenance(settled, plan, approval)
-	m.assertDatabaseMigrated()
+	approval := m.approvalName()
+	settled := m.approvedMigrationApplied(approval)
 	m.assertRepeatedReconciliationRunsNothing(settled)
 	m.assertMigrationJobIsolation()
 	m.assertReplacedPlanApprovalRefused()
@@ -82,6 +61,55 @@ func (m *migrationRun) engineMigrations() {
 	m.checkpointBootstrapProof()
 	m.uncertainApplyProof()
 	m.logf("PASS %s approval gate, applied sequence, and matching history", m.engine.kind)
+}
+
+// migrationAtTheGate creates the engine's migration on a database nothing has
+// migrated, from the artifact it publishes, and holds it to the gate its
+// history read leads to: the three pending migrations, in order, waiting for a
+// person. The full lifecycle and the line smoke both start here, so a line
+// smoke proves the opening the lifecycle proves rather than one written
+// beside it.
+func (m *migrationRun) migrationAtTheGate() {
+	m.t.Helper()
+	m.logf("starting the %s lifecycle on a database nothing has migrated", m.engine.kind)
+	m.jobs = map[types.UID]batchv1.Job{}
+	m.createDatabase(m.migrationDatabase())
+	m.createDatabaseSecret(m.migrationSecret(), m.migrationDatabase(), m.databaseURL(m.migrationDatabase(), ""))
+	m.publish("v1", m.fixtureDir(""), m.reference(""))
+
+	m.createMigrationRealm()
+	m.createMigrationResource()
+	m.waitForPhase(ptahv1alpha1.MigrationPhaseAwaitingApproval)
+	m.assertAwaitingApproval()
+	m.assertPlanSequence()
+}
+
+// approvalName is the approval a person gives the engine's migration.
+func (m *migrationRun) approvalName() string {
+	return "e2e-migrations-" + m.engine.name + "-approval"
+}
+
+// approvedMigrationApplied approves the plan waiting at the gate as a person,
+// and holds the run that follows to it: the approval stamped and bound to the
+// plan, the migration in sync with a history that records the sequence, the
+// run's record naming the plan and the approval, and the database migrated
+// once. It returns the settled migration. The full lifecycle and the line
+// smoke both apply through it.
+func (m *migrationRun) approvedMigrationApplied(approval string) *ptahv1alpha1.PtahMigration {
+	m.t.Helper()
+	plan := m.planOf(m.plan)
+	if plan.UID == "" || plan.Spec.Fingerprint == "" {
+		m.fatalf("migration plan %s has no UID or fingerprint", m.plan)
+	}
+	m.planUID, m.planFingerprint = string(plan.UID), plan.Spec.Fingerprint
+
+	m.approveAsAPerson(approval, m.migrationName(), m.plan, m.planUID, m.planFingerprint)
+	m.assertApprovalStamped(approval)
+	m.waitForPhase(ptahv1alpha1.MigrationPhaseInSync)
+	settled := m.assertInSync()
+	m.assertRunProvenance(settled, plan, approval)
+	m.assertDatabaseMigrated()
+	return settled
 }
 
 // engineMigrationFaults runs the rows that hold the path to a fault: each

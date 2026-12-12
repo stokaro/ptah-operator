@@ -550,6 +550,89 @@ var ReferenceDataMySQL = define[ReferenceDataInputs](Phase{
 	},
 })
 
+// LineSmokeInputs is what the driver hands a line smoke phase. A smoke runs
+// the schema rows the data plane runs and the migration rows the migration
+// phases run, through the same code, so it reads exactly what the two read:
+// DataPlaneInputs and MigrationsInputs, each once. Narrow hands each part the
+// inputs it declares, and a unit test holds this list to their union.
+type LineSmokeInputs struct {
+	Kubeconfig                      string `env:"E2E_KUBECONFIG"`
+	OperatorNamespace               string `env:"E2E_OPERATOR_NAMESPACE"`
+	TestNamespace                   string `env:"E2E_TEST_NAMESPACE"`
+	HelmRelease                     string `env:"E2E_HELM_RELEASE"`
+	ChartPackage                    string `env:"E2E_CHART_PACKAGE"`
+	PtahVersion                     string `env:"E2E_PTAH_VERSION"`
+	ExecutorImage                   string `env:"E2E_EXECUTOR_IMAGE"`
+	RunnerImage                     string `env:"E2E_RUNNER_IMAGE"`
+	FixtureImage                    string `env:"E2E_FIXTURE_IMAGE"`
+	ControllerImage                 string `env:"E2E_CONTROLLER_IMAGE"`
+	ControllerRevision              string `env:"E2E_CONTROLLER_REVISION"`
+	ControllerStateVersion          string `env:"E2E_CONTROLLER_STATE_VERSION"`
+	PostgresImage                   string `env:"E2E_POSTGRES_IMAGE"`
+	MySQLImage                      string `env:"E2E_MYSQL_IMAGE"`
+	MySQLServer                     string `env:"E2E_MYSQL_SERVER"`
+	RegistryHostAddress             string `env:"E2E_REGISTRY_HOST_ADDRESS"`
+	RegistryIP                      string `env:"E2E_REGISTRY_IP"`
+	RegistryService                 string `env:"E2E_REGISTRY_SERVICE"`
+	RegistryPort                    string `env:"E2E_REGISTRY_PORT"`
+	RegistryCredentialsFile         string `env:"E2E_REGISTRY_CREDENTIALS_FILE"`
+	DockerContext                   string `env:"E2E_DOCKER_CONTEXT"`
+	RegistryContainerID             string `env:"E2E_REGISTRY_CONTAINER_ID"`
+	ExternalPostgresContainerID     string `env:"E2E_EXTERNAL_POSTGRES_CONTAINER_ID"`
+	ExternalPostgresIP              string `env:"E2E_EXTERNAL_POSTGRES_IP"`
+	ExternalPostgresService         string `env:"E2E_EXTERNAL_POSTGRES_SERVICE"`
+	ExternalPostgresImage           string `env:"E2E_EXTERNAL_POSTGRES_IMAGE"`
+	ExternalPostgresOwner           string `env:"E2E_EXTERNAL_POSTGRES_OWNER"`
+	ExternalPostgresCredentialsFile string `env:"E2E_EXTERNAL_POSTGRES_CREDENTIALS_FILE"`
+	TLSProxyService                 string `env:"E2E_TLS_PROXY_SERVICE"`
+	TLSProxyCAFile                  string `env:"E2E_TLS_PROXY_CA_FILE"`
+	TLSProxyCertFile                string `env:"E2E_TLS_PROXY_CERT_FILE"`
+	TLSProxyKeyFile                 string `env:"E2E_TLS_PROXY_KEY_FILE"`
+	// Mode is full, as for the schema phases that run the data plane's rows
+	// against its preparation.
+	Mode            string `env:"E2E_DATAPLANE_MODE"`
+	KindClusterName string `env:"E2E_KIND_CLUSTER_NAME"`
+	// Engine is postgresql or mysql, and has to be the phase's own.
+	Engine string `env:"E2E_ENGINE"`
+}
+
+// LineSmokePostgreSQL is the smoke an added PostgreSQL release line runs
+// instead of the whole acceptance: a schema planned, approved, applied and in
+// sync; a column dropped behind its back, found by the next read and planned
+// again without being applied; and a migration read, approved and applied.
+// The baseline line carries the whole acceptance on every push, so what a
+// smoke adds is that this server answers the same paths the same way.
+var LineSmokePostgreSQL = define[LineSmokeInputs](Phase{
+	Name:    "line-smoke-postgresql",
+	Test:    "TestLineSmokePostgreSQL",
+	Timeout: 45 * time.Minute,
+	Scenarios: []string{
+		"schema-apply",
+		"schema-drift",
+		"migration-apply",
+	},
+	// The migration lifecycle's opening publishes the engine's artifact, and
+	// createMigrationResource, a function of its own, creates the migration
+	// from it.
+	Artifacts: []string{""},
+})
+
+// LineSmokeMySQL is the same smoke for an added MySQL release line.
+var LineSmokeMySQL = define[LineSmokeInputs](Phase{
+	Name:    "line-smoke-mysql",
+	Test:    "TestLineSmokeMySQL",
+	Timeout: 45 * time.Minute,
+	Scenarios: []string{
+		"schema-apply",
+		"schema-drift",
+		"migration-apply",
+	},
+	// The migration lifecycle's opening publishes the engine's artifact, and
+	// createMigrationResource, a function of its own, creates the migration
+	// from it.
+	Artifacts: []string{""},
+})
+
 // AlertingInputs is what the driver hands the alerting phase. The data-plane
 // preparation supplies databases and a registry; alerting creates its own producers.
 type AlertingInputs struct {
@@ -943,6 +1026,8 @@ var all = []Phase{
 	MigrationRuntimeMySQL.Phase,
 	ReferenceDataPostgreSQL.Phase,
 	ReferenceDataMySQL.Phase,
+	LineSmokePostgreSQL.Phase,
+	LineSmokeMySQL.Phase,
 	ConfigMapSources.Phase,
 	GitSources.Phase,
 	HTTPSSources.Phase,
@@ -1022,6 +1107,26 @@ func Load[T any](p Of[T], lookup func(string) (string, bool)) (T, error) {
 			p.Name, strings.Join(missing, ", "), pronoun(len(missing)))
 	}
 	return inputs, nil
+}
+
+// Narrow reads the inputs of p out of in, the loaded inputs of a phase that
+// runs p's code: each input p declares is the value in carries under the same
+// variable. It refuses a variable in does not carry, and an empty value, the
+// way Load refuses one the driver did not bind.
+func Narrow[T, U any](in T, p Of[U]) (U, error) {
+	value := reflect.ValueOf(in)
+	if value.Kind() != reflect.Struct {
+		var zero U
+		return zero, fmt.Errorf("the %s phase's inputs cannot be read out of a %s", p.Name, value.Type())
+	}
+	carried := make(map[string]string, value.NumField())
+	for index := range value.NumField() {
+		carried[value.Type().Field(index).Tag.Get(environmentTag)] = value.Field(index).String()
+	}
+	return Load(p, func(name string) (string, bool) {
+		found, ok := carried[name]
+		return found, ok
+	})
 }
 
 const environmentTag = "env"

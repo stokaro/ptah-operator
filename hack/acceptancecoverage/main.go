@@ -45,6 +45,12 @@ var phaseFamilies = map[string][]string{
 	"alerting-operations":   {"PtahMigration", "PtahSchema"},
 	"alerting-certificates": {"PtahMigration", "PtahSchema"},
 	"alerting":              {"PtahMigration", "PtahSchema"},
+	// A schema applied and drifted and a migration applied on an added release
+	// line. No suite runs them, so no cell of the table lists them: the Added
+	// database lines workflow runs them, and a supported line's evidenceRun is
+	// their evidence.
+	"line-smoke-postgresql": {"PtahMigration", "PtahSchema"},
+	"line-smoke-mysql":      {"PtahMigration", "PtahSchema"},
 }
 
 func main() {

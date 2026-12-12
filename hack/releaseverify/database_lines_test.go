@@ -105,6 +105,43 @@ func newDatabaseLineFixture(t *testing.T, state string) *databaseLineFixture {
 	return fixture
 }
 
+// newestMinors are the newest minor the fixture's window supports and the one
+// before it.
+func (f *databaseLineFixture) newestMinors(t *testing.T) (newest, older string) {
+	t.Helper()
+	window, err := repositoryKubernetesSupportWindow(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	minors := strings.Split(window, ",")
+	if len(minors) < 2 {
+		t.Fatalf("the window %q has no minor before its newest", window)
+	}
+	return minors[len(minors)-1], minors[len(minors)-2]
+}
+
+// rewriteSuites changes the fixture's support/e2e-suites.json.
+func (f *databaseLineFixture) rewriteSuites(t *testing.T, change func(map[string]any)) {
+	t.Helper()
+	path := filepath.Join(f.root, filepath.FromSlash(acceptanceSuitesPath))
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalog map[string]any
+	if err := json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatal(err)
+	}
+	change(catalog)
+	document, err := json.Marshal(catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, document, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (f *databaseLineFixture) addJob(name, conclusion string) {
 	f.jobs = append(f.jobs, map[string]any{
 		"id": len(f.jobs) + 1, "run_id": 123, "run_attempt": 1, "name": name, "head_sha": databaseLineFixtureSHA,
@@ -306,19 +343,19 @@ func TestASupportedLineNeedsItsOwnJobsGreenAtACommitThatNamesItsImage(t *testing
 				f.writeCatalog(t)
 			}, "names run",
 		},
-		"a failed cell on this line": {
+		"a failed smoke on this line": {
 			func(t *testing.T, f *databaseLineFixture) {
-				f.job(t, "on PostgreSQL 18 data-plane")["conclusion"] = "failure"
+				f.job(t, "on PostgreSQL 18 line-smoke-postgresql")["conclusion"] = "failure"
 			}, "concluded \"failure\"",
 		},
-		"a canceled cell on this line": {
+		"a canceled smoke on this line": {
 			func(t *testing.T, f *databaseLineFixture) {
-				f.job(t, "on PostgreSQL 18 lifecycle")["conclusion"] = "cancelled"
+				f.job(t, "on PostgreSQL 18 line-smoke-postgresql")["conclusion"] = "cancelled"
 			}, "concluded \"cancelled\"",
 		},
-		"a cell still going": {
+		"a smoke still going": {
 			func(t *testing.T, f *databaseLineFixture) {
-				job := f.job(t, "on PostgreSQL 18 lifecycle")
+				job := f.job(t, "on PostgreSQL 18 line-smoke-postgresql")
 				job["status"], job["conclusion"] = "in_progress", nil
 			}, "status \"in_progress\"",
 		},
@@ -327,31 +364,60 @@ func TestASupportedLineNeedsItsOwnJobsGreenAtACommitThatNamesItsImage(t *testing
 				f.job(t, "Build the shared task images")["conclusion"] = "failure"
 			}, "concluded \"failure\"",
 		},
-		"a run that missed a suite": {
+		"a run that missed the smoke": {
 			func(_ *testing.T, f *databaseLineFixture) {
 				var kept []map[string]any
 				for _, job := range f.jobs {
-					if !strings.HasSuffix(job["name"].(string), " schema-faults") {
+					if !strings.HasSuffix(job["name"].(string), " line-smoke-postgresql") {
 						kept = append(kept, job)
 					}
 				}
 				f.jobs = kept
-			}, "schema-faults",
+			}, "line-smoke-postgresql",
+		},
+		// The smoke runs on the newest minor. The same smoke on an older one,
+		// or the other engine's smoke, is not this line's job.
+		"a smoke on an older minor": {
+			func(t *testing.T, f *databaseLineFixture) {
+				newest, older := f.newestMinors(t)
+				job := f.job(t, "on PostgreSQL 18 line-smoke-postgresql")
+				job["name"] = strings.Replace(job["name"].(string), "Kubernetes "+newest+" ", "Kubernetes "+older+" ", 1)
+			}, "line-smoke-postgresql\" 0 times",
+		},
+		"a catalog with no smoke for the engine": {
+			func(t *testing.T, f *databaseLineFixture) {
+				f.rewriteSuites(t, func(catalog map[string]any) { catalog["lineSmokes"] = []any{} })
+			}, "declares 0 line smokes for engine postgresql",
+		},
+		"a catalog with two smokes for the engine": {
+			func(t *testing.T, f *databaseLineFixture) {
+				f.rewriteSuites(t, func(catalog map[string]any) {
+					smokes := catalog["lineSmokes"].([]any)
+					catalog["lineSmokes"] = append(smokes, map[string]any{"name": "line-smoke-again", "engine": "postgresql"})
+				})
+			}, "declares 2 line smokes for engine postgresql",
+		},
+		"the other engine's smoke": {
+			func(t *testing.T, f *databaseLineFixture) {
+				job := f.job(t, "on PostgreSQL 18 line-smoke-postgresql")
+				job["name"] = strings.Replace(job["name"].(string), "line-smoke-postgresql", "line-smoke-mysql", 1)
+			}, "line-smoke-postgresql",
 		},
 		"a window that moved since the run": {
-			func(_ *testing.T, f *databaseLineFixture) {
+			func(t *testing.T, f *databaseLineFixture) {
+				newest, _ := f.newestMinors(t)
 				var kept []map[string]any
 				for _, job := range f.jobs {
-					if !strings.Contains(job["name"].(string), "Kubernetes 1.37 ") {
+					if !strings.Contains(job["name"].(string), "Kubernetes "+newest+" ") {
 						kept = append(kept, job)
 					}
 				}
 				f.jobs = kept
-			}, "a minor or a suite that moved",
+			}, "a minor or a smoke that moved",
 		},
-		"a cell listed twice": {
+		"a smoke listed twice": {
 			func(t *testing.T, f *databaseLineFixture) {
-				f.jobs = append(f.jobs, f.job(t, "on PostgreSQL 18 lifecycle"))
+				f.jobs = append(f.jobs, f.job(t, "on PostgreSQL 18 line-smoke-postgresql"))
 			}, "2 times",
 		},
 		"a partial page": {
@@ -544,7 +610,8 @@ func TestAFailureOnAnotherLineDoesNotHoldASupportedOne(t *testing.T) {
 	t.Parallel()
 	fixture := newDatabaseLineFixture(t, databaseLineSupported)
 	fixture.run["conclusion"] = "failure"
-	fixture.addJob("Added lines / Kubernetes 1.36 on PostgreSQL 16 data-plane", "failure")
+	newest, _ := fixture.newestMinors(t)
+	fixture.addJob("Added lines / Kubernetes "+newest+" on PostgreSQL 16 line-smoke-postgresql", "failure")
 	fixture.addJob("Added lines / Kubernetes support gate", "failure")
 	if err := fixture.verify(t); err != nil {
 		t.Fatalf("a failure on another line held this one: %v", err)
@@ -570,7 +637,7 @@ func TestAPendingLineNeedsNoRun(t *testing.T) {
 func TestADatabaseLineRunIsReadPageByPage(t *testing.T) {
 	t.Parallel()
 	fixture := newDatabaseLineFixture(t, databaseLineSupported)
-	fixture.pageSize = 5
+	fixture.pageSize = 2
 	if err := fixture.verify(t); err != nil {
 		t.Fatalf("a run on several pages was refused: %v", err)
 	}
@@ -598,15 +665,11 @@ func TestAMariaDBLineIsHeldToItsOwnServersJobs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		lifecycles := 0
-		for _, name := range required[len(gatePrerequisiteJobs):] {
-			if !strings.Contains(name, " on MariaDB 12.3 ") {
-				t.Fatalf("the release reads job %q for the MariaDB line", name)
-			}
-			lifecycles++
-		}
-		if lifecycles == 0 {
-			t.Fatal("the MariaDB line requires no lifecycle job")
+		// A MariaDB line runs the smoke of its engine, mysql.
+		newest, _ := fixture.newestMinors(t)
+		smokes := required[len(gatePrerequisiteJobs):]
+		if len(smokes) != 1 || smokes[0] != "Added lines / Kubernetes "+newest+" on MariaDB 12.3 line-smoke-mysql" {
+			t.Fatalf("the release reads jobs %q for the MariaDB line", smokes)
 		}
 		fixture.jobs = nil
 		for _, name := range required {
@@ -695,7 +758,7 @@ func TestTwoLinesOnOneRunAreEachHeldToTheirOwnJobs(t *testing.T) {
 	t.Parallel()
 	fixture := newDatabaseLineFixture(t, databaseLineSupported)
 	second := map[string]any{"engine": "postgresql", "line": "16.x", "image": "postgres:16-alpine@sha256:" + strings.Repeat("a", 64),
-		"state": databaseLineSupported, "evidenceRun": databaseLineFixtureRun, "leftOut": fixture.line()["leftOut"]}
+		"state": databaseLineSupported, "evidenceRun": databaseLineFixtureRun}
 	fixture.catalog["added"] = append(fixture.catalog["added"].([]any), second)
 	fixture.writeCatalog(t)
 	fixture.then = append(fixture.then, map[string]any{"engine": "postgresql", "line": "16.x", "image": second["image"], "state": "pending"})

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T08:34:00.599203+00:00",
+  "frozenAt": "2026-12-12T09:34:23.214729+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -27,7 +27,7 @@
     },
     {
       "path": "support/e2e-suites.json",
-      "sha256": "c25285983238ada7963f9470758c3cb95fd6462fc97bdad52b5bbd7598630f53"
+      "sha256": "c7481aee582bc22f408a57c4a7de027a5d9996ba0c88423f08547e1093e88160"
     },
     {
       "path": "support/ptah.json",
@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "04f7ac5eb4e3671f65e70f01bb063c7bc47e9db2ca686c09ec77d5b4ad3a7c3d"
+      "sha256": "05980ea48b930c1de646edeec1a8acc01986ffbfe8e7fe6e63e7b0cfb062110d"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 147,
+  "revision": 148,
   "supersedes": {
-    "freezeCommit": "5ad661eb227870aac80daefb79e18985c8e772ee",
-    "sha256": "2626f0e4f67acc04bb1bdc6958dccde2c143debab2102b037920232ea006d994"
+    "freezeCommit": "b526d8bf24c73af89938b2e4418f5f29a0dc9cef",
+    "sha256": "1bdd1c19de5faff654db1eaae14ec47b1a137b2b2577a4840de455a660f86926"
   },
-  "revisionReason": "Name run 48820110015, taken at the pinned Ptah v0.35.2, as the evidence of every supported added database line, now that the release preflight refuses a run taken at another executor; promote MariaDB 12.3.x to the support table on that run; and say on the databases page that a line outside the table, such as the MySQL 26.10 innovation release that leaves the catalog, is best effort. The profile, its targets and every other input are unchanged."
+  "revisionReason": "The added database lines run one line smoke each on the newest supported minor instead of every acceptance suite on every minor: support/e2e-suites.json declares the smokes, and the databases page says how a line is tested."
 }

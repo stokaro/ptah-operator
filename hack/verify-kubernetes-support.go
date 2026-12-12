@@ -290,8 +290,9 @@ func main() {
 
 	switch *output {
 	case "verify":
-		fmt.Printf("Kubernetes support window verified: %s-%s (%d minors), %d acceptance suites covering %d phases\n",
-			parsed[0].Minor, parsed[len(parsed)-1].Minor, len(parsed), len(suites.Suites), e2eSuiteCoveredPhases(suites))
+		fmt.Printf("Kubernetes support window verified: %s-%s (%d minors), %d acceptance suites covering %d phases, %d line smokes\n",
+			parsed[0].Minor, parsed[len(parsed)-1].Minor, len(parsed), len(suites.Suites), e2eSuiteCoveredPhases(suites),
+			len(suites.LineSmokes))
 	case "proposal":
 		fmt.Printf("Kubernetes support proposal validated: %s-%s (%d minors); ordinary verification still enforces the frozen API boundary\n", parsed[0].Minor, parsed[len(parsed)-1].Minor, len(parsed))
 	case "matrix", "acceptance", "database-lines":
@@ -3372,7 +3373,7 @@ func verifyE2EWiring(files e2eWiringFiles) error {
 			`jq -r 'any(.suites[]; .isolationWorker == true)' "$SUITE_CATALOG"`,
 			`else`,
 			`jq -r --arg suite "$E2E_SUITE" \`,
-			`'any(.suites[]; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"`,
+			`'any(.suites[], .lineSmokes[]?; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"`,
 			`fi`,
 			`}`,
 			`ISOLATION_WORKER=$(suite_isolation_worker) ||`,
@@ -5107,12 +5108,14 @@ func verifyPhaseEnvironmentContracts(files e2eWiringFiles) error {
 // in, so a phase bound to the other engine would cover one engine twice and
 // leave the other unproven, with both jobs green.
 func goPhaseBinding(phase, input string) (string, bool) {
-	// Schema faults reuse the data-plane inputs but never stop at preparation.
-	if (phase == "schema-faults" || phase == "schema-approvals" || phase == "schema-runtime") && input == "E2E_DATAPLANE_MODE" {
+	// Schema faults reuse the data-plane inputs but never stop at preparation,
+	// and neither does a line smoke, which runs the data plane's rows.
+	if (phase == "schema-faults" || phase == "schema-approvals" || phase == "schema-runtime" ||
+		strings.HasPrefix(phase, "line-smoke-")) && input == "E2E_DATAPLANE_MODE" {
 		return "full", true
 	}
 	if input == engineInput {
-		for _, family := range []string{"migrations-", "migration-faults-", "migration-runtime-", "reference-data-"} {
+		for _, family := range []string{"migrations-", "migration-faults-", "migration-runtime-", "reference-data-", "line-smoke-"} {
 			if engine, ok := strings.CutPrefix(phase, family); ok && (engine == "postgresql" || engine == "mysql") {
 				return engine, true
 			}
@@ -5742,9 +5745,38 @@ type e2eSuite struct {
 	IsolationWorker bool `json:"isolationWorker"`
 }
 
+// e2eLineSmoke is a suite only the Added database lines workflow runs: the
+// smoke of an added release line of its engine, on the newest supported minor.
+type e2eLineSmoke struct {
+	e2eSuite
+	Engine string `json:"engine"`
+}
+
 type e2eSuiteCatalog struct {
-	Comment []string   `json:"comment"`
-	Suites  []e2eSuite `json:"suites"`
+	Comment    []string       `json:"comment"`
+	Suites     []e2eSuite     `json:"suites"`
+	LineSmokes []e2eLineSmoke `json:"lineSmokes"`
+}
+
+// runnable is every suite the driver can be asked for: the acceptance suites,
+// then the line smokes. What holds a suite to the driver holds both; the
+// acceptance matrix and its coverage count read Suites alone.
+func (catalog e2eSuiteCatalog) runnable() []e2eSuite {
+	suites := slices.Clone(catalog.Suites)
+	for _, smoke := range catalog.LineSmokes {
+		suites = append(suites, smoke.e2eSuite)
+	}
+	return suites
+}
+
+// lineSmoke is the line smoke of engine.
+func (catalog e2eSuiteCatalog) lineSmoke(engine string) (e2eLineSmoke, bool) {
+	for _, smoke := range catalog.LineSmokes {
+		if smoke.Engine == engine {
+			return smoke, true
+		}
+	}
+	return e2eLineSmoke{}, false
 }
 
 var (
@@ -5756,7 +5788,9 @@ var (
 
 // loadE2ESuites reads the suite catalog and refuses a shape that cannot be
 // executed: a suite with no phases, a duplicated name, a phase claimed by two
-// suites, or a preparation phase that no suite covers.
+// suites, or a preparation phase that no suite covers. A line smoke is held to
+// the same rules, and to its own: it names an engine, one smoke per engine, and
+// it prepares only with what an acceptance suite proves.
 func loadE2ESuites(path string) (e2eSuiteCatalog, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -5773,7 +5807,7 @@ func loadE2ESuites(path string) (e2eSuiteCatalog, error) {
 	}
 	names := map[string]bool{}
 	owner := map[string]string{}
-	for _, suite := range catalog.Suites {
+	for _, suite := range catalog.runnable() {
 		if !e2eSuiteNamePattern.MatchString(suite.Name) {
 			return e2eSuiteCatalog{}, fmt.Errorf("%s: %q is not a usable suite name", path, suite.Name)
 		}
@@ -5804,12 +5838,16 @@ func loadE2ESuites(path string) (e2eSuiteCatalog, error) {
 			owner[phase] = suite.Name
 		}
 	}
+	acceptance := map[string]bool{}
 	for _, suite := range catalog.Suites {
+		acceptance[suite.Name] = true
+	}
+	for _, suite := range catalog.runnable() {
 		for _, phase := range suite.Prepare {
 			if !e2eSuiteNamePattern.MatchString(phase) {
 				return e2eSuiteCatalog{}, fmt.Errorf("%s: %q is not a usable phase name", path, phase)
 			}
-			if _, covered := owner[phase]; !covered {
+			if !acceptance[owner[phase]] {
 				return e2eSuiteCatalog{}, fmt.Errorf(
 					"%s: suite %q prepares with phase %q, which no suite runs for its acceptance; preparation is not coverage",
 					path, suite.Name, phase)
@@ -5818,6 +5856,24 @@ func loadE2ESuites(path string) (e2eSuiteCatalog, error) {
 				return e2eSuiteCatalog{}, fmt.Errorf(
 					"%s: suite %q both runs and prepares with phase %q", path, suite.Name, phase)
 			}
+		}
+	}
+	engines := map[string]string{}
+	for _, smoke := range catalog.LineSmokes {
+		if _, known := databaseEngineNames[smoke.Engine]; !known {
+			return e2eSuiteCatalog{}, fmt.Errorf("%s: line smoke %q names engine %q, which no database line runs",
+				path, smoke.Name, smoke.Engine)
+		}
+		if previous, claimed := engines[smoke.Engine]; claimed {
+			return e2eSuiteCatalog{}, fmt.Errorf(
+				"%s: line smokes %q and %q both smoke engine %s; a line runs the one smoke of its engine",
+				path, previous, smoke.Name, smoke.Engine)
+		}
+		engines[smoke.Engine] = smoke.Name
+		// The workflow runs a smoke on a cluster ci.yml stands up for it, and
+		// the matrix gives that cluster no isolation worker.
+		if smoke.IsolationWorker {
+			return e2eSuiteCatalog{}, fmt.Errorf("%s: line smoke %q declares isolationWorker; a smoke isolates no node", path, smoke.Name)
 		}
 	}
 	return catalog, nil
@@ -5852,7 +5908,7 @@ func verifyE2ESuiteCoverage(catalog e2eSuiteCatalog, driverPath string) error {
 		return fmt.Errorf("%s: no lifecycle phase invocation was found, so coverage cannot be checked", driverPath)
 	}
 	covered := map[string]string{}
-	for _, suite := range catalog.Suites {
+	for _, suite := range catalog.runnable() {
 		for _, phase := range suite.Phases {
 			covered[phase] = suite.Name
 		}
@@ -5890,7 +5946,7 @@ func verifyE2ESuitePrerequisites(catalog e2eSuiteCatalog, declared []phases.Phas
 	for _, phase := range declared {
 		definitions[phase.Name] = phase
 	}
-	for _, suite := range catalog.Suites {
+	for _, suite := range catalog.runnable() {
 		full := map[string]bool{}
 		for _, phase := range suite.Phases {
 			full[phase] = true
@@ -5936,7 +5992,7 @@ func verifyE2ESuiteIsolationWorker(catalog e2eSuiteCatalog) error {
 	if len(isolating) == 0 {
 		return errors.New("no phase in test/e2e/phases isolates a node, so the isolation worker cannot be checked against anything")
 	}
-	for _, suite := range catalog.Suites {
+	for _, suite := range catalog.runnable() {
 		var needs []string
 		for _, phase := range suite.Phases {
 			if isolating[phase] {
@@ -6029,17 +6085,11 @@ func (line databaseLine) serverNames() (slug, name string) {
 	return line.Engine, databaseEngineNames[line.Engine]
 }
 
-type databaseLeftOutSuite struct {
-	Suite  string `json:"suite"`
-	Reason string `json:"reason"`
-}
-
 type addedDatabaseLine struct {
 	databaseLine
-	ImageCreated string                 `json:"imageCreated"`
-	State        string                 `json:"state"`
-	EvidenceRun  string                 `json:"evidenceRun,omitempty"`
-	LeftOut      []databaseLeftOutSuite `json:"leftOut"`
+	ImageCreated string `json:"imageCreated"`
+	State        string `json:"state"`
+	EvidenceRun  string `json:"evidenceRun,omitempty"`
 }
 
 type databaseCatalog struct {
@@ -6163,8 +6213,8 @@ func validateAddedDatabaseLine(path string, line addedDatabaseLine, now time.Tim
 }
 
 // verifyDatabaseCatalog holds the catalog to the three things it describes: the
-// images the driver defaults to, the suites the driver can run, and the table a
-// reader takes for the support contract.
+// images the driver defaults to, the smoke the driver runs on an added line, and
+// the table a reader takes for the support contract.
 func verifyDatabaseCatalog(catalog databaseCatalog, suites e2eSuiteCatalog, driverPath, pagePath string) error {
 	driver, err := os.ReadFile(driverPath)
 	if err != nil {
@@ -6176,7 +6226,7 @@ func verifyDatabaseCatalog(catalog databaseCatalog, suites e2eSuiteCatalog, driv
 	if err := verifyDatabaseImageDateCheck(driverPath, driver); err != nil {
 		return err
 	}
-	if err := verifyDatabaseLeftOutSuites(catalog, suites, driverPath, driver); err != nil {
+	if err := verifyDatabaseLineSmokes(catalog, suites); err != nil {
 		return err
 	}
 	return verifyDatabasePage(catalog, pagePath)
@@ -6234,48 +6284,14 @@ func verifyDatabaseBaselineDefaults(catalog databaseCatalog, driverPath string, 
 	return nil
 }
 
-// verifyDatabaseLeftOutSuites holds each exclusion to what makes it sound. A
-// suite can be left out only when the driver hands every one of its phases
-// another engine, so an exclusion that would save money by dropping a proof of
-// this line has nowhere to stand.
-func verifyDatabaseLeftOutSuites(catalog databaseCatalog, suites e2eSuiteCatalog, driverPath string, driver []byte) error {
-	engines := map[string]string{}
-	for _, invocation := range findPhaseInvocations(driver) {
-		for _, binding := range invocation.bindings {
-			if binding.name == "E2E_ENGINE" {
-				engines[invocation.phase] = binding.value
-			}
-		}
-	}
-	if len(engines) == 0 {
-		return fmt.Errorf("%s: no phase names an engine, so an exclusion cannot be checked", driverPath)
-	}
-	phasesOf := map[string][]string{}
-	for _, suite := range suites.Suites {
-		phasesOf[suite.Name] = suite.Phases
-	}
+// verifyDatabaseLineSmokes holds every added line to a smoke the driver can run
+// on it: the line smoke of its engine. A line whose engine has none would leave
+// the workflow with no job to run for it, and the release with no job to read.
+func verifyDatabaseLineSmokes(catalog databaseCatalog, suites e2eSuiteCatalog) error {
 	for _, line := range catalog.Added {
-		seen := map[string]bool{}
-		for _, leftOut := range line.LeftOut {
-			suitePhases, known := phasesOf[leftOut.Suite]
-			if !known {
-				return fmt.Errorf("%s: %s leaves out %q, which is not a suite in %s",
-					databaseCatalogPath, line.Line, leftOut.Suite, e2eSuitesPath)
-			}
-			if seen[leftOut.Suite] {
-				return fmt.Errorf("%s: %s leaves out %q twice", databaseCatalogPath, line.Line, leftOut.Suite)
-			}
-			seen[leftOut.Suite] = true
-			if strings.TrimSpace(leftOut.Reason) == "" {
-				return fmt.Errorf("%s: %s leaves out %q and does not say why", databaseCatalogPath, line.Line, leftOut.Suite)
-			}
-			for _, phase := range suitePhases {
-				engine, named := engines[phase]
-				if !named || engine == line.Engine {
-					return fmt.Errorf("%s: %s leaves out %q, whose phase %q can run on %s; only a suite on another engine proves nothing for this line",
-						databaseCatalogPath, line.Line, leftOut.Suite, phase, line.Engine)
-				}
-			}
+		if _, found := suites.lineSmoke(line.Engine); !found {
+			return fmt.Errorf("%s: %s %s has no line smoke in %s for engine %s",
+				databaseCatalogPath, line.Engine, line.Line, e2eSuitesPath, line.Engine)
 		}
 	}
 	return nil
@@ -6325,43 +6341,46 @@ func verifyDatabasePage(catalog databaseCatalog, path string) error {
 	return nil
 }
 
-// databaseLineMatrix is every added line against every supported minor and every
-// suite the line does not leave out. ci.yml names a job, its cluster and its
-// artifacts after minor and minor_slug, and the release reads those templates, so
-// the line travels in those two fields rather than in a new one. Ordinary CI
-// jobs keep the names a release requires.
+// databaseLineMatrix is one job per added line: the line smoke of its engine, on
+// the newest supported minor, which is the last of minors. The baseline carries
+// the complete lifecycle on every minor on every push, so what a line adds is
+// that its server answers the same paths the same way. ci.yml names a job, its
+// cluster and its artifacts after minor and minor_slug, and the release reads
+// those templates, so the line travels in those two fields rather than in a new
+// one. Ordinary CI jobs keep the names a release requires.
 func databaseLineMatrix(minors []matrixEntry, suites e2eSuiteCatalog, catalog databaseCatalog) ([]matrixEntry, error) {
 	if len(catalog.Added) == 0 {
 		return nil, fmt.Errorf("%s: names no added line, so the workflow has nothing to run", databaseCatalogPath)
 	}
-	var entries []matrixEntry
+	if len(minors) == 0 {
+		return nil, errors.New("no supported Kubernetes minor to run an added line on")
+	}
+	newest := minors[len(minors)-1]
+	entries := make([]matrixEntry, 0, len(catalog.Added))
 	for _, line := range catalog.Added {
 		release, err := phases.DatabaseImageLine(line.Engine, line.Image)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", databaseCatalogPath, err)
 		}
-		leftOut := map[string]bool{}
-		for _, suite := range line.LeftOut {
-			leftOut[suite.Suite] = true
+		smoke, found := suites.lineSmoke(line.Engine)
+		if !found {
+			return nil, fmt.Errorf("%s: %s %s has no line smoke in %s", databaseCatalogPath, line.Engine, line.Line, e2eSuitesPath)
 		}
-		for _, entry := range e2eSuiteMatrix(minors, suites) {
-			if leftOut[entry.Suite] {
-				continue
-			}
-			slug, name := line.serverNames()
-			entry.Minor = fmt.Sprintf("%s on %s %s", entry.Minor, name, release)
-			entry.MinorSlug = fmt.Sprintf("%s-%s-%s", entry.MinorSlug, slug, strings.ReplaceAll(release, ".", "-"))
-			switch line.Engine {
-			case "postgresql":
-				entry.PostgresSourceImage = line.Image
-				entry.PostgresImageCreated = line.ImageCreated
-			case "mysql":
-				entry.MySQLSourceImage = line.Image
-				entry.MySQLImageCreated = line.ImageCreated
-				entry.MySQLServer = line.Server
-			}
-			entries = append(entries, entry)
+		entry := newest
+		entry.Suite, entry.SuiteSlug, entry.SuiteSummary = smoke.Name, smoke.Slug, smoke.Summary
+		slug, name := line.serverNames()
+		entry.Minor = fmt.Sprintf("%s on %s %s", entry.Minor, name, release)
+		entry.MinorSlug = fmt.Sprintf("%s-%s-%s", entry.MinorSlug, slug, strings.ReplaceAll(release, ".", "-"))
+		switch line.Engine {
+		case "postgresql":
+			entry.PostgresSourceImage = line.Image
+			entry.PostgresImageCreated = line.ImageCreated
+		case "mysql":
+			entry.MySQLSourceImage = line.Image
+			entry.MySQLImageCreated = line.ImageCreated
+			entry.MySQLServer = line.Server
 		}
+		entries = append(entries, entry)
 	}
 	return entries, nil
 }

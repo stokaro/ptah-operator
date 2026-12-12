@@ -93,6 +93,7 @@ made; the pull request that prepares a version changes it on this page.
    which plans that console cannot review. The version's guide is built from
    the tag, so a warning added later reaches it only through
    [a correction](../ptah/#correcting-a-release-guide).
+
 2. **Merge, and wait for the complete CI run on that exact `master`
    commit.** A newer merge cancels it, and a commit whose run was cancelled
    carries no verdict, so hold every other merge until the release is
@@ -108,9 +109,9 @@ made; the pull request that prepares a version changes it on this page.
    gh workflow run database-lines.yml --ref master
    ```
 
-   Then read each `supported` line's jobs on that exact commit, by its full SHA,
-   and the jobs every line shares. A failed cell on any line fails the run's gate,
-   so the run's own conclusion cannot say which line failed:
+   Then read each `supported` line's smoke job on that exact commit, by its full
+   SHA, and the jobs every line shares. A failed smoke on any line fails the run's
+   gate, so the run's own conclusion cannot say which line failed:
 
    ```sh
    commit=replace-with-the-recorded-commit
@@ -131,7 +132,7 @@ made; the pull request that prepares a version changes it on this page.
    started after it. Its preflight reads `evidenceRun`, the run that made each
    `supported` line supported, the same way, and refuses a run of another
    workflow, a commit that names another image or pins another Ptah executor
-   digest, or a run that misses a minor or a suite this commit supports. After a
+   digest, or a run with no smoke on this commit's newest minor. After a
    Ptah repin, every `supported` line needs a green run at the new pin, named in
    `evidenceRun` by the commit that prepares the version. This step is what ties
    the line to this commit.

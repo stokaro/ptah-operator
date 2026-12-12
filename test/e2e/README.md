@@ -433,9 +433,15 @@ Every phase is a Go test in this directory: the lifecycle suite's `upgrade`,
 rotation, the data plane itself, `dataplane`, restart and fault injection
 included, the migration phases, `migrations-postgresql`, `migrations-mysql`,
 `migration-faults-postgresql` and `migration-faults-mysql`, the reference-data
-phases, `reference-data-postgresql` and `reference-data-mysql`, and
-`alerting`. The driver keeps the bootstrap: the kind cluster, the images, the
-registry, the databases and the chart install.
+phases, `reference-data-postgresql` and `reference-data-mysql`,
+`alerting`, and the line smokes, `line-smoke-postgresql` and
+`line-smoke-mysql`, which only the Added database lines workflow runs. A smoke
+calls the lifecycle's own helpers on an added release line: the schema's plan,
+approval, Apply and `InSync`, drift found on a requested read and planned with
+nothing applied, and the migration's history read, approval and Apply.
+`line_smoke_wiring_test.go` holds it to those helpers. The driver keeps the
+bootstrap: the kind cluster, the images, the registry, the databases and the
+chart install.
 Before it creates the cluster it builds one test binary from the snapshot:
 
 ```bash
