@@ -16,6 +16,11 @@
 // phase can show that a host or a path received nothing. The digest of every
 // file is logged when the server starts and whenever the file changes, so a
 // phase that replaced a download's bytes knows when the server serves them.
+//
+// -generated name=size serves httpsfixture.Generated(size) under name, by
+// the same access rules, for a download too large to keep in the directory.
+// The server sends its header before the body, so the response declares no
+// length and a client reads the body to its end.
 package main
 
 import (
@@ -27,15 +32,19 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/stokaro/ptah-operator/test/e2e/httpsfixture"
 )
 
 // Request is one request the server received, as /requests answers it.
@@ -53,6 +62,8 @@ type server struct {
 	password    string
 	token       string
 	otherOrigin string
+	// generated holds the size of each generated download by its name.
+	generated map[string]int64
 
 	mu       sync.Mutex
 	requests []Request
@@ -73,9 +84,13 @@ func run() error {
 	passwordFile := flag.String("basic-password-file", "", "the file holding the Basic password")
 	tokenFile := flag.String("token-file", "", "the file holding the Bearer token")
 	otherOrigin := flag.String("other-origin", "", "the origin /away/ redirects to, https://host[:port]")
+	generated := map[string]int64{}
+	flag.Func("generated", "serve a generated download of size bytes under name, as name=size; repeatable", func(value string) error {
+		return addGenerated(generated, value)
+	})
 	flag.Parse()
 
-	s := &server{root: *root, user: *user, otherOrigin: strings.TrimSuffix(*otherOrigin, "/")}
+	s := &server{root: *root, user: *user, otherOrigin: strings.TrimSuffix(*otherOrigin, "/"), generated: generated}
 	for target, file := range map[*string]string{&s.password: *passwordFile, &s.token: *tokenFile} {
 		data, err := os.ReadFile(file) // #nosec G304 -- the fixture's own mounted Secret
 		if err != nil {
@@ -94,6 +109,12 @@ func run() error {
 		_ = httpServer.Close()
 	}()
 	log.Printf("serving %s over https %s", s.root, *listen)
+	for name, size := range s.generated {
+		if _, err := os.Stat(filepath.Join(s.root, name)); err == nil {
+			return fmt.Errorf("-generated %s names a file %s holds", name, s.root)
+		}
+		log.Printf("generated %s: %d bytes", name, size)
+	}
 	seen := map[string]string{}
 	if err := announce(s.root, seen, log.Printf); err != nil {
 		return err
@@ -178,6 +199,18 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if size, generated := s.generated[name]; generated {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		// The header goes out before the body, with no length: a client
+		// that refuses by a declared length never reads the body, and a
+		// download larger than its bound is to be read past that bound.
+		if err := http.NewResponseController(w).Flush(); err != nil {
+			log.Printf("flush the header of %s: %v", name, err)
+			return
+		}
+		_, _ = io.Copy(w, httpsfixture.Generated(size))
+		return
+	}
 	data, err := os.ReadFile(filepath.Join(s.root, name)) // #nosec G304 -- one element, refused above if it is not a plain name
 	if err != nil {
 		http.NotFound(w, r)
@@ -185,6 +218,24 @@ func (s *server) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
 	_, _ = w.Write(data)
+}
+
+// addGenerated reads one -generated value, name=size, into generated: a
+// name the server could serve and a size above zero, each name once.
+func addGenerated(generated map[string]int64, value string) error {
+	name, size, found := strings.Cut(value, "=")
+	if _, ok := servedName(name); !ok || !found {
+		return fmt.Errorf("%q is not name=size with one plain name", value)
+	}
+	bytes, err := strconv.ParseInt(size, 10, 64)
+	if err != nil || bytes <= 0 {
+		return fmt.Errorf("%q: the size is not a number of bytes above zero", value)
+	}
+	if _, taken := generated[name]; taken {
+		return fmt.Errorf("%q: %s is generated twice", value, name)
+	}
+	generated[name] = bytes
+	return nil
 }
 
 // servedName is the file a path names: one plain element, since the files
@@ -236,3 +287,6 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.status = status
 	r.ResponseWriter.WriteHeader(status)
 }
+
+// Unwrap lets http.ResponseController reach the connection's own writer.
+func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }

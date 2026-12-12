@@ -156,6 +156,10 @@ func TestRunnerAgainstThePinnedImage(t *testing.T) {
 		l.serveGit(t, gitBoundsSpec)
 		gitBounds(t, l)
 	})
+	// The rows at Ptah's HTTPS bound move 64 MiB each, so they run alone too.
+	t.Run("https-bounds", func(t *testing.T) {
+		httpsBounds(t, l)
+	})
 
 	report(t, l)
 	keepFresh(t, l, gate)
