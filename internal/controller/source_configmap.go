@@ -18,9 +18,9 @@ import (
 
 // errSourceRefused marks a source that, as configured, gives nothing to plan
 // from: a missing ConfigMap or key, a path the rules refuse, a selection too
-// large for one ConfigMap, or a ConfigMap or Git source its source policy
-// refuses. Reading it again changes nothing until somebody edits the source,
-// the policy or the resource, and each of those edits wakes the resource.
+// large for one ConfigMap, or a source its source policy refuses. Reading it
+// again changes nothing until somebody edits the source, the policy or the
+// resource, and each of those edits wakes the resource.
 var errSourceRefused = errors.New("source refused")
 
 // configMapSource is what reading a ConfigMap source gave: the ConfigMap it

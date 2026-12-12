@@ -144,7 +144,7 @@ func (r *MigrationReconciler) verificationPolicyStillBinds(
 	plan *operatorv1alpha1.PtahMigrationPlan,
 ) error {
 	if plan.Spec.Source != nil {
-		// A plan computed from a ConfigMap or Git binds no verification
+		// A plan computed from a source other than OCI binds no verification
 		// policy; its source binding is compared with the resolved source,
 		// and its source policy with the one the migration names now.
 		return sourcepolicy.StillBinds(ctx, r.directReader(), migration.Namespace, migration.Spec.Artifact.SourcePolicyFrom, plan.Spec.Source.Policy)
@@ -983,9 +983,9 @@ func migrationRunTarget(migration *operatorv1alpha1.PtahMigration, reportedTarge
 //
 // The claim was written before the Job existed and it outlives the Job, the result,
 // the approval and the plan, none of which is read here. Two values come from
-// beside it. A ConfigMap or Git source takes its ConfigMap revision and source
-// policy from status, which only a Resolve writes, and no Resolve runs while this
-// claim stands. The database is the one the run's result named, and stays absent
+// beside it. A source other than OCI takes its source policy, and a ConfigMap
+// source its ConfigMap revision, from status, which only a Resolve writes, and no
+// Resolve runs while this claim stands. The database is the one the run's result named, and stays absent
 // where it named none, since nothing then says where the run went.
 //
 // What the claim does not hold stays absent: a claim written by a release that
