@@ -225,7 +225,18 @@ type migrationReadRefusal struct {
 func migrationReadRefusals(t *testing.T) []migrationReadRefusal {
 	t.Helper()
 	unread := capturedDirectoryReason(t, "scratch-unread.json")
+	mismatch := engineMismatchRefusal(t)
 	return []migrationReadRefusal{
+		{
+			name: "a URL of another engine", reason: operatorv1alpha1.ReasonTargetEngineMismatch, says: mismatch.Message,
+			answer: func(h *migrationLifecycle) runner.Result {
+				return runner.Result{
+					Operation: runner.OperationMigrationHistory, ChildExitCode: -1,
+					CoordinationDigest: h.coordinationDigest(), TargetIdentityDigest: testDigest,
+					Error: mismatch,
+				}
+			},
+		},
 		{
 			name: "a directory Ptah cannot read", reason: operatorv1alpha1.ReasonMigrationDirectoryUnreadable, says: unread,
 			answer: func(h *migrationLifecycle) runner.Result {

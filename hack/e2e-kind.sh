@@ -547,6 +547,12 @@ fi
 if [ -n "$E2E_PREBUILT_IMAGE_DIR" ] && [ "$E2E_STOP_AFTER" = cluster ]; then
 	fail "E2E_STOP_AFTER=cluster loads no task image, so the images E2E_PREBUILT_IMAGE_DIR names would go unread"
 fi
+if [ -n "$E2E_ENVIRONMENT_FILE" ] && [ "$E2E_STOP_AFTER" = cluster ]; then
+	fail "E2E_STOP_AFTER=cluster keeps no environment, so E2E_ENVIRONMENT_FILE would not be written"
+fi
+if [ -n "$E2E_RELEASE_CHART_OUTPUT" ] && [ "$E2E_STOP_AFTER" = cluster ]; then
+	fail "E2E_STOP_AFTER=cluster stops before the chart is exported, so E2E_RELEASE_CHART_OUTPUT would not be written"
+fi
 if [ -n "$E2E_EXECUTOR_IMAGE" ]; then
 	is_pinned_image "$E2E_EXECUTOR_IMAGE" ||
 		fail "E2E_EXECUTOR_IMAGE must be pinned with @sha256:<64 lowercase hex> when provided"

@@ -1161,6 +1161,13 @@ const (
 	// no plan is published and the directory is read again at the interval, or
 	// at once when a ConfigMap source changes.
 	ReasonMigrationDirectoryUnreadable ConditionReason = "MigrationDirectoryUnreadable"
+	// ReasonTargetEngineMismatch means a history read refused the database
+	// URL before Ptah ran: it reaches a server of another engine than
+	// spec.target.engine names, such as a mysql URL under engine PostgreSQL.
+	// A MySQL or MariaDB URL is accepted under engine MySQL. Another read of
+	// the same URL gives the same answer, so no plan is published and the
+	// target is read again at the interval, or at once after a spec edit.
+	ReasonTargetEngineMismatch ConditionReason = "TargetEngineMismatch"
 	// ReasonShadowDatabaseUnavailable means the shadow database could not be
 	// used. A history read that cannot name it, because its Secret key holds
 	// no URL, a URL the runner cannot identify, or the target's server and
