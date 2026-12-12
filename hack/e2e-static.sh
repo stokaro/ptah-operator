@@ -625,7 +625,15 @@ grep -F './cmd/ptah-runner' "$ROOT_DIR/test/e2e/Dockerfile.operator" >/dev/null
 grep -F './cmd/ptah-cert-rotator' "$ROOT_DIR/test/e2e/Dockerfile.operator" >/dev/null
 grep -F './test/e2e/handcraftoci' "$ROOT_DIR/test/e2e/Dockerfile.operator" >/dev/null
 grep -F 'e2e-fixture' "$ROOT_DIR/hack/e2e-kind.sh" >/dev/null
-[ "$(grep -Ec '^FROM .*@sha256:[0-9a-f]{64}' "$ROOT_DIR/test/e2e/Dockerfile.operator")" -eq 3 ]
+[ "$(grep -Ec '^FROM .*@sha256:[0-9a-f]{64}' "$ROOT_DIR/test/e2e/Dockerfile.operator")" -eq 4 ]
+# The S3 server is built from one MinIO commit, the release the phase was
+# measured against, and nothing fetches a branch or a tag that could move.
+minio_stage=$(sed -n '/ AS minio$/,/^FROM builder AS protocol-fixture$/p' "$ROOT_DIR/test/e2e/Dockerfile.operator")
+printf '%s\n' "$minio_stage" |
+	grep -Fx 'ADD https://github.com/minio/minio.git#9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a /src/minio' >/dev/null || {
+	printf '%s\n' 'e2e static: the MinIO stage does not build the pinned MinIO commit' >&2
+	exit 1
+}
 operator_stage=$(sed -n '/ AS operator$/,/ AS fixture$/p' "$ROOT_DIR/test/e2e/Dockerfile.operator")
 printf '%s\n' "$operator_stage" | grep -F 'COPY --from=builder /out/manager /manager' >/dev/null
 printf '%s\n' "$operator_stage" |
@@ -638,11 +646,17 @@ if printf '%s\n' "$operator_stage" | grep -F 'e2e-alert-sink' >/dev/null; then
 	printf '%s\n' 'e2e static: controller image stage contains the test-only alert receiver' >&2
 	exit 1
 fi
+if printf '%s\n' "$operator_stage" | grep -F 'e2e-minio' >/dev/null; then
+	printf '%s\n' 'e2e static: controller image stage contains the test-only S3 server' >&2
+	exit 1
+fi
 fixture_stage=$(sed -n '/ AS fixture$/,$p' "$ROOT_DIR/test/e2e/Dockerfile.operator")
 printf '%s\n' "$fixture_stage" |
 	grep -F 'COPY --from=builder /out/e2e-handcraft-oci /e2e-handcraft-oci' >/dev/null
 printf '%s\n' "$fixture_stage" |
 	grep -F 'COPY --from=builder /out/e2e-alert-sink /e2e-alert-sink' >/dev/null
+printf '%s\n' "$fixture_stage" |
+	grep -Fx 'COPY --from=minio /out/e2e-minio /e2e-minio' >/dev/null
 if printf '%s\n' "$fixture_stage" | grep -Eq '/out/(manager|ptah-runner|ptah-cert-rotator)'; then
 	printf '%s\n' 'e2e static: isolated fixture image stage contains an operator binary' >&2
 	exit 1

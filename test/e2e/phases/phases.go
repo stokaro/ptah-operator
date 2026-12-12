@@ -925,6 +925,51 @@ var HTTPSSources = define[HTTPSSourceInputs](Phase{
 	},
 })
 
+// S3SourceInputs is what the s3-sources phase reads. It runs on the data
+// plane's PostgreSQL server, which the preparation stood up, and runs MinIO
+// from the fixture image.
+type S3SourceInputs struct {
+	// Kubeconfig names the cluster the driver stood up.
+	Kubeconfig string `env:"E2E_KUBECONFIG"`
+	// TestNamespace is the namespace the data plane stood up in preparation,
+	// with its PostgreSQL server, the Secret that holds its password and the
+	// registry pull Secret.
+	TestNamespace string `env:"E2E_TEST_NAMESPACE"`
+	// FixtureImage carries MinIO.
+	FixtureImage string `env:"E2E_FIXTURE_IMAGE"`
+}
+
+// S3Sources proves a schema and a migration sequence whose source is an
+// object in an S3 bucket, pinned by its digest, against MinIO: a schema file
+// in a private, versioned bucket, read with a key pair whose Secret grants the
+// endpoint, the bucket and the CA, applied from the version its Resolve
+// recorded although the key was written again while the plan waited for
+// review; a migration directory in a gzip tar from a public, versioned
+// bucket, read unsigned and applied from the recorded version in the same
+// way; a zip in a bucket that keeps no versions, whose overwrite is refused
+// naming both digests and, once pinned, keeps the plan it applied; a schema
+// in a zip of exactly the 64 MiB an object may hold, applied, and one byte
+// more refused at a Resolve and at a fetch; a key pair granted for another
+// bucket, refused at a Resolve, one granted for another endpoint after its
+// Resolve, refused at the Observe's fetch in the Resolve's words, and one
+// whose Secret pins a CA the source does not select; a key pair MinIO does
+// not accept, refused by MinIO; and a source policy whose bucket list
+// refuses the source before any Job.
+var S3Sources = define[S3SourceInputs](Phase{
+	Name:    "s3-sources",
+	Test:    "TestS3Sources",
+	Timeout: 45 * time.Minute,
+	Scenarios: []string{
+		"s3-schema",
+		"s3-migration",
+		"s3-overwritten",
+		"s3-largest-object",
+		"s3-credential-refused",
+		"s3-endpoint-refused",
+		"s3-source-policy",
+	},
+})
+
 // all is every phase the harness carries, in the order the driver runs them.
 var all = []Phase{
 	Upgrade.Phase,
@@ -946,6 +991,7 @@ var all = []Phase{
 	ConfigMapSources.Phase,
 	GitSources.Phase,
 	HTTPSSources.Phase,
+	S3Sources.Phase,
 	AlertingCertificates.Phase,
 	AlertingOperations.Phase,
 	Alerting.Phase,

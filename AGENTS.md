@@ -355,8 +355,11 @@ declaration to those rows and to a publish the phase itself runs.
 
 The independent schema approval rows run in `schema-approvals`. The executor
 and runtime rows roll the manager and run in `schema-runtime`, which stands up
-its own fixtures and watches. Deadline, restart, deletion, and shared-realm
-histories stay together in `schema-faults`. Migration approval and
+its own fixtures and watches. The S3 source rows run there after them rather
+than in `sources`, which already takes most of the job timeout. They read
+databases of their own and serve their objects from MinIO, which the fixture
+image builds from a pinned source commit. Deadline, restart, deletion, and
+shared-realm histories stay together in `schema-faults`. Migration approval and
 executor/runner changes own their artifacts and databases, so each engine runs
 in a suite of its own, `migration-authority-postgresql` and
 `migration-authority-mysql`. Their Secret names include the resource family to
