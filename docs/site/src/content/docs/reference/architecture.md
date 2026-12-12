@@ -105,7 +105,7 @@ Five programs ship from `cmd/`:
 | `ptah-runner` | Runs inside every operation Pod: validates inputs, bounds output, redacts credentials, frames the result |
 | `ptah-cert-rotator` | Issues and replaces the webhook serving certificates |
 | `ptah-crd-manager` | The Helm hook and the runtime verifier: the reconcile that checks the stored state, stops the previous runtime when the manager image changes and updates the CRDs, on install, upgrade and rollback alike, and the init container that holds a manager until its CRDs and admission singleton match |
-| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, prints the census of a database realm, creates the approval of a plan a person reviewed, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
+| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, prints the census of a database realm, creates the approval of a plan a person reviewed and the acknowledgment of a migration run nobody accounted for, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
 
 ### What the manager keeps in memory
 
