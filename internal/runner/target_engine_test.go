@@ -35,17 +35,21 @@ func engineReadEnvironment(operationID, databaseURL, engine string) []string {
 // A history read whose URL reaches a server of another engine than the Job
 // names is refused before Ptah runs, under the schema family's rule. The frame
 // still names the target and the realm, every manager parses it, and its
-// message names the URL's family and the engine and no part of the URL.
+// message names the URL's family and the engine's and no part of the URL. A
+// target spelled as another name of a family is held to that family's URLs and
+// named as the family.
 func TestAHistoryReadOfAnotherEnginesURLIsRefusedBeforeItsChild(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
-		name, url, engine, family string
+		name, url, engine, family, named string
 	}{
-		{name: "a mysql URL under PostgreSQL", url: "mysql://app:secret@db.example:3306/app", engine: "PostgreSQL", family: "MySQL or MariaDB"},
-		{name: "a mariadb URL under PostgreSQL", url: "mariadb://app:secret@db.example:3306/app", engine: "PostgreSQL", family: "MySQL or MariaDB"},
-		{name: "a MySQL network DSN under PostgreSQL", url: "app:secret@tcp(db.example:3306)/app", engine: "PostgreSQL", family: "MySQL or MariaDB"},
-		{name: "a postgres URL under MySQL", url: "postgres://app:secret@db.example/app", engine: "MySQL", family: "PostgreSQL"},
-		{name: "a postgresql URL under MySQL", url: "postgresql://app:secret@db.example/app", engine: "MySQL", family: "PostgreSQL"},
+		{name: "a mysql URL under PostgreSQL", url: "mysql://app:secret@db.example:3306/app", engine: "PostgreSQL", family: "MySQL or MariaDB", named: "PostgreSQL"},
+		{name: "a mariadb URL under PostgreSQL", url: "mariadb://app:secret@db.example:3306/app", engine: "PostgreSQL", family: "MySQL or MariaDB", named: "PostgreSQL"},
+		{name: "a MySQL network DSN under PostgreSQL", url: "app:secret@tcp(db.example:3306)/app", engine: "PostgreSQL", family: "MySQL or MariaDB", named: "PostgreSQL"},
+		{name: "a postgres URL under MySQL", url: "postgres://app:secret@db.example/app", engine: "MySQL", family: "PostgreSQL", named: "MySQL"},
+		{name: "a postgresql URL under MySQL", url: "postgresql://app:secret@db.example/app", engine: "MySQL", family: "PostgreSQL", named: "MySQL"},
+		{name: "a mysql URL under pgx", url: "mysql://app:secret@db.example:3306/app", engine: "pgx", family: "MySQL or MariaDB", named: "PostgreSQL"},
+		{name: "a postgres URL under mariadb", url: "postgres://app:secret@db.example/app", engine: "mariadb", family: "PostgreSQL", named: "MySQL"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -66,7 +70,7 @@ func TestAHistoryReadOfAnotherEnginesURLIsRefusedBeforeItsChild(t *testing.T) {
 			if len(executor.calls) != 0 || result.ChildExitCode != -1 || result.MigrationHistory != nil {
 				t.Fatalf("the child ran: calls=%d exit=%d history=%#v", len(executor.calls), result.ChildExitCode, result.MigrationHistory)
 			}
-			want := "the database URL is a " + row.family + " URL, and the target's engine is \"" + row.engine + "\""
+			want := "the database URL is a " + row.family + " URL, and the target's engine is \"" + row.named + "\""
 			if result.Error.Message != want {
 				t.Fatalf("message = %q, want %q", result.Error.Message, want)
 			}
@@ -97,7 +101,9 @@ func TestAHistoryReadOfAnotherEnginesURLIsRefusedBeforeItsChild(t *testing.T) {
 // The control rows: a URL of the engine's own family runs the read, and the
 // captured document it answers with is the history the frame carries. A
 // MariaDB server is read under engine MySQL, through a mysql or a mariadb URL,
-// as the schema family accepts its dialect there.
+// as the schema family accepts its dialect there. Every spelling the realm
+// digest folds runs as its family: a target spelled mariadb is MySQL, so a
+// mysql URL runs under it, and one spelled pgx or postgres is PostgreSQL.
 func TestAHistoryReadOfItsEnginesURLRuns(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
@@ -108,6 +114,10 @@ func TestAHistoryReadOfItsEnginesURLRuns(t *testing.T) {
 		{name: "a mysql URL under MySQL", url: "mysql://app:secret@db.example:3306/app", engine: "MySQL", capture: "mysql"},
 		{name: "a mariadb URL under MySQL", url: "mariadb://app:secret@db.example:3306/app", engine: "MySQL", capture: "mysql"},
 		{name: "a MySQL network DSN under MySQL", url: "app:secret@tcp(db.example:3306)/app", engine: "MySQL", capture: "mysql"},
+		{name: "a postgres URL under pgx", url: "postgres://app:secret@db.example/app", engine: "pgx", capture: "postgres"},
+		{name: "a postgresql URL under postgres", url: "postgresql://app:secret@db.example/app", engine: "postgres", capture: "postgres"},
+		{name: "a mysql URL under mariadb", url: "mysql://app:secret@db.example:3306/app", engine: "mariadb", capture: "mysql"},
+		{name: "a mariadb URL under MariaDB", url: "mariadb://app:secret@db.example:3306/app", engine: "MariaDB", capture: "mysql"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()

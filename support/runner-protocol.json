@@ -577,6 +577,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:a5967bb3d32a99ddd4ed1e716694cfc43934d259afc2027a3cec72b263390995",
       "reason": "A migration history read is refused before the child, with target_engine_mismatch, when the scheme of its database URL is of another engine than the one PTAH_EXPECTED_DATABASE_ENGINE names, which every migration Job already carried: a mysql or mariadb URL or a MySQL DSN under PostgreSQL, a postgres or postgresql URL under MySQL (#784). The rule is dataplane.DialectMatches, the one a schema's Observe is held to, so a MariaDB URL stays accepted under MySQL. A history read with no expected engine is refused as invalid_configuration. The API types the runner links gained the TargetEngineMismatch condition reason. The refusal is an error code and message in the frame every release reads, and no variable was added. An older manager meets none of it: its Jobs run its own runner. This digest is that change on top of the streaming source fetch (#1228) declared before it. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:de15a3f33587d02deed9a07574322557932788c287ffd3c15cdbe9ad27096859",
+      "reason": "The runner reads PTAH_EXPECTED_DATABASE_ENGINE as its family, through the one table the realm and Lease digests fold an engine with (#1266): postgres, postgresql and pgx are PostgreSQL, and mysql and mariadb are MySQL, in any letter case. The history read's target_engine_mismatch check, the dialect an Observe is held to and the engine a result identity carries all read that family, and the refusal message names it as PostgreSQL or MySQL. For a Job whose engine is PostgreSQL or MySQL nothing changes: the family is the lowercased name every release already put in the identity, and the message is the one it already wrote. The API doc comments the runner links now say which spellings run. No variable, code or frame field was added, and a Job an older manager created runs its own runner. Protocol 1 stays."
     }
   ]
 }

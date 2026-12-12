@@ -466,7 +466,7 @@ func (r *SchemaReconciler) reconcileEngineSupport(
 			operatorv1alpha1.ConditionEngineSupported,
 			metav1.ConditionTrue,
 			operatorv1alpha1.ReasonSupportedEngine,
-			fmt.Sprintf("Database engine %q is supported", schema.Spec.Target.Engine),
+			engineSupportedMessage(schema.Spec.Target.Engine),
 		)
 		if apiequality.Semantic.DeepEqual(before.Status, schema.Status) {
 			return ctrl.Result{}, false, nil
@@ -525,13 +525,20 @@ func (r *SchemaReconciler) reconcileEngineSupport(
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, true, nil
 }
 
+// engineSupportedMessage is the EngineSupported=True message, which names the
+// family engine runs as rather than its spelling.
+func engineSupportedMessage(engine operatorv1alpha1.DatabaseEngine) string {
+	return fmt.Sprintf("Database engine %q is supported", fingerprint.DatabaseEngineName(string(engine)))
+}
+
+// databaseEngineSupported reports whether engine is a spelling of a family the
+// operator runs. It reads fingerprint's table, the one the realm and Lease
+// digests fold an engine through, so a resource the census counts under a
+// family is one that runs as it: postgres, postgresql and pgx are PostgreSQL,
+// and mysql and mariadb are MySQL, in any letter case.
 func databaseEngineSupported(engine operatorv1alpha1.DatabaseEngine) bool {
-	switch engine {
-	case operatorv1alpha1.DatabaseEnginePostgreSQL, operatorv1alpha1.DatabaseEngineMySQL:
-		return true
-	default:
-		return false
-	}
+	_, err := fingerprint.CanonicalDatabaseEngine(string(engine))
+	return err == nil
 }
 
 // rejectUnsupportedStoredControllerState is the first check after the direct
@@ -2184,7 +2191,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		if result.CoordinationDigest != expectedCoordination {
 			return r.retryOperation(ctx, schema, nil, fmt.Errorf("observation coordination realm does not match the configured target"))
 		}
-		if !dataplane.DialectMatches(string(engine), result.ObservedDialect) {
+		if !dataplane.DialectMatches(fingerprint.DatabaseEngineFamily(string(engine)), result.ObservedDialect) {
 			return r.retryOperation(ctx, schema, nil, fmt.Errorf("observation dialect %q does not match target engine %q", result.ObservedDialect, engine))
 		}
 		findings := make([]operatorv1alpha1.DriftFindingStatus, len(result.DriftFindings))
@@ -2196,8 +2203,9 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			}
 		}
 		schema.Status.Target = operatorv1alpha1.TargetStatus{
-			Engine: engine, CoordinationDigest: result.CoordinationDigest,
-			IdentityDigest: result.TargetIdentityDigest, DriftReportDigest: result.DriftReportDigest,
+			Engine:             operatorv1alpha1.DatabaseEngine(fingerprint.DatabaseEngineName(string(engine))),
+			CoordinationDigest: result.CoordinationDigest,
+			IdentityDigest:     result.TargetIdentityDigest, DriftReportDigest: result.DriftReportDigest,
 			LastObservedAt: &now, HighestDriftSeverity: result.HighestDriftSeverity,
 			DriftFindingCount: result.DriftFindingCount, DriftFindings: findings,
 			Inventory: objectInventory(result.DriftInventory),
@@ -2391,7 +2399,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			if result.PlanContentDigest == "" || result.PlanContentDigest != fingerprint.DigestBytes(planDocument) {
 				return r.retryOperation(ctx, schema, nil, fmt.Errorf("plan result content digest is missing or mismatched"))
 			}
-			decoded, err := dataplane.DecodePlan(planDocument, string(engine))
+			decoded, err := dataplane.DecodePlan(planDocument, fingerprint.DatabaseEngineFamily(string(engine)))
 			if err != nil {
 				return r.retryOperation(ctx, schema, nil, err)
 			}
@@ -4416,7 +4424,7 @@ func (r *SchemaReconciler) terminalLogs(
 		}
 		engine := ""
 		if operation.Target != nil {
-			engine = strings.ToLower(string(operation.Target.Engine))
+			engine = fingerprint.DatabaseEngineFamily(string(operation.Target.Engine))
 		}
 		return durableTerminalResult(ctx, r.directReader(), r.Results, schema, "PtahSchema", job, operation.AdmissionSnapshot, resultconsumer.Request{ExecutionBindingID: operation.ExecutionBindingID, InputFingerprint: operation.InputFingerprint, Operation: string(schemaOperation(operation).Runner), OperationID: operation.ID, JobUID: operation.JobUID, Engine: engine})
 	}
@@ -5006,7 +5014,7 @@ func (r *SchemaReconciler) patchStatus(ctx context.Context, before, after *opera
 			operatorv1alpha1.ConditionEngineSupported,
 			metav1.ConditionTrue,
 			operatorv1alpha1.ReasonSupportedEngine,
-			fmt.Sprintf("Database engine %q is supported", after.Spec.Target.Engine),
+			engineSupportedMessage(after.Spec.Target.Engine),
 		)
 	}
 	// Every write of this schema's status passes here, so the date of a block
@@ -5466,7 +5474,7 @@ func runnerProtocolRefusal(result runner.Result, parseErr error) error {
 // its dialect, whether it is destructive, which privileges it changes and how
 // many statements it holds.
 func planReadingMatches(schema *operatorv1alpha1.PtahSchema, plan *operatorv1alpha1.PtahSchemaPlan, content []byte) error {
-	decoded, err := dataplane.DecodePlan(content, string(schema.Spec.Target.Engine))
+	decoded, err := dataplane.DecodePlan(content, fingerprint.DatabaseEngineFamily(string(schema.Spec.Target.Engine)))
 	if err != nil {
 		return fmt.Errorf("this manager cannot read the stored plan: %w", err)
 	}

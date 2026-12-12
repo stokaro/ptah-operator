@@ -79,16 +79,65 @@ func TestValidatePlanShapeHoldsEachSourceKindToItsRevision(t *testing.T) {
 	}
 }
 
+// The manager's plan write is held to the family of the schema's engine: a
+// schema spelled pgx stores a PostgreSQL plan, one spelled mariadb a MySQL or
+// MariaDB plan, and neither stores a plan of the other family.
+func TestValidatePlanShapeHoldsTheDialectToTheEngineFamily(t *testing.T) {
+	t.Parallel()
+	for _, row := range []struct {
+		engine  operatorv1alpha1.DatabaseEngine
+		dialect string
+		refused bool
+	}{
+		{engine: "pgx", dialect: "postgres"},
+		{engine: "postgresql", dialect: "postgresql"},
+		{engine: "mariadb", dialect: "mysql"},
+		{engine: "MariaDB", dialect: "mariadb"},
+		{engine: operatorv1alpha1.DatabaseEngineMySQL, dialect: "mariadb"},
+		{engine: "pgx", dialect: "mysql", refused: true},
+		{engine: "mariadb", dialect: "postgres", refused: true},
+		{engine: "oracle", dialect: "postgres", refused: true},
+	} {
+		t.Run(string(row.engine)+" storing "+row.dialect, func(t *testing.T) {
+			t.Parallel()
+			source := operatorv1alpha1.PlanSourceBinding{
+				Kind: operatorv1alpha1.SourceKindConfigMap, Revision: "0b6f9a52-2d3e-4c1a-9f0e-6b1d2c3e4f50",
+				ContentDigest: "sha256:" + strings.Repeat("7", 64),
+			}
+			schema, plan := planShapeFixture(t, &source, row.engine, row.dialect)
+			err := validatePlanShape(plan, schema)
+			switch {
+			case row.refused && (err == nil || err.Error() != "plan dialect does not match the schema target engine"):
+				t.Fatalf("validatePlanShape() = %v, want the %s plan refused under engine %s", err, row.dialect, row.engine)
+			case !row.refused && err != nil:
+				t.Fatalf("validatePlanShape() = %v, want the %s plan stored under engine %s", err, row.dialect, row.engine)
+			}
+		})
+	}
+}
+
 // sourcePlanFixture is a schema and a plan computed from source, prepared by
 // the plan store, with the contract version and the fingerprint the source
 // binding calls for.
 func sourcePlanFixture(t *testing.T, source *operatorv1alpha1.PlanSourceBinding) (*operatorv1alpha1.PtahSchema, *operatorv1alpha1.PtahSchemaPlan) {
 	t.Helper()
+	return planShapeFixture(t, source, operatorv1alpha1.DatabaseEnginePostgreSQL, "postgres")
+}
+
+// planShapeFixture is sourcePlanFixture for a schema whose engine is spelled
+// engine and a plan Ptah wrote in dialect.
+func planShapeFixture(
+	t *testing.T,
+	source *operatorv1alpha1.PlanSourceBinding,
+	engine operatorv1alpha1.DatabaseEngine,
+	dialect string,
+) (*operatorv1alpha1.PtahSchema, *operatorv1alpha1.PtahSchemaPlan) {
+	t.Helper()
 	shapeDigest := func(char byte) string { return "sha256:" + strings.Repeat(string(char), 64) }
 	schema := &operatorv1alpha1.PtahSchema{
 		ObjectMeta: metav1.ObjectMeta{Name: "orders", Namespace: "application", UID: "schema-uid"},
 		Spec: operatorv1alpha1.PtahSchemaSpec{Target: operatorv1alpha1.DatabaseTargetSpec{
-			Engine: operatorv1alpha1.DatabaseEnginePostgreSQL,
+			Engine: engine,
 		}},
 	}
 	policy, err := schemaPolicyFingerprint(schema)
@@ -114,7 +163,7 @@ func sourcePlanFixture(t *testing.T, source *operatorv1alpha1.PlanSourceBinding)
 		ExecutorImage:           "example.test/ptah@" + shapeDigest('2'),
 		RunnerImage:             "example.test/runner@" + shapeDigest('3'),
 		RunnerProtocolVersion:   1,
-		Dialect:                 "postgres",
+		Dialect:                 dialect,
 		StatementCount:          1,
 	}
 	if spec.Fingerprint, err = planstore.Binding(schema.UID, spec).Fingerprint(); err != nil {

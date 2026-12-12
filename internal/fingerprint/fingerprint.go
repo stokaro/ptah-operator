@@ -150,9 +150,39 @@ func DatabaseRealmDigest(engine, realm string) (string, error) {
 }
 
 // CanonicalDatabaseEngine returns the engine family both digests use, so two
-// spellings the API accepts compare as one engine.
+// spellings the API accepts compare as one engine. It is the operator's one
+// table of engine spellings: the support check, the runner, the plan and
+// dialect checks, the result identity and the metrics all read the family
+// through it, so a spelling that runs runs as its family everywhere.
 func CanonicalDatabaseEngine(engine string) (string, error) {
 	return canonicalDatabaseEngine(engine)
+}
+
+// DatabaseEngineFamily is the family CanonicalDatabaseEngine folds engine to,
+// or engine as it was given when it names no family. Code that compares or
+// interprets an engine reads this rather than the spelling. A spelling of no
+// family stays itself, so a check that refused it still does.
+func DatabaseEngineFamily(engine string) string {
+	family, err := canonicalDatabaseEngine(engine)
+	if err != nil {
+		return engine
+	}
+	return family
+}
+
+// DatabaseEngineName is the name the API gives the family engine folds to,
+// PostgreSQL or MySQL, or engine as it was given when it names no family.
+// Status and messages name an engine this way, so a resource spelled postgres
+// reads as PostgreSQL and one spelled PostgreSQL reads as it always did.
+func DatabaseEngineName(engine string) string {
+	switch family, _ := canonicalDatabaseEngine(engine); family {
+	case "postgresql":
+		return "PostgreSQL"
+	case "mysql":
+		return "MySQL"
+	default:
+		return engine
+	}
 }
 
 func canonicalDatabaseEngine(engine string) (string, error) {

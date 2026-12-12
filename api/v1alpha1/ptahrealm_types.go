@@ -28,8 +28,10 @@ const (
 // and is not counted against the resources the realm does admit.
 type PtahRealmSpec struct {
 	// Engine is the database family of this realm. A resource that names the
-	// realm with another engine is refused. It cannot change: a realm is one
-	// physical database, and a database does not change engine.
+	// realm with another engine is refused; one that spells the same family
+	// another way, postgres for PostgreSQL or mariadb for MySQL, is not. It
+	// cannot change: a realm is one physical database, and a database does not
+	// change engine.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="engine is immutable; a realm is one physical database"
 	Engine DatabaseEngine `json:"engine"`
 

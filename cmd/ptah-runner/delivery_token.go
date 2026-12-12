@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery/jobconfig"
 	"github.com/stokaro/ptah-operator/internal/runner"
@@ -43,7 +44,7 @@ func prepareTokenDelivery(endpoint, path string, operation runner.Operation, env
 	if !bytes.Equal(canonical, data) || identity.Binding.JobUID != "" || identity.Binding.PodName != "" || identity.Binding.PodUID != "" ||
 		identity.Binding.Namespace != values[jobconfig.PodNamespace] || strconv.FormatInt(identity.Binding.Generation, 10) != values[jobconfig.Generation] ||
 		identity.Binding.OperationID != values[runner.EnvOperationID] || identity.Binding.Operation != string(operation) ||
-		identity.Engine != strings.ToLower(values[runner.EnvExpectedDatabaseEngine]) {
+		identity.Engine != fingerprint.DatabaseEngineFamily(values[runner.EnvExpectedDatabaseEngine]) {
 		return nil, invalid
 	}
 	identity.Binding.JobUID = types.UID(values[jobconfig.JobUID])
