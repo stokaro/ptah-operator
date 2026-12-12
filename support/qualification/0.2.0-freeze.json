@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T12:25:33.287518+00:00",
+  "frozenAt": "2026-12-12T13:43:44.595995+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "1bbb5eef6fd8b46cda401fe29020f9c008a5c5566f025e6c80e00bf851dfd53b"
+      "sha256": "d58a8ec8f3982017c0cca8f0fb542a358b6025f8a434fd1b55f22b05fa3220fb"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "74d048e75b9e64a0b17b51a4e84b68da202f172053fe5effab38f49749b03888"
+      "sha256": "f30aa26e4351301d458a4674c2b6c6a72687f63c6ed9233c6c9281e3ffebded7"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 152,
+  "revision": 153,
   "supersedes": {
-    "freezeCommit": "f7f2603befdf2b8a9035f671f6946b2b38a94256",
-    "sha256": "d9ab00def8468865112ba9553a571722244fb841e45b9218ba0d00532dfc7a60"
+    "freezeCommit": "6815fd58af367bcf0756cf846a1664e3b0824007",
+    "sha256": "578c608fa3c257162015f05b1528bc32c22a16e7ebde128ced139da8462f70b2"
   },
-  "revisionReason": "The data-plane scenario secret-provider-class also proves missing_target and missing_shadow from SecretProviderClasses (#831), so the phase dataplane now counts PtahMigration among the families it proves. The profile, its targets and every other input are unchanged."
+  "revisionReason": "MariaDB 11.8.x LTS joins the supported database lines on run 48972359936 of the Added database lines workflow: the databases page adds its row to the support table and names it where the page lists the lines the acceptance rows run on, and the edge row of support/ptah.json logs the run."
 }
