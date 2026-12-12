@@ -24,6 +24,10 @@ var updateGoldenJobs = flag.Bool("update", false, "rewrite testdata/jobs from wh
 
 const goldenJobDirectory = "testdata/jobs"
 
+// releasedGitFetchVolumes are the sizes every release up to 0.2.20 gave a Git
+// fetch's volumes, before they were sized from what the pull admits.
+var releasedGitFetchVolumes = map[string]string{sourceVolumeName: "64Mi", fetchWorkVolumeName: "64Mi"}
+
 type goldenJobCase struct {
 	name  string
 	build func() (*batchv1.Job, error)
@@ -38,6 +42,12 @@ type goldenJobCase struct {
 	// again. TestCarryCredentialDeliveryRebuildsEveryReleasedJob holds the
 	// difference to exactly these variables.
 	rebuildAdds []string
+	// rebuildResizes names the memory-backed volumes whose size limit this
+	// release changed from the one a released builder wrote, with that size.
+	// Such a Job is one a manager upgraded under it cannot confirm, as
+	// rebuildAdds says, and TestCarryCredentialDeliveryRebuildsEveryReleasedJob
+	// holds the difference to exactly these sizes.
+	rebuildResizes map[string]string
 	// ptahVersion is the Ptah version the case builds for when it is not the
 	// fixtures' v0.3.0. Only the version-dependent arguments
 	// (migrationPullArguments) and the binding the Job names depend on it.
@@ -432,6 +442,7 @@ func goldenJobCases() []goldenJobCase {
 				operation.Source = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(spec)}
 				return builder.Build(gitSchemaFixture(spec), operation, nil)
 			},
+			rebuildResizes: releasedGitFetchVolumes,
 		},
 		{
 			// A credential on the system roots. A released builder wrote no CA
@@ -446,7 +457,8 @@ func goldenJobCases() []goldenJobCase {
 				operation.Source = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(spec)}
 				return builder.Build(gitSchemaFixture(spec), operation, nil)
 			},
-			rebuildAdds: []string{runner.EnvGitCASHA256Grant},
+			rebuildAdds:    []string{runner.EnvGitCASHA256Grant},
+			rebuildResizes: releasedGitFetchVolumes,
 		},
 		{
 			name: "migration-resolve-git-ssh",
@@ -467,6 +479,7 @@ func goldenJobCases() []goldenJobCase {
 				operation.Source = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(spec)}
 				return builder.BuildMigration(migration, operation, migrationPlanFixture())
 			},
+			rebuildResizes: releasedGitFetchVolumes,
 		},
 		{
 			name:       "schema-resolve-https-file",

@@ -12,6 +12,7 @@ import (
 	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/runner"
 	"github.com/stokaro/ptah-operator/internal/sourcebinding"
+	"github.com/stokaro/ptah-operator/internal/sourcecontent"
 )
 
 const gitCommit = "3f1c2b0a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a"
@@ -334,6 +335,57 @@ func TestBuildFetchesAGitSourceBeforeTheOperation(t *testing.T) {
 			assertGitFetch(t, job, migrationsPath, gitSelectsDirectory)
 		})
 	}
+}
+
+// TestAGitFetchHasRoomForWhatThePullAdmits holds a Git fetch's volumes to
+// the bounds of Ptah's pull and the runner. The pull keeps the pack in memory
+// and writes the selected files into the work directory, beside the runner's
+// copies of the CA and the known hosts; the runner copies the files to the
+// source volume. With 64 MiB volumes, 1000 files of 67,108 bytes, inside the
+// 64 MiB bound, filled a 64 MiB tmpfs at file 963.
+func TestAGitFetchHasRoomForWhatThePullAdmits(t *testing.T) {
+	t.Parallel()
+	const (
+		page = 64 << 10
+		// Ptah's internal/gitsource.MaxContentBytes. The pull refuses more
+		// than sourcecontent.MaxFiles files before it writes one, and the
+		// runner refuses more than that many when it reads them.
+		content = 64 << 20
+	)
+	selected := int64(content + sourcecontent.MaxFiles*page)
+	work := 2*(runner.MaxTrustFileBytes+page) + selected
+	for name, size := range map[string]int64{
+		"the 64 MiB volumes it had": 64 << 20,
+		// An HTTPS fetch's work volume holds one trust copy, a Git fetch's
+		// can hold two.
+		"the HTTPS work volume": httpsFetchVolumes.work,
+	} {
+		tooSmall := corev1.Volume{VolumeSource: corev1.VolumeSource{EmptyDir: memoryVolume(size)}}
+		if holdsAtLeast(tooSmall, work) {
+			t.Fatalf("%s, %d bytes, passes the room check for %d bytes", name, size, work)
+		}
+	}
+	if tooSmall := (corev1.Volume{VolumeSource: corev1.VolumeSource{EmptyDir: memoryVolume(64 << 20)}}); holdsAtLeast(tooSmall, selected) {
+		t.Fatalf("a 64 MiB volume passes the room check for %d bytes", selected)
+	}
+	spec := gitHTTPSSpec("db/schema.hcl")
+	claim := operationFixture(operatorv1alpha1.OperationObserve)
+	claim.Source = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(spec)}
+	schemaJob, err := builderFixture().Build(gitSchemaFixture(spec), claim, nil)
+	if err != nil {
+		t.Fatalf("Build() = %v", err)
+	}
+	directory := gitSSHSpec("db/migrations")
+	migration := migrationFixture()
+	migration.Spec.Artifact = operatorv1alpha1.SourceSpec{Git: directory}
+	migration.Status.Artifact = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(directory)}
+	history := migrationOperationFixture(operatorv1alpha1.MigrationOperationHistory)
+	history.Source = &operatorv1alpha1.SourceAccessBinding{Git: gitBindingOf(directory)}
+	migrationJob, err := builderFixture().BuildMigration(migration, history, nil)
+	if err != nil {
+		t.Fatalf("BuildMigration() = %v", err)
+	}
+	assertFetchRoom(t, map[string]*batchv1.Job{"schema observe": schemaJob, "migration history": migrationJob}, work, selected)
 }
 
 // gitPlanFixture is planFixture for a schema whose source is Git: contract

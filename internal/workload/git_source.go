@@ -207,11 +207,22 @@ type fetchVolumeSizes struct {
 	source, work int64
 }
 
-// gitFetchVolumes are the volumes of a Git fetch, whose pull Ptah runs. They
-// are not derived from the pull's bounds as an HTTPS or an S3 fetch's are:
-// what a clone leaves in the work directory is not bounded by one number the
-// way a download is.
-var gitFetchVolumes = fetchVolumeSizes{source: sourceVolumeBytes, work: fetchWorkVolumeBytes}
+// ptahGitContentBytes is what Ptah's Git pull writes at most: its
+// internal/gitsource.MaxContentBytes in the pinned release, the selected
+// files together. The pull keeps the pack in memory and refuses more than
+// sourcecontent.MaxFiles files before it writes any.
+const ptahGitContentBytes = 64 << 20
+
+// gitFetchVolumes are sized from what Ptah's Git pull and the runner admit,
+// so a Git fetch is refused by a bound and never runs out of space. The work
+// directory holds the runner's copies of the CA and the known hosts beside
+// the selected files the pull writes for the runner to read; the source
+// volume holds those files again.
+var gitFetchVolumes = fetchVolumeSizes{
+	source: selectedFilesBytes,
+	work: 2*(runner.MaxTrustFileBytes+largestPageBytes) +
+		ptahGitContentBytes + sourcecontent.MaxFiles*largestPageBytes,
+}
 
 // largestPageBytes is the largest memory page a Linux node runs with: 4 KiB
 // on most, 64 KiB on some arm64 and ppc64le kernels. A memory-backed volume
