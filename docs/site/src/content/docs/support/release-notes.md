@@ -16,6 +16,25 @@ release that says so, and this is where it is said. A version that asks
 nothing of you says so in as many words, rather than leaving you to read it
 out of silence.
 
+## 0.2.21
+
+**Before you upgrade.** Check that every `PtahMigration`'s
+`spec.target.engine` names the engine of the URL its target holds. One that
+does not stops `Blocked` with `TargetEngineMismatch` at its next history read
+and plans nothing until it does.
+
+- **A migration's history read is held to its engine.** The runner refuses a
+  database URL of another engine than `spec.target.engine` names before Ptah
+  connects: a MySQL or MariaDB URL under `PostgreSQL`, or a PostgreSQL URL
+  under `MySQL`. Until now Ptah followed the URL while the realm and the
+  database Lease were keyed by the engine the spec named, so a resource on the
+  same database under the right engine did not share its Lease. A MariaDB URL
+  is accepted under `MySQL`, as a schema's read accepts a MariaDB server. The check reads the URL's scheme, so a server
+  of another product behind a URL of the right scheme, such as CockroachDB
+  behind a `postgres://` URL, is not refused: Ptah v0.35.2 names no dialect in
+  what a migration read returns. See
+  [A database URL of another engine](../../troubleshoot/condition-reasons/#a-database-url-of-another-engine).
+
 ## 0.2.20
 
 **Before you upgrade.** The manager image is new, so keep `--force-conflicts`

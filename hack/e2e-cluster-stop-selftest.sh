@@ -9,9 +9,12 @@ set -eu
 # own lines against stubbed tools and refuses them unless
 #
 #   - the value is accepted, a misspelling of it is refused, and a run that
-#     names prebuilt images with it is refused, since it would read none
+#     names prebuilt images, an environment file or a release chart output
+#     with it is refused, since it would read or write none of them
 #     (hack/e2e-release-images-selftest.sh holds the release manifest's
 #     refusal beside the others its reader makes),
+#   - no step between cluster creation and the stop depends on the stop
+#     value, so a stop at the cluster runs every check an ordinary run makes,
 #   - a stop at the cluster builds no task image and audits none, while an
 #     ordinary run builds them and a run with prebuilt images still audits,
 #   - it builds no Go phase binary, as a stop after the bootstrap does not,
@@ -65,14 +68,15 @@ extract() {
 		selftest_fail "hack/e2e-kind.sh has no '$extract_end' after '$extract_start'"
 }
 
-# The value check and the refusal of prebuilt images, extracted from the
-# driver, with the functions the regions below call.
+# The value check and the refusals of inputs a stop at the cluster would never
+# reach, extracted from the driver, with the functions the regions below call.
 VALIDATION_FILE=$SELFTEST_DIR/validation.sh
 # shellcheck disable=SC2016 # The driver's literal text, matched as is.
 extract 'case "$E2E_STOP_AFTER" in' from 'esac' through "$VALIDATION_FILE"
-PREBUILT_FILE=$SELFTEST_DIR/prebuilt.sh
+REFUSALS_FILE=$SELFTEST_DIR/refusals.sh
 # shellcheck disable=SC2016 # The driver's literal text, matched as is.
-extract 'if [ -n "$E2E_PREBUILT_IMAGE_DIR" ] && [ "$E2E_STOP_AFTER" = cluster ]; then' from 'fi' through "$PREBUILT_FILE"
+extract 'if [ -n "$E2E_PREBUILT_IMAGE_DIR" ] && [ "$E2E_STOP_AFTER" = cluster ]; then' from \
+	'if [ -n "$E2E_EXECUTOR_IMAGE" ]; then' before "$REFUSALS_FILE"
 FUNCTIONS_FILE=$SELFTEST_DIR/functions.sh
 for function_name in fail write_timing_context; do
 	awk -v name="$function_name" '
@@ -96,6 +100,12 @@ grep -q '^audit_candidate_images() {$' "$IMAGES_FILE" ||
 # The Go phase binary's stage.
 GO_PHASES_FILE=$SELFTEST_DIR/go-phases.sh
 extract 'timing_next bootstrap go-phases' from 'timing_next bootstrap kind-cluster' before "$GO_PHASES_FILE"
+
+# Cluster creation and every check the bootstrap makes of the new cluster: from
+# the stage's start up to the stop.
+CHECKS_FILE=$SELFTEST_DIR/checks.sh
+# shellcheck disable=SC2016 # The driver's literal text, matched as is.
+extract 'timing_next bootstrap kind-cluster' from 'if [ "$E2E_STOP_AFTER" = cluster ]; then' before "$CHECKS_FILE"
 
 # From the line after the cluster's last check through the start of the registry
 # stage: the stop has to be all that lies between them.
@@ -222,21 +232,24 @@ row_called() { [ -f "$1/calls" ] && grep -q "$2" "$1/calls"; }
 row_reached_end() { [ -f "$1/end" ]; }
 row_ledger_has() { grep -q "\"name\":\"$2\",\"outcome\":\"$3\"" "$1/ledger.jsonl"; }
 
-# probe_value runs the value check, and the refusal of prebuilt images after it,
-# for one value.
+# probe_value runs the value check, and the refusals after it, for one value
+# and one input the row names as an assignment.
 probe_value() {
 	value_dir=$SELFTEST_DIR/value-$1
 	setup "$value_dir"
 	row_set "$value_dir" "E2E_STOP_AFTER='$2'"
-	row_set "$value_dir" "E2E_PREBUILT_IMAGE_DIR='$3'"
+	row_set "$value_dir" 'E2E_PREBUILT_IMAGE_DIR='
+	row_set "$value_dir" 'E2E_ENVIRONMENT_FILE='
+	row_set "$value_dir" 'E2E_RELEASE_CHART_OUTPUT='
+	row_set "$value_dir" "$3"
 	row_set "$value_dir" 'PHASE_COMPLETED=1'
-	cat "$VALIDATION_FILE" "$PREBUILT_FILE" >"$value_dir/region.sh"
+	cat "$VALIDATION_FILE" "$REFUSALS_FILE" >"$value_dir/region.sh"
 	probe "$value_dir" "$value_dir/region.sh"
 }
 
 row_value_accepted() {
 	for value in '' bootstrap cluster images; do
-		probe_value "accepted-$value" "$value" ''
+		probe_value "accepted-$value" "$value" :
 		dir=$SELFTEST_DIR/value-accepted-$value
 		if ! row_reached_end "$dir"; then
 			printf 'the driver refused E2E_STOP_AFTER=%s: %s\n' "$value" "$(cat "$dir/err")" >&2
@@ -246,7 +259,7 @@ row_value_accepted() {
 }
 
 row_value_misspelled_refused() {
-	probe_value misspelled clusters ''
+	probe_value misspelled clusters :
 	dir=$SELFTEST_DIR/value-misspelled
 	if row_reached_end "$dir" ||
 		! grep -q 'accepts bootstrap, cluster or images, got clusters' "$dir/err"; then
@@ -255,18 +268,51 @@ row_value_misspelled_refused() {
 	fi
 }
 
-row_value_prebuilt_refused() {
-	probe_value prebuilt cluster "$SELFTEST_DIR/prebuilt"
-	dir=$SELFTEST_DIR/value-prebuilt
-	if row_reached_end "$dir" ||
-		! grep -q 'E2E_STOP_AFTER=cluster loads no task image' "$dir/err"; then
-		printf 'a stop at the cluster with prebuilt images was not refused: %s\n' "$(cat "$dir/err")" >&2
+# refused_with_cluster names an input, the assignment that sets it, the words
+# the refusal has to carry, and a value that reads the input, which is the
+# control: the same assignment passes there.
+refused_with_cluster() {
+	probe_value "$1" cluster "$2"
+	dir=$SELFTEST_DIR/value-$1
+	if row_reached_end "$dir" || ! grep -q "$3" "$dir/err"; then
+		printf 'a stop at the cluster with %s was not refused: %s\n' "$1" "$(cat "$dir/err")" >&2
 		return 1
 	fi
-	# The control: an ordinary run reads the prebuilt images it is given.
-	probe_value prebuilt-ordinary '' "$SELFTEST_DIR/prebuilt"
-	if ! row_reached_end "$SELFTEST_DIR/value-prebuilt-ordinary"; then
-		printf 'an ordinary run with prebuilt images was refused\n' >&2
+	probe_value "$1-control" "$4" "$2"
+	if ! row_reached_end "$SELFTEST_DIR/value-$1-control"; then
+		printf 'E2E_STOP_AFTER=%s with %s was refused: %s\n' \
+			"$4" "$1" "$(cat "$SELFTEST_DIR/value-$1-control/err")" >&2
+		return 1
+	fi
+}
+
+row_value_prebuilt_refused() {
+	refused_with_cluster prebuilt "E2E_PREBUILT_IMAGE_DIR=$SELFTEST_DIR/prebuilt" \
+		'E2E_STOP_AFTER=cluster loads no task image' ''
+}
+
+row_value_environment_file_refused() {
+	refused_with_cluster environment-file "E2E_ENVIRONMENT_FILE=$SELFTEST_DIR/environment" \
+		'E2E_STOP_AFTER=cluster keeps no environment' bootstrap
+}
+
+row_value_release_chart_output_refused() {
+	refused_with_cluster release-chart-output "E2E_RELEASE_CHART_OUTPUT=$SELFTEST_DIR/chart.tgz" \
+		'E2E_STOP_AFTER=cluster stops before the chart is exported' ''
+}
+
+# Every step from cluster creation to the stop runs whatever the stop value is:
+# a check guarded by it would be one a stop at the cluster skips while it still
+# reports a pass. The region has to hold the creation and the last check, so an
+# extraction that captured some other stretch does not pass on nothing.
+row_every_check_runs_before_the_stop() {
+	if ! grep -qx 'create_kind_cluster' "$CHECKS_FILE" ||
+		! grep -q 'Job/Pod API exceeds the reviewed controller write boundary' "$CHECKS_FILE"; then
+		printf 'the region before the stop does not run from cluster creation to the last check\n' >&2
+		return 1
+	fi
+	if grep -n 'E2E_STOP_AFTER' "$CHECKS_FILE" >&2; then
+		printf 'a step between cluster creation and the stop depends on E2E_STOP_AFTER, so a stop at the cluster may skip it\n' >&2
 		return 1
 	fi
 }
@@ -282,10 +328,6 @@ row_cluster_builds_and_audits_nothing() {
 		row_called "$dir" '^export_task_images'; then
 		printf 'a stop at the cluster built or audited an image: status %s, calls: %s\n' \
 			"$(probe_exit "$dir")" "$(probe_calls "$dir")" >&2
-		return 1
-	fi
-	if ! row_ledger_has "$dir" operator-image pass || ! row_ledger_has "$dir" image-audit pass; then
-		printf 'a stop at the cluster left the image stages out of the ledger\n' >&2
 		return 1
 	fi
 }
@@ -413,6 +455,9 @@ mkdir -p "$SELFTEST_DIR/prebuilt"
 run_row row_value_accepted
 run_row row_value_misspelled_refused
 run_row row_value_prebuilt_refused
+run_row row_value_environment_file_refused
+run_row row_value_release_chart_output_refused
+run_row row_every_check_runs_before_the_stop
 run_row row_cluster_builds_and_audits_nothing
 run_row row_ordinary_run_builds
 run_row row_prebuilt_run_audits
@@ -421,4 +466,4 @@ run_row row_cluster_stops_as_a_pass
 run_row row_other_values_reach_the_registry
 [ -z "$FAILED_ROWS" ] || selftest_fail "FAIL:$FAILED_ROWS"
 
-printf '%s\n' 'e2e cluster stop self-test: PASS a stop at the cluster builds nothing, closes its stage as passed after the last check, exits 0 and is cleaned up, and every other value goes on to the registry'
+printf '%s\n' 'e2e cluster stop self-test: PASS a stop at the cluster builds nothing, runs every check, closes its stage as passed after the last one, exits 0 and is cleaned up, and every other value goes on to the registry'

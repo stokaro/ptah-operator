@@ -149,6 +149,9 @@ func failuresWithNoKind() map[string]*runner.ResultError {
 		// and whose file would not parse, such as one whose server dropped
 		// the connection.
 		"a file that does not parse": {Code: runner.CodeDesiredSourceUnreadable, Message: "error parsing schema file: schema.sql:2:1: expected column name"},
+		// The runner writes it for a history read whose URL is of another
+		// engine than the target's, before Ptah logs in anywhere.
+		"a URL of another engine": {Code: runner.CodeTargetEngineMismatch, Message: `the database URL is a MySQL or MariaDB URL, and the target's engine is "PostgreSQL"`},
 	}
 }
 
@@ -582,12 +585,15 @@ func TestAMigrationHistoryFailureWithNoKindLeavesDatabaseReachable(t *testing.T)
 					t.Fatal("the pass wrote no status, so it did not read the failure")
 				}
 				actual := readMigration(t, api, migration)
-				// A history read of files Ptah cannot read stops the
-				// migration rather than retrying it, and that is how
-				// this failure is recorded.
+				// A history read of files Ptah cannot read, or of a URL
+				// of another engine, stops the migration rather than
+				// retrying it, and that is how this failure is recorded.
 				recorded := operatorv1alpha1.ReasonOperationFailed
-				if failure.Code == runner.CodeDesiredSourceUnreadable {
+				switch failure.Code {
+				case runner.CodeDesiredSourceUnreadable:
 					recorded = operatorv1alpha1.ReasonMigrationDirectoryUnreadable
+				case runner.CodeTargetEngineMismatch:
+					recorded = operatorv1alpha1.ReasonTargetEngineMismatch
 				}
 				progressing := meta.FindStatusCondition(actual.Status.Conditions, operatorv1alpha1.ConditionMigrationProgressing)
 				if progressing == nil || progressing.Reason != string(recorded) {
