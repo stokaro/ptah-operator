@@ -920,8 +920,14 @@ if grep -F 'file="countries.yaml"' "$ROOT_DIR/testdata/e2e/reference/v3/entities
 	exit 1
 fi
 for pinned_input in E2E_REGISTRY_IMAGE E2E_POSTGRES_SOURCE_IMAGE E2E_MYSQL_SOURCE_IMAGE \
-	E2E_PROMETHEUS_SOURCE_IMAGE E2E_ALERTMANAGER_SOURCE_IMAGE; do
+	E2E_PROMETHEUS_SOURCE_IMAGE E2E_ALERTMANAGER_SOURCE_IMAGE \
+	E2E_SECRETS_STORE_DRIVER_SOURCE_IMAGE E2E_CSI_NODE_DRIVER_REGISTRAR_SOURCE_IMAGE \
+	E2E_CSI_LIVENESS_PROBE_SOURCE_IMAGE E2E_VAULT_SOURCE_IMAGE E2E_VAULT_CSI_PROVIDER_SOURCE_IMAGE; do
 	grep -E "^${pinned_input}=.*@sha256:[0-9a-f]{64}" "$ROOT_DIR/hack/e2e-kind.sh" >/dev/null
+done
+for pinned_chart in E2E_SECRETS_STORE_CHART E2E_VAULT_CHART; do
+	grep -E "^${pinned_chart}_URL=https://[^ ]+[.]tgz$" "$ROOT_DIR/hack/e2e-kind.sh" >/dev/null
+	grep -E "^${pinned_chart}_SHA256=[0-9a-f]{64}$" "$ROOT_DIR/hack/e2e-kind.sh" >/dev/null
 done
 for engine in postgresql mysql; do
 	for revision in v1 v2 v3 v4; do

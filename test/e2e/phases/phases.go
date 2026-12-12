@@ -234,11 +234,17 @@ type DataPlaneInputs struct {
 	// Mode is full or prepare. The migration suites run the phase in prepare,
 	// for the namespace it stands up and none of its own acceptance.
 	Mode string `env:"E2E_DATAPLANE_MODE"`
+	// SecretStoreFile names the Secrets Store CSI driver, its sidecars, Vault
+	// and Vault's provider as the driver mirrored them, and the two charts
+	// that install them. A run that does not execute the data plane's own
+	// acceptance mirrors none of them, and the file holds an empty object.
+	SecretStoreFile string `env:"E2E_SECRET_STORE_FILE"`
 }
 
 // DataPlane proves the PostgreSQL lifecycle, both engines' size limits,
-// four-eyes approval, Pod metadata, a Pod held for a missing Secret, a
-// registry grant an Observe's guard refuses in its Resolve's words, a
+// four-eyes approval, Pod metadata, a Pod held for a missing Secret, the
+// target's and the development database's URLs SecretProviderClasses read
+// from Vault, a registry grant an Observe's guard refuses in its Resolve's words, a
 // PostgreSQL extension's drift in Ptah's feature categories, what a schema
 // artifact the executor cannot parse says, and drift under the documented
 // login. It also prepares the other suites.
@@ -255,6 +261,7 @@ var DataPlane = define[DataPlaneInputs](Phase{
 		"four-eyes-distinct-approver",
 		"pod-metadata-admission",
 		"pod-configuration-error",
+		"secret-provider-class",
 		"postgresql-extension-drift",
 		"oci-unreadable-schema",
 		"postgresql-login-visibility-drift",
@@ -588,6 +595,10 @@ type LineSmokeInputs struct {
 	TLSProxyCAFile                  string `env:"E2E_TLS_PROXY_CA_FILE"`
 	TLSProxyCertFile                string `env:"E2E_TLS_PROXY_CERT_FILE"`
 	TLSProxyKeyFile                 string `env:"E2E_TLS_PROXY_KEY_FILE"`
+	// SecretStoreFile is the data plane's, which a smoke carries because the
+	// data plane reads it. A smoke runs none of the row that reads its
+	// content, and the driver writes an empty object for it.
+	SecretStoreFile string `env:"E2E_SECRET_STORE_FILE"`
 	// Mode is full, as for the schema phases that run the data plane's rows
 	// against its preparation.
 	Mode            string `env:"E2E_DATAPLANE_MODE"`

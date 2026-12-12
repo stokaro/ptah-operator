@@ -392,6 +392,15 @@ publisher. The phase's Prometheus and Alertmanager images are pinned by digest
 in `hack/e2e-kind.sh` and mirrored into the run's registry only when the suite
 runs the alerting phase.
 
+The data plane's `secret-provider-class` row installs the Secrets Store CSI
+driver and a dev-mode Vault with Vault's CSI provider. Their five images are
+pinned by index digest in `hack/e2e-kind.sh`, and the run copies the image each
+index names for the cluster's architecture into its registry unchanged, with
+`hack/imagecopy -platform`. The two charts are pinned by address and SHA-256,
+and the driver refuses a download whose SHA-256 differs. All of it is fetched
+only where the data plane runs its own acceptance; every other run hands the
+phase an empty `E2E_SECRET_STORE_FILE`, which the row refuses.
+
 PostgreSQL and MySQL use distinct stable coordination keys. The suite requires
 their status and approval bindings to expose only the derived digest, never the
 plaintext key, and binds every approval to the runner protocol version
