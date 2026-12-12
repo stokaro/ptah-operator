@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -45,12 +46,15 @@ func packageFiles(t *testing.T, name string) []*ast.File {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// One file set, so a position names one place in the package: enclosing
+	// finds a call's function by position.
+	fileSet := token.NewFileSet()
 	var files []*ast.File
 	for _, entry := range entries {
 		if !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(directory, entry.Name()), nil, parser.SkipObjectResolution)
+		file, err := parser.ParseFile(fileSet, filepath.Join(directory, entry.Name()), nil, parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -62,8 +66,16 @@ func packageFiles(t *testing.T, name string) []*ast.File {
 	return files
 }
 
+// dataplaneImport is this package's import path.
+const dataplaneImport = "github.com/stokaro/ptah-operator/internal/dataplane"
+
+// parseEngineSource parses a sample file. A sample that imports nothing is
+// given this package under its own name, so a row writes only what it tests.
 func parseEngineSource(t *testing.T, source string) []*ast.File {
 	t.Helper()
+	if !strings.Contains(source, "import") {
+		source = strings.Replace(source, "\n", "\nimport \""+dataplaneImport+"\"\n", 1)
+	}
 	file, err := parser.ParseFile(token.NewFileSet(), "source.go", source, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatalf("parse %q: %v", source, err)
@@ -195,10 +207,17 @@ func (r engineReader) folded(function *ast.FuncDecl, expression ast.Expr, depth 
 			return nil
 		}
 	case *ast.Ident:
+		if function == nil {
+			return fmt.Errorf("%s is read at package scope", value.Name)
+		}
 		if depth == 0 {
 			return fmt.Errorf("%s is not followed further", value.Name)
 		}
 		if index := parameterIndex(function, value.Name); index >= 0 {
+			if uses := r.valueUses(function.Name.Name); uses != 0 {
+				return fmt.Errorf("%s, whose parameter %s is the engine, is used as a value %d times, whose arguments the rule cannot read",
+					function.Name.Name, value.Name, uses)
+			}
 			calls := r.callers(function.Name.Name)
 			if len(calls) == 0 {
 				return fmt.Errorf("parameter %s of %s has no caller in the package", value.Name, function.Name.Name)
@@ -261,35 +280,117 @@ func (r engineReader) enclosing(call *ast.CallExpr) *ast.FuncDecl {
 	return nil
 }
 
-// refusals names each call into this package whose engine is not folded, and
-// counts the calls it read.
+// inspectWithParent walks node and hands visit each node with its parent.
+func inspectWithParent(node ast.Node, visit func(node, parent ast.Node)) {
+	var stack []ast.Node
+	ast.Inspect(node, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return true
+		}
+		var parent ast.Node
+		if len(stack) > 0 {
+			parent = stack[len(stack)-1]
+		}
+		visit(node, parent)
+		stack = append(stack, node)
+		return true
+	})
+}
+
+// calledAs reports whether expression is the function of the call parent.
+func calledAs(expression ast.Expr, parent ast.Node) bool {
+	call, ok := parent.(*ast.CallExpr)
+	return ok && call.Fun == expression
+}
+
+// valueUses counts the references to a function or method named name that do
+// not call it: a function value, whose callers the rule cannot find.
+func (r engineReader) valueUses(name string) int {
+	uses := 0
+	for _, file := range r.files {
+		inspectWithParent(file, func(node, parent ast.Node) {
+			switch reference := node.(type) {
+			case *ast.SelectorExpr:
+				if reference.Sel.Name == name && !calledAs(reference, parent) {
+					uses++
+				}
+			case *ast.Ident:
+				if reference.Name != name || calledAs(reference, parent) {
+					return
+				}
+				switch parent.(type) {
+				case *ast.FuncDecl, *ast.SelectorExpr:
+					// The declaration's own name, or a selector's, which the
+					// SelectorExpr case counts.
+					return
+				}
+				uses++
+			}
+		})
+	}
+	return uses
+}
+
+// dataplaneName is the name a file refers to this package by, or "" when the
+// file does not import it.
+func dataplaneName(file *ast.File) string {
+	for _, spec := range file.Imports {
+		if spec.Path.Value != strconv.Quote(dataplaneImport) {
+			continue
+		}
+		if spec.Name != nil {
+			return spec.Name.Name
+		}
+		return "dataplane"
+	}
+	return ""
+}
+
+// refusals names each use of this package's engine-taking functions whose
+// engine is not folded, and counts the uses it read. A use that is not a call
+// is refused: the rule cannot see what a function value is later passed.
 func (r engineReader) refusals() ([]string, int) {
 	var refused []string
 	read := 0
-	for _, functions := range r.functions() {
-		for _, function := range functions {
-			ast.Inspect(function.Body, func(node ast.Node) bool {
-				call, ok := node.(*ast.CallExpr)
-				if !ok {
-					return true
-				}
-				name := selectorName(call.Fun)
-				callee, found := strings.CutPrefix(name, "dataplane.")
-				index, takesEngine := engineArgument[callee]
-				if !found || !takesEngine {
-					return true
-				}
-				read++
-				if index >= len(call.Args) {
-					refused = append(refused, fmt.Sprintf("%s: %s has no engine argument", function.Name.Name, name))
-					return true
-				}
-				if err := r.folded(function, call.Args[index], 3); err != nil {
-					refused = append(refused, fmt.Sprintf("%s: %s: %v", function.Name.Name, name, err))
-				}
-				return true
-			})
+	for _, file := range r.files {
+		local := dataplaneName(file)
+		if local == "" {
+			continue
 		}
+		if local == "." || local == "_" {
+			refused = append(refused, fmt.Sprintf("this package imported as %q, which the rule cannot read", local))
+			continue
+		}
+		inspectWithParent(file, func(node, parent ast.Node) {
+			selector, ok := node.(*ast.SelectorExpr)
+			if !ok {
+				return
+			}
+			receiver, ok := selector.X.(*ast.Ident)
+			index, takesEngine := engineArgument[selector.Sel.Name]
+			if !ok || receiver.Name != local || !takesEngine {
+				return
+			}
+			read++
+			name := "dataplane." + selector.Sel.Name
+			if !calledAs(selector, parent) {
+				refused = append(refused, fmt.Sprintf("%s is used as a value, whose arguments the rule cannot read", name))
+				return
+			}
+			call := parent.(*ast.CallExpr)
+			function, where := r.enclosing(call), "package scope"
+			if function != nil {
+				where = function.Name.Name
+			}
+			if index >= len(call.Args) {
+				refused = append(refused, fmt.Sprintf("%s: %s has no engine argument", where, name))
+				return
+			}
+			if err := r.folded(function, call.Args[index], 3); err != nil {
+				refused = append(refused, fmt.Sprintf("%s: %s: %v", where, name, err))
+			}
+		})
 	}
 	slices.Sort(refused)
 	return refused, read
@@ -347,6 +448,25 @@ func notes(plan []byte, engine string) { dataplane.DecodeNotePlan(plan, engine) 
 		{"the Job's variable read raw", `package runner
 func check(stdout []byte, values map[string]string) {
 	dataplane.SchemaSourceProblem(stdout, values["PTAH_EXPECTED_DATABASE_ENGINE"])
+}`, true},
+		{"a call through an import alias", `package controller
+import plane "github.com/stokaro/ptah-operator/internal/dataplane"
+func observe(schema *Schema) bool {
+	return plane.DialectMatches(string(schema.Spec.Target.Engine), "postgres")
+}`, true},
+		{"a function value", `package controller
+func decode(schema *Schema, document []byte) {
+	decodePlan := dataplane.DecodePlan
+	decodePlan(document, string(schema.Spec.Target.Engine))
+}`, true},
+		{"a call at package scope", `package controller
+var matches = dataplane.DialectMatches(string(defaultEngine), "postgres")`, true},
+		{"a helper reached through a function value", `package runner
+func notes(plan []byte, engine string) { dataplane.DecodeNotePlan(plan, engine) }
+func run(inputs Inputs) {
+	notes(nil, inputs.ExpectedDatabaseEngine)
+	report := notes
+	report(nil, values["PTAH_EXPECTED_DATABASE_ENGINE"])
 }`, true},
 		{"the spec's engine folded", `package controller
 func observe(schema *Schema) bool {
