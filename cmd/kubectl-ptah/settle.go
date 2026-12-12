@@ -33,7 +33,8 @@ func settleCommand(ctx context.Context, arguments []string, stdout, stderr io.Wr
 	}
 	if ref.Family != operate.FamilySchema {
 		fmt.Fprintf(stderr, "kubectl-ptah: settle takes a PtahSchema, as schema/NAME. A PtahMigration owes no proof that "+
-			"a statement settles; a run nobody accounted for is settled by a PtahMigrationRunAcknowledgment.\n")
+			"a statement settles; a run nobody accounted for is settled by a PtahMigrationRunAcknowledgment, which "+
+			"kubectl ptah acknowledge %s/%s writes.\n", ref.Family, ref.Name)
 		return exitUsage
 	}
 	if !waiting.valid(stderr) {

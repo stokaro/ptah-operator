@@ -2501,10 +2501,12 @@ record would also have recorded nobody.
 
 #### Before you start {#clear-before}
 
-You need `create` on `ptahmigrationrunacknowledgments` in the resource's
-namespace. The approver ClusterRole the chart ships grants it, since the
-decision is of the same weight as an approval: it lets the next plan be made
-against that database. Nothing cluster-scoped is touched.
+You need `get` on `ptahmigrations` and `create` on
+`ptahmigrationrunacknowledgments` in the resource's namespace, and `get` on
+`ptahmigrationrunacknowledgments` to wait for the answer. The approver
+ClusterRole the chart ships grants all three, since the decision is of the same
+weight as an approval: it lets the next plan be made against that database.
+Nothing cluster-scoped is touched.
 
 Establish what the run did. The record is the operator saying it cannot tell,
 so acknowledging it without answering that question hands the next Apply a
@@ -2512,35 +2514,30 @@ database in a state nobody checked.
 
 #### Run it {#clear-run}
 
-Copy the resource's UID and the run's operation ID the operator published.
-`kubectl ptah migration orders -n application` prints both in its
-`Unresolved run` block: the operation ID on the `Operation` line, and the UID
-in the sentence that ends the block. In JSON they are the `uid` field and
-`unresolvedRun.operationID`:
+`kubectl ptah migration orders -n application` prints the run in its
+`Unresolved run` block, and ends the block with the command that acknowledges
+it, bound to its operation ID:
 
 ```sh
-kubectl ptah migration orders -n application -o json
+kubectl ptah acknowledge migration/orders -n application \
+  --operation sha256:<64 hex> --wait
 ```
 
-Name them in a `PtahMigrationRunAcknowledgment`:
-
-```yaml
-apiVersion: operator.ptah.run/v1alpha1
-kind: PtahMigrationRunAcknowledgment
-metadata:
-  name: orders-run-accounted-for
-  namespace: application
-spec:
-  migrationRef:
-    name: orders
-    uid: <metadata.uid of the PtahMigration>
-  operationID: <status.unresolvedRun.operationID>
-```
+The command reads the resource and prints the run again (its outcome, operation,
+Job, plan and database) before it writes anything. It then creates a
+`PtahMigrationRunAcknowledgment` as you, naming the resource by name and UID and
+the run by its operation ID, all from the status it read. `--operation` binds
+it to the run you investigated: if the resource records another run by then,
+nothing is written and the command exits 4. A resource that records no
+unresolved run gets nothing either, and the command exits 3.
 
 The admission webhook stamps your authenticated identity on it and refuses one
 written for anybody else, or one that names a run the resource does not record
-right now. The controller takes it on its next pass, whether or not the
-resource is suspended, and reads the database again before it plans anything.
+right now. The command prints the identity admission recorded. The controller
+takes it on its next pass between operations, whether or not the resource is
+suspended, and reads the database again before it plans anything. `--wait`
+waits for that answer: exit 0 when the acknowledgment is `Consumed`, 8 when it
+is `Stale`.
 
 #### What proves it worked {#clear-evidence}
 
@@ -2549,7 +2546,6 @@ are gone, and `status.resolvedRun` names the run, the acknowledgment and you:
 
 ```sh
 kubectl ptah migration orders -n application --details
-kubectl -n application get ptahmigrationrunacknowledgment orders-run-accounted-for
 ```
 
 `kubectl ptah migration orders -n application` prints it as a `Settled run`
@@ -2573,12 +2569,18 @@ what that costs.
 
 #### If it fails {#clear-recovery}
 
-An acknowledgment admission refused says why: the operation ID the resource
-does record, a resource recreated under the same name, or a resource that
-records nothing to acknowledge. A record is written only where an Apply ends
-`Partial` or `Unknown`, so one that is back names a later run. Compare its
+An acknowledgment admission refused says why, and `kubectl ptah acknowledge`
+passes the reason on and exits 5 with nothing written: the operation ID the
+resource does record, a resource recreated under the same name, or a resource
+that records nothing to acknowledge. A record is written only where an Apply
+ends `Partial` or `Unknown`, so one that is back names a later run. Compare its
 `operationID` and `jobUID` with the run you acknowledged, and account for that
 run the same way.
+
+Exit 6 means the API server took the request and its answer was lost, so the
+acknowledgment may be stored. `kubectl ptah migration orders -n application`
+lists the acknowledgments that name the resource; read it before you
+acknowledge again.
 
 ### A restore that drops status
 

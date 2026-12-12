@@ -22,9 +22,11 @@ reviewed, which [Exact-plan approvals](../approvals/) describes;
 `suspend`, `resume` and `refresh` set one field or annotation of a schema or a
 migration, which [Operations](../operations/#suspension-and-deletion)
 describes; `set-source` points one at another artifact pinned by digest,
-which [Moving to a new artifact](../operations/#set-source) describes; and
+which [Moving to a new artifact](../operations/#set-source) describes;
 `settle` gives up the proof a schema owes its last Apply when its URL Secret
 moved to another target, which [Settle from the command line](../recovery/#settle)
+describes; and `acknowledge` creates the acknowledgment of a migration run
+nobody accounted for, which [Settling it by hand](../operations/#clear-unresolved-run)
 describes.
 `kubectl ptah wait` reads a resource until the operator has done what you are
 waiting for; [Waiting for the operator](../operations/#wait) has the targets.
@@ -222,17 +224,19 @@ rather than half its SQL.
 
 Exit status: `0` printed, approved, changed, reached or installed, `1` could not
 read or verify, or Helm did not install or render, `2` the command line, `3`
-nothing stored to print, approve, change or wait on. The commands that write add
-`4` nothing approved or changed (the plan or the spec changed, the operator
-would not admit an approval now, the fingerprint given is not the current
-plan's, you declined, the resource was deleted and created again, set-source met
-a source that is not an OCI artifact, an Apply running, or a source another
-writer changed after it was read, or settle met a schema that has not stopped on
-a moved target, a stop that prints no value, or a value that no longer matches),
-`5` refused by RBAC or the API server, and `6` sent with no answer: the approval
-or the change may have been stored. A wait adds `7` timed out and `8` the
-resource will not reach the target, or the read `refresh --wait` asked for ended
-at `Blocked`.
+nothing stored to print, approve, change, acknowledge or wait on. The commands
+that write add `4` nothing approved or changed (the plan or the spec changed,
+the operator would not admit an approval now, the fingerprint given is not the
+current plan's, you declined, the resource was deleted and created again,
+set-source met a source that is not an OCI artifact, an Apply running, or a
+source another writer changed after it was read, settle met a schema that has
+not stopped on a moved target, a stop that prints no value, or a value that no
+longer matches, or acknowledge met a run other than the one `--operation` names
+or a migration being deleted), `5` refused by RBAC or the API server, and `6`
+sent with no answer: the approval, the acknowledgment or the change may have
+been stored. A wait adds `7` timed out and `8` the resource will not reach the
+target, the read `refresh --wait` asked for ended at `Blocked`, or the operator
+answered an acknowledgment `Stale`.
 
 ## Where a schema stands {#schema}
 
@@ -546,9 +550,10 @@ Unresolved run:       Unknown, recorded 2026-09-30T06:30:43Z
   nothing wrong and settles a record that was telling the truth.
   Establish what the run did there first. A history read of that database that
   finds nothing of the artifact left to apply clears the record by itself. If
-  the database is accounted for and still has work pending, settle it with a
-  PtahMigrationRunAcknowledgment naming migration UID
-  5b0e2a8c-1d3f-4e6a-9b7c-2f4d6e8a0c1b and the operation above.
+  the database is accounted for and still has work pending, acknowledge the
+  operation above as yourself:
+    kubectl ptah acknowledge migration/orders -n application \
+      --operation sha256:9d8a95ebef8319572f9c4f38853a5a4815316e07f83f56865f9f7cab742dcded
   The operations guide has the procedure, under "A migration run nobody
   accounted for".
 ```
@@ -561,12 +566,14 @@ another target before Ptah starts. The `Database` line says `of its plan`
 where the record of that same run names none. A resource that is suspended,
 or refused for its engine or its realm, never reaches the history read that
 would clear the record, and the block says so; an acknowledgment still settles
-it. The block ends with what the operations guide says to do:
-[A migration run nobody accounted for](../operations/#a-migration-run-nobody-accounted-for)
-has the procedure, and the
-[acknowledgment](../operations/#clear-unresolved-run) it describes takes the
-migration UID and the operation printed here. Nothing in the view offers a
-retry, because the operator never makes one. Once the record is settled,
+it. The block ends with the command that acknowledges the run, bound to the
+operation printed here and printed whole so it can be copied, and with where
+the operations guide has the procedure:
+[A migration run nobody accounted for](../operations/#a-migration-run-nobody-accounted-for).
+[`kubectl ptah acknowledge`](../operations/#clear-unresolved-run) reads the
+migration UID itself, and writes nothing if the resource records another run
+by then. Nothing in the view offers a retry, because the operator never makes
+one. Once the record is settled,
 `Settled run` says by what and, for an acknowledgment, by whom.
 
 `Approvals` lists the `PtahMigrationApproval` objects that name this migration,
@@ -783,6 +790,23 @@ The command reads the plan chunks as you, so granting it means granting
 protection: anyone who can read them can read the SQL, with or without this
 plugin. That is why the database URL is in a Secret and the plan is not.
 :::
+
+`kubectl ptah acknowledge` reads the migration with `get` and creates the
+acknowledgment of its unresolved run as you, so it needs `get` on
+`ptahmigrations` and `create` on `ptahmigrationrunacknowledgments`. With
+`--wait` it reads the acknowledgment it created, with `get` on
+`ptahmigrationrunacknowledgments`, and the migration again. It gets an existing
+acknowledgment only to say what holds a name `--name` asked for that is already
+taken. The chart's approver ClusterRole carries all of it:
+
+```yaml
+  - apiGroups: [operator.ptah.run]
+    resources: [ptahmigrations, ptahmigrationrunacknowledgments]
+    verbs: [get]
+  - apiGroups: [operator.ptah.run]
+    resources: [ptahmigrationrunacknowledgments]
+    verbs: [create]
+```
 
 `kubectl ptah suspend`, `resume`, `refresh`, `set-source` and `settle` read
 the resource and patch it as you, so they need `get` and `patch` on

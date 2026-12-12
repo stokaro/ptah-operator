@@ -2360,16 +2360,19 @@ const migrationPaths = [
         phase: 'Blocked',
         lead: 'you',
         actors: {
-          you: 'Write a PtahMigrationRunAcknowledgment that names the migration by name and UID and the run by its operationID, both printed in the Unresolved run block, and create it as yourself. It takes create on ptahmigrationrunacknowledgments in the namespace, which the chart’s approver ClusterRole grants.',
+          you: 'Run kubectl ptah acknowledge, bound to the operationID the Unresolved run block prints. It reads the migration, prints the run, and creates a PtahMigrationRunAcknowledgment as yourself that names the migration by name and UID and the run by its operationID, both from the status it read. It takes get on ptahmigrations and create on ptahmigrationrunacknowledgments in the namespace, which the chart’s approver ClusterRole grants.',
           kubernetes: 'Admission stamps your authenticated identity and the time, and refuses one written for anybody else, or one that names a run the migration does not record now.',
         },
         objects: ['m-acknowledgment', 'migration', 'm-status'],
-        expect: 'The acknowledgment is stored, with your identity in spec.acknowledgedBy.',
+        expect: 'The acknowledgment is stored, with your identity in spec.acknowledgedBy, and the command prints that identity.',
         inspect: [
-          { command: 'kubectl ptah migration orders -n application', says: 'The migration UID and the operation ID, in the Unresolved run block.' },
           {
-            command: 'kubectl create -f acknowledgment.yaml',
-            says: 'Creates it from a file holding the YAML in Settling it by hand, with both values filled in. No kubectl ptah command writes an acknowledgment.',
+            command: 'kubectl ptah migration orders -n application',
+            says: 'The run, in the Unresolved run block, and the acknowledge command bound to its operation ID.',
+          },
+          {
+            command: 'kubectl ptah acknowledge migration/orders -n application --operation sha256:<operation> --wait',
+            says: 'Prints the run, writes the acknowledgment, prints the identity admission recorded, and waits for the answer: exit 0 for Consumed, 8 for Stale. With another run recorded, or none, it writes nothing.',
           },
         ],
         done: 'An acknowledgment of that run is stored.',

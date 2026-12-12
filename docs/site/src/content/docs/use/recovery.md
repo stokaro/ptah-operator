@@ -402,7 +402,8 @@ and `status.journal` with it, so settling is the better record.
 
 A `PtahMigration` is different. Its history read is not bound to the plan the run
 came from, and a run nobody accounted for is settled by a
-[`PtahMigrationRunAcknowledgment`](../operations/#a-migration-run-nobody-accounted-for).
+[`PtahMigrationRunAcknowledgment`](../operations/#a-migration-run-nobody-accounted-for),
+which `kubectl ptah acknowledge` writes.
 
 ### Settle from the command line {#settle}
 

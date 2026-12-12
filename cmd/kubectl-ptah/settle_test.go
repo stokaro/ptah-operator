@@ -335,7 +335,8 @@ func TestSettleTakesOnlyASchema(t *testing.T) {
 	if code != exitUsage || stdout != "" || api.patchCount() != 0 {
 		t.Fatalf("settle migration = %d after %d patches, stdout %q, stderr %q", code, api.patchCount(), stdout, stderr)
 	}
-	requireSays(t, "settle's stderr", stderr, "settle takes a PtahSchema, as schema/NAME.", "PtahMigrationRunAcknowledgment")
+	requireSays(t, "settle's stderr", stderr, "settle takes a PtahSchema, as schema/NAME.",
+		"PtahMigrationRunAcknowledgment, which kubectl ptah acknowledge migration/storefront writes.")
 }
 
 func TestSettleExitsByWhatTheAPIServerSaid(t *testing.T) {

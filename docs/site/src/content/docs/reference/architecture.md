@@ -168,8 +168,9 @@ The migration family has an eighth kind for its second decision.
 recorded in `status.unresolvedRun`: an Apply whose effect on the database
 nobody established. Admission stamps who created it, the controller takes it
 only for the run it names, and the migration's `status.resolvedRun` names that
-person. It replaces a hand-written status update, which needed the manager's
-own authority and recorded nobody; the chart now refuses a write to the status
+person. `kubectl ptah acknowledge` writes it from the status it read. It
+replaces a hand-written status update, which needed the manager's own
+authority and recorded nobody; the chart now refuses a write to the status
 subresource of every operator kind from anyone but the manager. See
 [A migration run nobody accounted for](../../use/operations/#a-migration-run-nobody-accounted-for).
 
@@ -268,6 +269,7 @@ is the one to change when the contract changes.
 | Reading a stored plan back, for `kubectl ptah` and other programs | `pkg/planread` |
 | Read-only views behind `kubectl ptah` | `internal/planview`, `internal/schemaview`, `internal/migrationview`, `internal/historyview`, `internal/sourceview`, `internal/statusview` |
 | The approval behind `kubectl ptah approve`, bound to the plan a person reviewed | `internal/approve` |
+| The acknowledgment behind `kubectl ptah acknowledge`, bound to the run a migration records as unresolved | `internal/acknowledge` |
 | Suspend, resume, refresh, set-source, settle and wait behind `kubectl ptah`, and what became of a change | `internal/operate` |
 | How a plugin command reads the API server's refusal of its write | `internal/apirefusal` |
 | The lifecycle journal, and its copy on the manager's standard output | `internal/lifecyclejournal`, `internal/journallog` |

@@ -4,8 +4,9 @@
 // The read commands create nothing and change nothing: they resolve a stored
 // plan, hand its reconstruction to the operator's own store, and print what
 // came back. approve creates one approval of the plan a person reviewed, as
-// that person, and only while the cluster still names that plan. No command
-// connects to a database.
+// that person, and only while the cluster still names that plan; acknowledge
+// creates one acknowledgment of the run a migration records as unresolved, as
+// that person, from the status it read. No command connects to a database.
 package main
 
 import (
@@ -52,7 +53,9 @@ const (
 	// running, or a source another writer changed after it was read; or
 	// settle met a schema that has not stopped on a proof whose target moved,
 	// a stop that prints no value it reads, or a value that no longer matches
-	// the resource or is not the one --expect names.
+	// the resource or is not the one --expect names; or acknowledge met a
+	// migration waiting on another run than the one --operation names, or one
+	// being deleted.
 	exitNotDone = 4
 	// exitRefused covers a write the API server refused with a 4xx, in its
 	// own words: RBAC, admission, the schema, a name already taken, a
@@ -105,6 +108,8 @@ func run(ctx context.Context, arguments []string, stdout, stderr io.Writer) int 
 		return installCommand(ctx, arguments[1:], stdout, stderr)
 	case "settle":
 		return settleCommand(ctx, arguments[1:], stdout, stderr)
+	case "acknowledge":
+		return acknowledgeCommand(ctx, arguments[1:], stdout, stderr)
 	default:
 		fmt.Fprintf(stderr, "kubectl-ptah: unknown command %q\n\n", arguments[0])
 		usage(stderr)
@@ -419,6 +424,7 @@ func usage(out io.Writer) {
        kubectl ptah refresh schema/<name>|migration/<name> [flags]
        kubectl ptah set-source schema/<name>|migration/<name> --oci <ref> [flags]
        kubectl ptah settle schema/<name> [flags]
+       kubectl ptah acknowledge migration/<name> [flags]
        kubectl ptah wait schema/<name>|migration/<name> --for <target> [flags]
        kubectl ptah install [flags]
 
@@ -647,6 +653,34 @@ runs, whichever target that names; --expect binds it to the value you read.
 
   kubectl ptah settle schema/storefront -n application --expect "$VALUE" --wait
 
+acknowledge settles the run a migration recorded as unresolved, a run that
+ended Partial or Unknown, once you have established what it did to its
+database. It reads the migration, prints the run -- the outcome, the
+operation, the Job, the plan and the database -- and creates a
+PtahMigrationRunAcknowledgment as you, naming the migration by name and UID
+and the run by its operation ID, all from the status it read. Admission
+records who acknowledged it and when. An acknowledgment repairs nothing and
+approves no plan: the operator reads the database again before it plans
+anything. acknowledge sends nothing when the migration records no unresolved
+run. Without --operation it acknowledges the run it reads when it runs;
+--operation binds it to the run you investigated.
+
+  --operation <id>         the operation ID of the run you investigated, as
+                           the Unresolved run block prints it; acknowledge
+                           writes that run or nothing
+  --name <name>            name the acknowledgment (by default the API server
+                           generates one from the migration's name)
+  --wait                   wait until the operator answers: Consumed when it
+                           settled the run, Stale when the migration no
+                           longer waits on it (exit 8)
+  --wait-timeout <dur>     how long --wait waits (default 5m)
+  -o, --output <format>    text (the default), or yaml or json: the
+                           acknowledgment as admission stored it, or with
+                           --wait as the operator answered it Consumed
+
+  kubectl ptah acknowledge migration/orders -n application \
+    --operation sha256:<64 hex> --wait
+
 wait reads a schema or a migration until it reaches a target. Apart from a plan
 already waiting for an approval, it counts nothing that was already true when
 it began: a reading of the database has to begin after the wait does. For
@@ -722,21 +756,25 @@ chart first, as the install page shows.
 
 suspend, resume, refresh, set-source and settle patch the resource as you:
 they need get and patch on ptahschemas or ptahmigrations. wait needs get.
+acknowledge needs get on ptahmigrations and create on
+ptahmigrationrunacknowledgments, and --wait get on the acknowledgment too.
 install needs what the chart needs, which is cluster-admin. The resource is
 named as schema/NAME or migration/NAME, or by the kind's plural or short name
 as kubectl spells it.
 
 Exit status: 0 printed, changed, reached or installed, 1 could not read or
 verify, or helm did not install or render, 2 usage, 3 nothing stored to print,
-approve, change or wait on, 4 nothing approved or changed (the plan or the spec
-changed, the operator would not admit an approval now, the fingerprint is not
-the current plan's, you declined, the resource was deleted and created again,
-set-source met a source that is not an OCI artifact, an Apply running, or a
-source changed after it was read, or settle met a schema that has not stopped
-on a moved target, a stop that prints no value, or a value that no longer
-matches or is not the one --expect names), 5 refused by RBAC or the API server,
-6 sent with no answer: the change may have been stored, 7 the wait timed out, 8
-the resource will not reach the target, or the read refresh --wait asked for
-ended at Blocked.
+approve, change, acknowledge or wait on, 4 nothing approved or changed (the plan
+or the spec changed, the operator would not admit an approval now, the
+fingerprint is not the current plan's, you declined, the resource was deleted
+and created again, set-source met a source that is not an OCI artifact, an
+Apply running, or a source changed after it was read, settle met a schema that
+has not stopped on a moved target, a stop that prints no value, or a value that
+no longer matches or is not the one --expect names, or acknowledge met a run
+other than the one --operation names or a migration being deleted), 5 refused
+by RBAC or the API server, 6 sent with no answer: the change may have been
+stored, 7 the wait timed out, 8 the resource will not reach the target, the
+read refresh --wait asked for ended at Blocked, or the operator answered an
+acknowledgment Stale or nothing will answer it.
 `)
 }

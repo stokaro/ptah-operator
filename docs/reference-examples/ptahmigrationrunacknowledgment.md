@@ -14,12 +14,16 @@ like any other.
 
 ### What a person writes
 
-Copy the migration's UID and the run's operation ID the operator published:
+`kubectl ptah acknowledge` writes it from the migration's status, bound to the
+run you investigated, and prints the identity admission recorded:
 
 ```sh
-kubectl -n application get ptahmigration orders \
-  -o jsonpath='{.metadata.uid}{"\n"}{.status.unresolvedRun.operationID}{"\n"}'
+kubectl ptah acknowledge migration/orders -n application --name orders-run-accounted-for \
+  --operation sha256:4c2a7e9b1d3f5a6c8e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c
 ```
+
+The object it creates is the one a person would write by hand, with the
+migration's UID and the run's operation ID taken from the status it read:
 
 ```yaml
 apiVersion: operator.ptah.run/v1alpha1
@@ -67,3 +71,6 @@ acknowledgment and the identity on it, and the acknowledgment reports
 kubectl ptah migration orders -n application --details
 kubectl -n application get ptahmigrationrunacknowledgment orders-run-accounted-for
 ```
+
+`kubectl ptah acknowledge --wait` waits for that answer, and exits 8 when the
+acknowledgment is answered `Stale=True` instead.
