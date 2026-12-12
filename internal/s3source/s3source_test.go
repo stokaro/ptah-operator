@@ -243,7 +243,7 @@ func TestAnObjectStoredEncodedIsHashedAsStored(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.DownloadDigest != digestOf(compressed.Bytes()) || !bytes.Equal(result.Files[0].Data, compressed.Bytes()) {
+	if result.DownloadDigest != digestOf(compressed.Bytes()) || "sha256:"+result.Files[0].SHA256 != digestOf(compressed.Bytes()) {
 		t.Fatalf("the fetch decoded the object: %s", result.DownloadDigest)
 	}
 }
@@ -463,7 +463,7 @@ func TestAnObjectOfTheBoundIsRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.DownloadDigest != digestOf(data) || len(result.Files) != 1 || len(result.Files[0].Data) != s3source.MaxDownloadBytes {
+	if result.DownloadDigest != digestOf(data) || len(result.Files) != 1 || result.Files[0].Size != s3source.MaxDownloadBytes {
 		t.Fatalf("the fetch read %s and %d files", result.DownloadDigest, len(result.Files))
 	}
 }
@@ -620,5 +620,36 @@ func TestHalfACredentialIsRefused(t *testing.T) {
 		if err := admitted.Validate(); err != nil {
 			t.Errorf("Validate(%+v): %v", admitted, err)
 		}
+	}
+}
+
+// TestAFetchWritesTheSelectionToItsWriter holds Fetch to the files it writes:
+// the selection reaches the Writer's destination byte for byte, and the
+// manifest lines the result reports are those files'.
+func TestAFetchWritesTheSelectionToItsWriter(t *testing.T) {
+	t.Parallel()
+	migration := "CREATE TABLE a (id int);\n"
+	archive := tarGzip(t, map[string]string{"db/migrations/0001_init.up.sql": migration, "README": "x"})
+	b := &bucket{objects: map[string][]version{"/orders/releases/1.4.tar.gz": {{id: "v1", data: archive}}}}
+	server, ca := serve(t, b)
+	o := options(server, ca, "releases/1.4.tar.gz", archive)
+	o.Archive = sourcearchive.Options{Format: sourcearchive.FormatTarGzip, Path: "db/migrations", Kind: sourcearchive.Directory}
+	destination := filepath.Join(t.TempDir(), "source")
+	writer, err := sourcecontent.NewWriter(destination, sourcearchive.MaxSelectedBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.Writer = writer
+	result, err := s3source.Fetch(t.Context(), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := os.ReadFile(filepath.Join(destination, "0001_init.up.sql"))
+	if err != nil || string(written) != migration {
+		t.Fatalf("the destination holds %q, %v; want the migration", written, err)
+	}
+	want, _ := sourcecontent.Digest([]sourcecontent.File{{Path: "0001_init.up.sql", Data: []byte(migration)}})
+	if result.ContentDigest != want || len(result.Files) != 1 || result.Files[0].Size != int64(len(migration)) {
+		t.Fatalf("the fetch reported %s and %+v, want %s", result.ContentDigest, result.Files, want)
 	}
 }
