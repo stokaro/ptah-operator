@@ -4,6 +4,9 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"net"
 	"net/http/httptest"
@@ -16,6 +19,7 @@ import (
 	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/format/pktline"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	gitssh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
@@ -264,5 +268,42 @@ func TestTheServerSendsASubmoduleAsALink(t *testing.T) {
 	entry, err := tree.FindEntry("db/vendor")
 	if err != nil || entry.Mode != filemode.Submodule || entry.Hash.String() != linked {
 		t.Fatalf("db/vendor = %+v, %v; want the link to %s", entry, err, linked)
+	}
+}
+
+// A pack longer than one pkt-line goes out over the side band in as many
+// lines as it takes. The file is hexadecimal from a hash chain, which zlib
+// cannot pack into one line.
+func TestTheServerSendsAPackLongerThanOneLine(t *testing.T) {
+	t.Parallel()
+	var content strings.Builder
+	sum := sha256.Sum256([]byte("pack"))
+	for content.Len() < 4*pktline.MaxPayloadSize {
+		content.WriteString(hex.EncodeToString(sum[:]))
+		sum = sha256.Sum256(sum[:])
+	}
+	spec, err := json.Marshal(map[string]any{
+		"commits":  []map[string]any{{"message": "large", "files": map[string]string{"db/large.sql": content.String()}}},
+		"branches": map[string]int{"main": 0},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "spec.json")
+	if err := os.WriteFile(file, spec, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := &server{repositoryPath: "/acme/app.git"}
+	if err := s.reload(file); err != nil {
+		t.Fatal(err)
+	}
+	url, ca := serveHTTPS(t, s)
+	commit, fetched, err := fetch(t, url, &githttp.BasicAuth{Username: "e2e", Password: "e2e-token"}, ca,
+		plumbing.NewBranchReferenceName("main"), 1, "db/large.sql")
+	if err != nil {
+		t.Fatalf("fetch a pack longer than one line: %v", err)
+	}
+	if commit != s.current().Commit(0) || fetched != content.String() {
+		t.Fatalf("the fetch gave %s and %d bytes, want %s and %d", commit, len(fetched), s.current().Commit(0), content.Len())
 	}
 }

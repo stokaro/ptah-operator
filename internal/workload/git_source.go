@@ -207,21 +207,31 @@ type fetchVolumeSizes struct {
 	source, work int64
 }
 
-// ptahGitContentBytes is what Ptah's Git pull writes at most: its
+// PtahGitContentBytes is what Ptah's Git pull writes at most: its
 // internal/gitsource.MaxContentBytes in the pinned release, the selected
 // files together. The pull keeps the pack in memory and refuses more than
-// sourcecontent.MaxFiles files before it writes any.
-const ptahGitContentBytes = 64 << 20
+// sourcecontent.MaxFiles files before it writes any. The runner harness
+// fetches a repository of exactly this many bytes in that many files, and
+// one byte and one file more, against the pinned image, so a release that
+// moves either bound fails there rather than in a cluster.
+const PtahGitContentBytes = 64 << 20
 
 // gitFetchVolumes are sized from what Ptah's Git pull and the runner admit,
 // so a Git fetch is refused by a bound and never runs out of space. The work
 // directory holds the runner's copies of the CA and the known hosts beside
 // the selected files the pull writes for the runner to read; the source
 // volume holds those files again.
+//
+// The builder gives a Git source one of the two trust files, the CA for
+// https:// and the known hosts for ssh://, yet the work volume has room for
+// both: PrepareGitSourceAccess copies every trust file it is given, so the
+// volume holds what the runner can write rather than what this builder
+// happens to pass it. The room costs nothing, since a memory-backed volume's
+// size limit reserves no memory and only the pages written are charged.
 var gitFetchVolumes = fetchVolumeSizes{
 	source: selectedFilesBytes,
 	work: 2*(runner.MaxTrustFileBytes+largestPageBytes) +
-		ptahGitContentBytes + sourcecontent.MaxFiles*largestPageBytes,
+		PtahGitContentBytes + sourcecontent.MaxFiles*largestPageBytes,
 }
 
 // largestPageBytes is the largest memory page a Linux node runs with: 4 KiB

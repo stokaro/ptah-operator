@@ -228,9 +228,11 @@ root of the repository. A submodule or a Git LFS pointer at the selected path is
 with a reason, rather than read as SQL. A schema reads only the file `path`
 selects, so a `data` block in it cannot name a row file, as for a ConfigMap.
 The selected files are at most 1,000 and 64 MiB together, and the Git objects
-a fetch downloads at most 64 MiB. Ptah refuses a larger selection with its
-reason at the Resolve and at every later fetch, whose volumes have room for
-anything within those bounds.
+a fetch downloads at most 64 MiB. Ptah refuses a larger selection at the
+Resolve and at every later fetch, whose volumes have room for anything within
+those bounds. A Resolve's refusal is in the status with Ptah's reason; a later
+fetch's status names only the `fetch-git-source` step, and the reason is in
+that step's log.
 
 A public repository needs nothing else. A private one needs a credential, and
 the credential's owner decides where it may be sent.
