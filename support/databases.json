@@ -21,7 +21,8 @@
     "",
     "The release preflight reads evidenceRun line by line: its jobs for this line and",
     "the jobs every line shares, on this commit's supported minors and suites, at a",
-    "commit that names this image. A re-pin or a new minor needs a new run.",
+    "commit that names this image and pins this commit's Ptah executor digest. A",
+    "re-pin of either, or a new minor, needs a new run.",
     "",
     "The image tag has to name the line, because the lifecycle holds what it runs to",
     "it, baseline or added: both PostgreSQL servers to the major version, and the",
@@ -63,7 +64,7 @@
       "image": "postgres:18-alpine@sha256:898c60cb390d1085bc97bdd6a1ae968757421df394b071848b52b1c09c89d6a5",
       "imageCreated": "2026-10-21",
       "state": "supported",
-      "evidenceRun": "45058021225",
+      "evidenceRun": "48820110015",
       "leftOut": [
         {
           "suite": "migrations-mysql",
@@ -85,7 +86,7 @@
       "image": "postgres:16-alpine@sha256:cbf42f0edc946c0bc1b8eeed62403734e1f25dc67a3491455d07a92fdb558b28",
       "imageCreated": "2026-10-21",
       "state": "supported",
-      "evidenceRun": "45058021225",
+      "evidenceRun": "48820110015",
       "leftOut": [
         {
           "suite": "migrations-mysql",
@@ -107,7 +108,7 @@
       "image": "postgres:15-alpine@sha256:1d4031d6ed0a9b774b365f99a3c16127217eb19f699d8d43fc43b732748601ef",
       "imageCreated": "2026-10-21",
       "state": "supported",
-      "evidenceRun": "45153382451",
+      "evidenceRun": "48820110015",
       "leftOut": [
         {
           "suite": "migrations-mysql",
@@ -129,7 +130,7 @@
       "image": "mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446",
       "imageCreated": "2026-11-03",
       "state": "supported",
-      "evidenceRun": "45223146080",
+      "evidenceRun": "48820110015",
       "leftOut": [
         {
           "suite": "migrations-postgresql",

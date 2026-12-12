@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-11T19:20:34.796312+00:00",
+  "frozenAt": "2026-12-12T08:18:55.673156+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "85e530b9921411912e9150815cfa8391381c4020475b95215e34d5029d58470d"
+      "sha256": "898d06ea3c1197ee49a0701c970f9ebf424664b816d4eccaeec5dcb5d52d59a6"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 146,
+  "revision": 147,
   "supersedes": {
-    "freezeCommit": "27f65b76b4001d9ca107a6e82756421cf31e6060",
-    "sha256": "d7959f0498334e4e71e38c06f33d33fdfd564667888439cb33296db0f41b0a74"
+    "freezeCommit": "5ad661eb227870aac80daefb79e18985c8e772ee",
+    "sha256": "2626f0e4f67acc04bb1bdc6958dccde2c143debab2102b037920232ea006d994"
   },
-  "revisionReason": "Declare the published v0.2.20 in support/ptah.json, as the release procedure asks once the tag exists, and record v0.2.20 as the published predecessor of the next candidate. The profile, its targets and every other input are unchanged."
+  "revisionReason": "Name run 48820110015, taken at the pinned Ptah v0.35.2, as the evidence of every supported added database line in support/ptah.json's development row, now that the release preflight refuses a run taken at another executor. The profile, its targets and every other input are unchanged."
 }
