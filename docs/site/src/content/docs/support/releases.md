@@ -130,8 +130,11 @@ made; the pull request that prepares a version changes it on this page.
    The Release workflow cannot read this run, because a commit cannot name a run
    started after it. Its preflight reads `evidenceRun`, the run that made each
    `supported` line supported, the same way, and refuses a run of another
-   workflow, a commit that names another image, or a run that misses a minor or a
-   suite this commit supports. This step is what ties the line to this commit.
+   workflow, a commit that names another image or pins another Ptah executor
+   digest, or a run that misses a minor or a suite this commit supports. After a
+   Ptah repin, every `supported` line needs a green run at the new pin, named in
+   `evidenceRun` by the commit that prepares the version. This step is what ties
+   the line to this commit.
 4. **Check the repository settings.** Immutable releases are enabled. The
    `release` environment requires a reviewer, accepts only the exact
    `master` branch and `v*` tags, and contains the fine-grained
