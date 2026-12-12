@@ -224,7 +224,8 @@ rather than half its SQL.
 
 Exit status: `0` printed, approved, changed, reached or installed, `1` could not
 read or verify, or Helm did not install or render, `2` the command line, `3`
-nothing stored to print, approve, change, acknowledge or wait on. The commands
+nothing stored to print, approve, change, acknowledge or wait on, or no such
+realm (`kubectl ptah realm` still prints the resources that name it). The commands
 that write add `4` nothing approved or changed (the plan or the spec changed,
 the operator would not admit an approval now, the fingerprint given is not the
 current plan's, you declined, the resource was deleted and created again,
@@ -829,13 +830,24 @@ resource and nothing else. `approve --wait` reads the resource with the same
 it waits on the resource alone.
 
 `kubectl ptah realm` is an administrator's read. For a `PtahRealm` it needs
-`get` on `ptahrealms`, and `list` on `ptahschemas` and `ptahmigrations` across
-all namespaces. With `list` only in the namespaces the realm lists, it still
-prints the whole census and says that a refused resource elsewhere may be
-missing; a namespace it cannot list is named, and the census is marked
-incomplete. `examples/realm-administrator-role.yaml` grants the `get` and none
-of the `list`. For a coordination key it needs `list` in the key's namespace
-only. See
+`get` on `ptahrealms`, which `examples/realm-administrator-role.yaml` grants,
+and `list` on `ptahschemas` and `ptahmigrations` in each namespace the realm
+lists, which is the whole census. `examples/realm-census-reader-role.yaml` is a
+Role that grants that list; bind it in each of those namespaces:
+
+```yaml
+  - apiGroups: [operator.ptah.run]
+    resources: [ptahschemas, ptahmigrations]
+    verbs: [get, list]
+```
+
+A `list` across all namespaces is needed only to see the resources the realm
+refuses outside the namespaces it lists, which count against nothing. Without
+it, the plugin says such a resource may be missing. A namespace it cannot list
+is named and the census is marked incomplete, and an incomplete census says
+`Contested: yes` or `unknown`, never `no`, since a claimant it missed may
+contest the realm. For a coordination key it needs `list` in the key's
+namespace only. See
 [A database more than one namespace manages](../operations/#a-database-more-than-one-namespace-manages).
 
 `kubectl ptah install` creates CRDs, ClusterRoles, admission policies and the

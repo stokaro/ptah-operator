@@ -42,7 +42,8 @@ const (
 	exitUsage = 2
 	// exitAbsent covers a resource or a plan that is not there. It is
 	// separate because "there is nothing to show" is an answer, and printing
-	// empty SQL with a zero status would be a wrong one.
+	// empty SQL with a zero status would be a wrong one. realm returns it for
+	// a realm that is not there after printing the resources that name it.
 	exitAbsent = 3
 	// exitNotDone covers a decision or a change this program did not make:
 	// approve's plan or spec changed during review, the operator would not
@@ -533,12 +534,15 @@ realm a coordination key names in one namespace for one engine instead.
   kubectl ptah realm --key prod/application/orders-primary --engine PostgreSQL -n application
 
 realm reads with your permissions: get on ptahrealms, and list on ptahschemas
-and ptahmigrations across all namespaces. Without that list it lists each
-namespace the realm admits, which is the whole census, and says that a resource
-elsewhere, which the realm refuses, may be missing. A namespace it cannot list
-is named, and the census is marked incomplete. It exits 3 when no PtahRealm of
-the name exists, or no resource in the namespace names the key, and prints
-what it found either way.
+and ptahmigrations in each namespace the realm admits, which is the whole
+census. With that list across all namespaces it also shows the resources the
+realm refuses elsewhere; without it, it says such a resource may be missing. A
+namespace it cannot list is named, and the census is marked incomplete: its
+verdict is then yes when the claimants it read contest the realm and unknown
+when they do not, and -o json leaves out what it cannot decide: the verdict,
+and the refusal of each claimant it counted. It exits 3 when no PtahRealm of
+the name exists, or no resource in the namespace names the key, and prints what
+it found either way.
 
 approve shows the current plan of a schema or a migration and the identities
 an approval of it carries, asks for a decision, and creates the approval as
@@ -794,13 +798,14 @@ as kubectl spells it.
 
 Exit status: 0 printed, changed, reached or installed, 1 could not read or
 verify, or helm did not install or render, 2 usage, 3 nothing stored to print,
-approve, change, acknowledge or wait on, 4 nothing approved or changed (the plan
-or the spec changed, the operator would not admit an approval now, the
-fingerprint is not the current plan's, you declined, the resource was deleted
-and created again, set-source met a source that is not an OCI artifact, an
-Apply running, or a source changed after it was read, settle met a schema that
-has not stopped on a moved target, a stop that prints no value, or a value that
-no longer matches or is not the one --expect names, or acknowledge met a run
+approve, change, acknowledge or wait on, or no such realm (realm still prints
+the resources that name it), 4 nothing approved or changed (the plan or the
+spec changed, the operator would not admit an approval now, the fingerprint is
+not the current plan's, you declined, the resource was deleted and created
+again, set-source met a source that is not an OCI artifact, an Apply running,
+or a source changed after it was read, settle met a schema that has not
+stopped on a moved target, a stop that prints no value, or a value that no
+longer matches or is not the one --expect names, or acknowledge met a run
 other than the one --operation names or a migration being deleted), 5 refused
 by RBAC or the API server, 6 sent with no answer: the change may have been
 stored, 7 the wait timed out, 8 the resource will not reach the target, the

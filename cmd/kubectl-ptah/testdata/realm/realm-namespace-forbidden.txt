@@ -3,7 +3,7 @@ Engine:               PostgreSQL
 Namespaces:           application, reporting
 Sharing:              Shared, by claimants that each set spec.target.sharedRealm
 Claimants:            1 (1 PtahSchema, 0 PtahMigration), in the namespaces that could be read
-Contested:            no
+Contested:            unknown: the claimants that could be read do not contest it, and one that could not be read may
 
 KIND           NAMESPACE    NAME        PHASE    CENSUS                   SHARED  BLOCKED
 PtahMigration  application  legacy      Blocked  refused: another engine  yes     RealmNotAuthorized
@@ -14,5 +14,5 @@ Not read: listing ptahmigrations across all namespaces is forbidden to you (RBAC
 Not read: listing ptahmigrations in namespace reporting is forbidden to you (RBAC): ptahmigrations.operator.ptah.run is forbidden: User "realm-reader" cannot list resource "ptahmigrations" in API group "operator.ptah.run" in the namespace "reporting"
 
 The census is incomplete: a claimant in a namespace that could not be read is
-missing from it, so the counts and the verdict above may not be the ones the
-operator decides by.
+missing from it, so the operator may count more claimants than these, and may
+find the realm contested.

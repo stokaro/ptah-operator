@@ -165,8 +165,9 @@ func RegisterRealmIndexes(ctx context.Context, indexer client.FieldIndexer) erro
 }
 
 // realmDigestIndexValue is the realm one spec names, and nothing for a target
-// whose digest cannot be derived -- the same answer claimsRealm gives such a
-// target, so an unindexable resource is absent rather than counted everywhere.
+// whose digest cannot be derived -- the same answer realmcensus.Claims gives
+// such a target, so an unindexable resource is absent rather than counted
+// everywhere.
 //
 // The namespace is an input because a coordination key is scoped to it: the
 // same key in two namespaces is two realms and two index values.
@@ -277,12 +278,6 @@ func takeRealmCensus(
 	}
 	verdict.Census = realmCensus(census)
 	return verdict, nil
-}
-
-// claimsRealm reports whether one resource claims the realm the digest names:
-// realmcensus.Claims, the rule every census counts members by.
-func claimsRealm(dormant bool, namespace string, target operatorv1alpha1.DatabaseTargetSpec, digest string) bool {
-	return realmcensus.Claims(dormant, namespace, target, digest)
 }
 
 // realmClaimantRequests wakes the resources of one kind that name realm.

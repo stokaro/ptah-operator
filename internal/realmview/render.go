@@ -112,9 +112,15 @@ func claimantsText(view View) string {
 	return line
 }
 
+// contestedText is the verdict. A census read in part says yes when the
+// claimants it read contest the realm, since one it missed cannot settle a
+// conflict, and unknown otherwise, never no.
 func contestedText(census Census) string {
 	switch {
-	case !census.Contested:
+	case census.Contested == nil:
+		return "unknown: the claimants that could be read do not contest it, and one that could not " +
+			"be read may"
+	case !*census.Contested:
 		return "no"
 	case census.Exclusive:
 		return "yes: the PtahRealm admits one claimant at a time, so each is refused with " +
@@ -196,9 +202,14 @@ func unreadText(unread Unread) string {
 // missingText says what the lists that could not be read leave out.
 func missingText(view View) string {
 	switch {
+	case !view.Census.Complete && view.Census.Contested != nil:
+		return "The census is incomplete: a claimant in a namespace that could not be read is missing " +
+			"from it, so the operator may count more claimants than these. The realm is contested " +
+			"whatever is missing: another claimant can only add to the conflict."
 	case !view.Census.Complete:
 		return "The census is incomplete: a claimant in a namespace that could not be read is missing " +
-			"from it, so the counts and the verdict above may not be the ones the operator decides by."
+			"from it, so the operator may count more claimants than these, and may find the realm " +
+			"contested."
 	case view.Realm != nil && !view.Realm.Exists:
 		return "The resources that name this realm were not all searched for. Any that exists is refused, " +
 			"since no PtahRealm of this name exists, and counts against nothing."

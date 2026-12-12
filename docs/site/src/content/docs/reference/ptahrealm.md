@@ -79,8 +79,12 @@ spec:
 ### Who claims a realm
 
 The realm carries no status, and a refused resource names only counts. An
-administrator, who can read every namespace, reads the census of a realm by its
-name:
+administrator reads the census of a realm by its name, with `get` on the realm
+and `list` on `ptahschemas` and `ptahmigrations` in each namespace it lists.
+`examples/realm-administrator-role.yaml` grants the first, and
+`examples/realm-census-reader-role.yaml` is a Role that grants the second, to
+bind in each of those namespaces. A `list` across all namespaces adds only the
+resources the realm refuses outside them.
 
 ```sh
 kubectl ptah realm production-application-primary

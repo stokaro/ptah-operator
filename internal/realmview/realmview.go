@@ -104,7 +104,13 @@ type Census struct {
 	// Exclusive says the PtahRealm admits one claimant at a time.
 	Exclusive bool `json:"exclusive"`
 	// Contested says the census refuses every claimant with RealmConflict.
-	Contested bool `json:"contested"`
+	//
+	// It is absent when the census is incomplete and the claimants it read do
+	// not contest the realm. A claimant the census could not read can only
+	// add to the count, so a census read in part that finds the realm
+	// contested is right, and one that does not decides nothing. false is
+	// written only by a complete census.
+	Contested *bool `json:"contested,omitempty"`
 	// Complete says every namespace whose claimants count was read, so the
 	// counts and the verdict are the operator's. A census can be complete
 	// while the view is not: the realm refuses a resource in a namespace it
@@ -131,7 +137,12 @@ type Member struct {
 	SharedRealm bool `json:"sharedRealm"`
 	// Refusal is the reason the census refuses it with now, RealmConflict or
 	// RealmNotAuthorized, and empty when it refuses nothing.
-	Refusal string `json:"refusal,omitempty"`
+	//
+	// It is absent for a counted claimant when census.contested is absent: a
+	// claimant the census could not read may contest the realm, which would
+	// refuse this one with RealmConflict. Every other member's refusal is
+	// decided by the realm and the member alone, and is present.
+	Refusal *string `json:"refusal,omitempty"`
 	// Blocked is what its status reports it Blocked with, as the operator last
 	// wrote it, whatever held it.
 	Blocked *Blocked `json:"blocked,omitempty"`
@@ -349,7 +360,15 @@ func blockedBy(kind realmcensus.Kind, phase string, conditions []metav1.Conditio
 }
 
 // view turns a reading into the view, member by member.
+//
+// A census read in part decides less than a whole one. It can miss
+// claimants and never adds one, so a realm it finds contested is contested,
+// and one it does not is undecided: the verdict, and the refusal of each
+// claimant it counted, are left out rather than written as a "no" the
+// operator may not share.
 func (r *read) view(reading realmcensus.Reading, complete, censusComplete bool) View {
+	contested := reading.Contested()
+	decided := censusComplete || contested
 	view := View{
 		Census: Census{
 			Claimants:  reading.Census.Total(),
@@ -357,16 +376,18 @@ func (r *read) view(reading realmcensus.Reading, complete, censusComplete bool) 
 			Migrations: reading.Census.Migrations,
 			Undeclared: reading.Census.Undeclared,
 			Exclusive:  reading.Exclusive,
-			Contested:  reading.Contested(),
 			Complete:   censusComplete,
 		},
 		Members:  make([]Member, 0, len(reading.Members)),
 		Complete: complete,
 		Unread:   r.unread,
 	}
+	if decided {
+		view.Census.Contested = &contested
+	}
 	for _, placed := range reading.Members {
 		status := r.status[memberKey{placed.Kind, placed.Namespace, placed.Name}]
-		view.Members = append(view.Members, Member{
+		member := Member{
 			Kind:        string(placed.Kind),
 			Namespace:   placed.Namespace,
 			Name:        placed.Name,
@@ -375,9 +396,13 @@ func (r *read) view(reading realmcensus.Reading, complete, censusComplete bool) 
 			Standing:    string(placed.Standing),
 			Counted:     placed.Counted,
 			SharedRealm: placed.Target.SharedRealm,
-			Refusal:     string(reading.Refusal(placed)),
 			Blocked:     status.blocked,
-		})
+		}
+		if decided || !placed.Counted {
+			refusal := string(reading.Refusal(placed))
+			member.Refusal = &refusal
+		}
+		view.Members = append(view.Members, member)
 	}
 	slices.SortFunc(view.Members, func(left, right Member) int {
 		return cmp.Or(
