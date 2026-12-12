@@ -38,7 +38,7 @@
     "namespace and a database of its own, moved from lifecycle to sources.",
     "The S3 sources run in schema-runtime rather than sources: on master CI",
     "run 48862627096 sources took 66 to 72 minutes and schema-runtime 32 to",
-    "35, and the S3 phase took 13 minutes alone on a local kind cluster. It",
+    "35, and the S3 phase took 12 minutes alone on a local kind cluster. It",
     "reads only the prepared namespace, databases of its own and MinIO from",
     "the fixture image, and runs after the runtime rows have restored the",
     "manager.",

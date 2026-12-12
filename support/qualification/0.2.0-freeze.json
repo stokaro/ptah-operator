@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T08:16:33.796282+00:00",
+  "frozenAt": "2026-12-12T09:12:56.099458+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -27,7 +27,7 @@
     },
     {
       "path": "support/e2e-suites.json",
-      "sha256": "2b4e2f74e3f3ae338e0e77816116b5fa04196b9a0a1d7e759ec3a63275f25025"
+      "sha256": "ed24c59f21edd24efe332ff1b6895f44eb6297e695f871c801ed71f36c2590ee"
     },
     {
       "path": "support/ptah.json",
