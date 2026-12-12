@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T13:43:44.595995+00:00",
+  "frozenAt": "2026-12-12T13:50:46.953621+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "f30aa26e4351301d458a4674c2b6c6a72687f63c6ed9233c6c9281e3ffebded7"
+      "sha256": "963b7fc03fe8ae62338a776377237811d9552ed01382a7759c488b3c4f7860f3"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 153,
+  "revision": 154,
   "supersedes": {
-    "freezeCommit": "6815fd58af367bcf0756cf846a1664e3b0824007",
-    "sha256": "578c608fa3c257162015f05b1528bc32c22a16e7ebde128ced139da8462f70b2"
+    "freezeCommit": "6615b81be936b891391157836ac25c705d03bcef",
+    "sha256": "62a1b5206064e1bfd4bfb024b7970e647b7ea114e8cfc3e8d7431985eb54ee9a"
   },
-  "revisionReason": "MariaDB 11.8.x LTS joins the supported database lines on run 48972359936 of the Added database lines workflow: the databases page adds its row to the support table and names it where the page lists the lines the acceptance rows run on, and the edge row of support/ptah.json logs the run."
+  "revisionReason": "MariaDB 12.3.x is labeled LTS on the databases page and in support/databases.json, as the 11.8.x line is: MariaDB took 12.3 as its long-term line with 12.3.2, maintained until June 2029. Lines, images, evidence runs, suites, cells, platforms, the profile and its targets are unchanged."
 }
