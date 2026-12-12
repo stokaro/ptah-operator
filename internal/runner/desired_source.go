@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/stokaro/ptah-operator/internal/dataplane"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 )
 
 // CodeDesiredSourceUnreadable reports a desired schema or a migration directory
@@ -75,9 +76,12 @@ func reportSchemaProblem(
 	if reason, outside := dataplane.RowFileOutsideRoot(failed); outside {
 		return setDesiredSourceProblem(result, CodeDesiredSourceUnreadable, path.Base(file)+": "+reason, redactor, config.Diagnostics)
 	}
+	// The engine is the family, and the flag names it as the API does, so a
+	// target spelled pgx or mariadb validates as one spelled PostgreSQL or
+	// MySQL always has: Ptah reads the dialect name in any letter case.
 	stdout, exitCode, finished := runDesiredSourceCheck(ctx, config, CommandSpec{
 		Path: config.PtahBinary,
-		Args: []string{"schema", "validate", "--dialect=" + inputs.ExpectedDatabaseEngine},
+		Args: []string{"schema", "validate", "--dialect=" + fingerprint.DatabaseEngineName(inputs.ExpectedDatabaseEngine)},
 		Env:  desiredSourceCheckEnvironment(environment, envSchemaFile+"="+file),
 	})
 	// Validate exits 1 when it found a problem. Anything else is a run that

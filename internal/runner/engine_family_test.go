@@ -77,3 +77,46 @@ func TestObserveHoldsTheReportToTheFamilyOfTheJobsEngine(t *testing.T) {
 		})
 	}
 }
+
+// A desired file that does not load is explained by the check in the family
+// of the Job's engine: a target spelled pgx validates as PostgreSQL, the name
+// a PostgreSQL target always passed, and reads the postgres line the check
+// prints. A target spelled as no family is held to no dialect, so the check's
+// line explains nothing and the failure keeps its own code.
+func TestTheDeclarationCheckRunsInTheEngineFamily(t *testing.T) {
+	t.Parallel()
+	run := desiredSourceRuns()["observe"]
+	for _, row := range []struct {
+		engine, dialect string
+		explained       bool
+	}{
+		{engine: "PostgreSQL", dialect: "PostgreSQL", explained: true},
+		{engine: "pgx", dialect: "PostgreSQL", explained: true},
+		{engine: "postgres", dialect: "PostgreSQL", explained: true},
+		{engine: "oracle", dialect: "oracle"},
+	} {
+		t.Run(row.engine, func(t *testing.T) {
+			t.Parallel()
+			spelled := run
+			spelled.environment = nil
+			for _, entry := range run.environment {
+				if strings.HasPrefix(entry, envExpectedDatabaseEngine+"=") {
+					entry = envExpectedDatabaseEngine + "=" + row.engine
+				}
+				spelled.environment = append(spelled.environment, entry)
+			}
+			result, executor, _ := runDesiredSource(t, spelled, run.failed(t), run.unreadable(t))
+			if len(executor.calls) != 2 {
+				t.Fatalf("ran %d children, want the failed command and its check", len(executor.calls))
+			}
+			if want := "--dialect=" + row.dialect; executor.calls[1].Args[2] != want {
+				t.Fatalf("the check ran as %q, want %s", executor.calls[1].Args, want)
+			}
+			explained := result.Error != nil && result.Error.Code == CodeDesiredSourceUnreadable && result.Error.Message == run.reason
+			if explained != row.explained {
+				t.Fatalf("a target spelled %q reported %#v; explained by the check = %v, want %v",
+					row.engine, result.Error, explained, row.explained)
+			}
+		})
+	}
+}
