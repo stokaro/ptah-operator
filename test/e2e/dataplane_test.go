@@ -148,7 +148,7 @@ func validDataPlaneInputs() phases.DataPlaneInputs {
 		ExternalPostgresService: "external-pg", ExternalPostgresImage: "registry/postgres:17-alpine" + digest,
 		ExternalPostgresOwner: "ptah-e2e-1.35", ExternalPostgresCredentialsFile: "/work/external.json",
 		TLSProxyService: "tls-proxy", TLSProxyCAFile: "/work/ca.pem", TLSProxyCertFile: "/work/tls.crt",
-		TLSProxyKeyFile: "/work/tls.key", Mode: "full",
+		TLSProxyKeyFile: "/work/tls.key", Mode: "full", SecretStoreFile: "/work/secret-store.json",
 	}
 }
 
