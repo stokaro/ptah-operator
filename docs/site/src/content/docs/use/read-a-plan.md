@@ -804,6 +804,16 @@ resource and nothing else. `approve --wait` reads the resource with the same
 `get` on `ptahmigrationapprovals` the approver ClusterRole grants; without that,
 it waits on the resource alone.
 
+`kubectl ptah realm` is an administrator's read. For a `PtahRealm` it needs
+`get` on `ptahrealms`, and `list` on `ptahschemas` and `ptahmigrations` across
+all namespaces. With `list` only in the namespaces the realm lists, it still
+prints the whole census and says that a refused resource elsewhere may be
+missing; a namespace it cannot list is named, and the census is marked
+incomplete. `examples/realm-administrator-role.yaml` grants the `get` and none
+of the `list`. For a coordination key it needs `list` in the key's namespace
+only. See
+[A database more than one namespace manages](../operations/#a-database-more-than-one-namespace-manages).
+
 `kubectl ptah install` creates CRDs, ClusterRoles, admission policies and the
 release namespace through Helm, as you, so it needs cluster-admin. With
 `--yaml` it reads no cluster and needs nothing.
