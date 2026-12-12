@@ -20,6 +20,9 @@ const (
 	databaseLineFixtureSHA   = "0123456789abcdef0123456789abcdef01234567"
 	databaseLineFixtureImage = "postgres:18-alpine@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
 	databaseLineFixtureToken = "fixture-token"
+	// databaseLineFixtureExecutor is the Ptah build both the run's commit and the
+	// commit under release pin, unless a row moves one of them.
+	databaseLineFixtureExecutor = "ghcr.io/stokaro/ptah@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 )
 
 // databaseLineFixture is a repository root and a fake of the API a run is read
@@ -32,6 +35,13 @@ type databaseLineFixture struct {
 	run     map[string]any
 	jobs    []map[string]any
 	then    []map[string]any
+
+	// executor is support/ptah.json at the commit under release and thenExecutor
+	// the same file at the run's commit. executorAnswer, when set, is what the
+	// contents API answers for the second in place of it.
+	executor       map[string]any
+	thenExecutor   map[string]any
+	executorAnswer map[string]any
 
 	// What the fake answers beyond those: a status for a path that fails, a total
 	// that disagrees with the jobs, and how many jobs fit on a page.
@@ -71,6 +81,9 @@ func newDatabaseLineFixture(t *testing.T, state string) *databaseLineFixture {
 		line["evidenceRun"] = databaseLineFixtureRun
 	}
 	fixture.writeCatalog(t)
+	fixture.executor = ptahCatalogFixture(databaseLineFixtureExecutor)
+	fixture.writeExecutor(t)
+	fixture.thenExecutor = ptahCatalogFixture(databaseLineFixtureExecutor)
 
 	fixture.run = map[string]any{
 		"id": 123, "run_attempt": 1, "head_sha": databaseLineFixtureSHA, "event": "pull_request",
@@ -110,6 +123,29 @@ func (f *databaseLineFixture) writeCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(f.root, filepath.FromSlash(databaseCatalogPath)), document, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// ptahCatalogFixture is a compatibility catalog whose edge row pins image first.
+func ptahCatalogFixture(image string) map[string]any {
+	return map[string]any{"schemaVersion": 1, "releases": []any{map[string]any{
+		"operator": "edge",
+		"verified": []any{ptahBuildFixture(image)},
+	}}}
+}
+
+func ptahBuildFixture(image string) map[string]any {
+	return map[string]any{"ptahCommit": strings.Repeat("b", 40), "ptahDescribe": "v0.35.1", "ptahImage": image}
+}
+
+func (f *databaseLineFixture) writeExecutor(t *testing.T) {
+	t.Helper()
+	document, err := json.Marshal(f.executor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.root, filepath.FromSlash(ptahCatalogPath)), document, 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -182,6 +218,21 @@ func (f *databaseLineFixture) serve(t *testing.T) *httptest.Server {
 			}
 			if request.URL.Query().Get("ref") != f.run["head_sha"] {
 				writer.WriteHeader(http.StatusNotFound)
+				return
+			}
+			answer = map[string]any{"encoding": "base64", "content": base64.StdEncoding.EncodeToString(document) + "\n"}
+		case "/contents/" + ptahCatalogPath:
+			if request.URL.Query().Get("ref") != f.run["head_sha"] {
+				writer.WriteHeader(http.StatusNotFound)
+				return
+			}
+			if f.executorAnswer != nil {
+				answer = f.executorAnswer
+				break
+			}
+			document, err := json.Marshal(f.thenExecutor)
+			if err != nil {
+				writer.WriteHeader(http.StatusInternalServerError)
 				return
 			}
 			answer = map[string]any{"encoding": "base64", "content": base64.StdEncoding.EncodeToString(document) + "\n"}
@@ -364,6 +415,126 @@ func TestASupportedLineNeedsItsOwnJobsGreenAtACommitThatNamesItsImage(t *testing
 			t.Fatalf("another repository: %v", err)
 		}
 	})
+}
+
+// A run proves a line with the executor its commit pinned, so after a Ptah repin
+// the run that made a line supported says nothing about the build the release
+// ships, however green it is. The build is read by the rule the release names its
+// own by: the first verified build of the edge row.
+func TestARunAtAnotherPtahExecutorIsNotALinesEvidence(t *testing.T) {
+	t.Parallel()
+	const other = "ghcr.io/stokaro/ptah@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+	digest := func(image string) string {
+		_, digest, _ := strings.Cut(image, "@")
+		return digest
+	}
+
+	for name, mutate := range map[string]func(*testing.T, *databaseLineFixture){
+		"the same build": func(*testing.T, *databaseLineFixture) {},
+		"a release declared after the run, at another build": func(t *testing.T, f *databaseLineFixture) {
+			f.executor["releases"] = append(f.executor["releases"].([]any),
+				map[string]any{"operator": "v0.2.18", "verified": []any{ptahBuildFixture(other)}})
+			f.writeExecutor(t)
+		},
+		"an older build listed after the pinned one": func(_ *testing.T, f *databaseLineFixture) {
+			edge := f.thenExecutor["releases"].([]any)[0].(map[string]any)
+			edge["verified"] = append(edge["verified"].([]any), ptahBuildFixture(other))
+		},
+	} {
+		t.Run("admits "+name, func(t *testing.T) {
+			t.Parallel()
+			fixture := newDatabaseLineFixture(t, databaseLineSupported)
+			mutate(t, fixture)
+			if err := fixture.verify(t); err != nil {
+				t.Fatalf("a run at the executor this commit pins was refused: %v", err)
+			}
+		})
+	}
+
+	encoded := func(document string) map[string]any {
+		return map[string]any{"encoding": "base64", "content": base64.StdEncoding.EncodeToString([]byte(document))}
+	}
+	atRun := "read the executor commit " + databaseLineFixtureSHA + " pins: "
+	for name, test := range map[string]struct {
+		mutate func(*testing.T, *databaseLineFixture)
+		want   []string
+	}{
+		"a run at the build before a repin": {
+			func(t *testing.T, f *databaseLineFixture) {
+				f.executor = ptahCatalogFixture(other)
+				f.writeExecutor(t)
+			},
+			[]string{"commit " + databaseLineFixtureSHA + " pins the Ptah executor " + digest(databaseLineFixtureExecutor) +
+				", and this commit pins " + digest(other) + "; a repin needs a new run"},
+		},
+		"a run at another build": {
+			func(_ *testing.T, f *databaseLineFixture) { f.thenExecutor = ptahCatalogFixture(other) },
+			[]string{"pins the Ptah executor " + digest(other) + ", and this commit pins " + digest(databaseLineFixtureExecutor), "a repin needs a new run"},
+		},
+		"a commit with no executor catalog": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.failures["/contents/"+ptahCatalogPath] = http.StatusNotFound
+			},
+			[]string{"contents/" + ptahCatalogPath + "?ref=" + databaseLineFixtureSHA + " answered 404"},
+		},
+		"an executor catalog in another encoding": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.executorAnswer = map[string]any{"encoding": "none", "content": "{}"}
+			},
+			[]string{ptahCatalogPath + " at " + databaseLineFixtureSHA + ` came in encoding "none"`},
+		},
+		"an executor catalog that is not base64": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.executorAnswer = map[string]any{"encoding": "base64", "content": "not base64!"}
+			},
+			[]string{"decode " + ptahCatalogPath + " at " + databaseLineFixtureSHA},
+		},
+		"an executor catalog that is not JSON": {
+			func(_ *testing.T, f *databaseLineFixture) { f.executorAnswer = encoded("releases: []") },
+			[]string{atRun + "parse " + ptahCatalogPath},
+		},
+		"a commit with no edge row": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.thenExecutor = map[string]any{"schemaVersion": 1, "releases": []any{}}
+			},
+			[]string{atRun + ptahCatalogPath + " names the edge row 0 times"},
+		},
+		"a commit whose edge row pins no build": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.thenExecutor["releases"].([]any)[0].(map[string]any)["verified"] = []any{}
+			},
+			[]string{atRun + ptahCatalogPath + " records no verified Ptah build for edge"},
+		},
+		"a commit that pins its executor by tag": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.thenExecutor = ptahCatalogFixture("ghcr.io/stokaro/ptah:0.35.1")
+			},
+			[]string{atRun + ptahCatalogPath + ` pins the Ptah image "ghcr.io/stokaro/ptah:0.35.1"`},
+		},
+		"no executor at the commit under release": {
+			func(t *testing.T, f *databaseLineFixture) {
+				if err := os.Remove(filepath.Join(f.root, filepath.FromSlash(ptahCatalogPath))); err != nil {
+					t.Fatal(err)
+				}
+			},
+			[]string{"read the Ptah compatibility catalog"},
+		},
+	} {
+		t.Run("refuses "+name, func(t *testing.T) {
+			t.Parallel()
+			fixture := newDatabaseLineFixture(t, databaseLineSupported)
+			test.mutate(t, fixture)
+			err := fixture.verify(t)
+			if err == nil {
+				t.Fatal("verifySupportedDatabaseLines() accepted the run")
+			}
+			for _, want := range test.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Fatalf("verifySupportedDatabaseLines() error = %v, want %q", err, want)
+				}
+			}
+		})
+	}
 }
 
 // A failed cell on another line fails the run's gate and so the run, and neither

@@ -89,6 +89,8 @@ func run(ctx context.Context, arguments []string, stdout, stderr io.Writer) int 
 		return schema(ctx, arguments[1:], stdout, stderr)
 	case "history":
 		return historyCommand(ctx, arguments[1:], stdout, stderr)
+	case "realm":
+		return realmCommand(ctx, arguments[1:], stdout, stderr)
 	case "approve":
 		return approveCommand(ctx, arguments[1:], os.Stdin, stdinIsTerminal(), stdout, stderr)
 	case "suspend":
@@ -412,6 +414,7 @@ func usage(out io.Writer) {
 	fmt.Fprint(out, `usage: kubectl ptah plan <schema> [flags]
        kubectl ptah schema <schema> [flags]
        kubectl ptah migration <migration> [flags]
+       kubectl ptah realm <realm> | --key <key> --engine <engine> [flags]
        kubectl ptah history schema/<name>|migration/<name> [flags]
        kubectl ptah approve schema/<name>|migration/<name> [flags]
        kubectl ptah suspend schema/<name>|migration/<name> [flags]
@@ -503,6 +506,33 @@ acknowledgments is optional, the way it is for schema and migration.
 
   kubectl ptah history schema/storefront -n application
   kubectl ptah history migration/orders -n application -o json
+
+realm prints one database realm's census as the operator takes it: the
+PtahRealm's engine, namespaces and sharing, how many resources claim it and
+whether they contest it, and every PtahSchema and PtahMigration that names it.
+Each row says whether the census counts the resource, or why not: the realm
+refuses it because its namespace is not listed, it names another engine, or no
+such PtahRealm exists; or it is suspended or being deleted and claims nothing.
+SHARED is its spec.target.sharedRealm, and BLOCKED the reason its status
+reports it Blocked with, as the operator last wrote it. With --key it prints the
+realm a coordination key names in one namespace for one engine instead.
+
+  --key <key>              a coordination key rather than a PtahRealm
+  --engine <engine>        with --key: the engine of the key's realm
+  -n, --namespace <name>   with --key: the key's namespace; the kubeconfig
+                           context's by default
+  -o, --output <format>    text (the default) or json
+
+  kubectl ptah realm production-orders-primary
+  kubectl ptah realm --key prod/application/orders-primary --engine PostgreSQL -n application
+
+realm reads with your permissions: get on ptahrealms, and list on ptahschemas
+and ptahmigrations across all namespaces. Without that list it lists each
+namespace the realm admits, which is the whole census, and says that a resource
+elsewhere, which the realm refuses, may be missing. A namespace it cannot list
+is named, and the census is marked incomplete. It exits 3 when no PtahRealm of
+the name exists, or no resource in the namespace names the key, and prints
+what it found either way.
 
 approve shows the current plan of a schema or a migration and the identities
 an approval of it carries, asks for a decision, and creates the approval as

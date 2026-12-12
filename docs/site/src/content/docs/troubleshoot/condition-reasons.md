@@ -1090,6 +1090,36 @@ The second follows a Plan made before the server took the mode. Before 0.2.16
 the Plan read `invalid_plan_output: plan validation reported failed rather
 than a dry run`, and nothing said why.
 
+A MySQL or MariaDB schema that puts an object in a database other than the one
+the URL names stops before any Plan, and neither status nor a Pod log says why.
+Since Ptah v0.22.0 every verb that compares a document with a database refuses
+such a document once it has connected
+([stokaro/ptah#5416](https://github.com/stokaro/ptah/pull/5416)): a URL that
+names a database limits the run to that database, and `CREATE TABLE
+billing.invoices` under a URL that names `app` would otherwise create a table in
+`billing`. `ptah schema validate` reads the file without a database and passes
+it, so the schema does not stop as [`SchemaInvalid`](#a-desired-schema-ptah-refuses).
+The Observe's drift read fails instead, as `child_exit: ptah exited with code
+2`: `ReconciliationFailed=True` with reason `OperationFailed` and an
+`OperationFailed` Warning Event, tried again after
+`spec.execution.failureRetryInterval`, with `DatabaseReachable` left as it was.
+A Plan follows only a drift read that completed, so none runs. The Observe Pod's
+log reads `ptah-runner: ptah exited with code 2` and nothing more, because the
+runner does not copy what the drift read writes. Ptah's sentence is what `ptah
+schema drift` or `ptah schema plan` prints when you run it against the
+database, at the digest the operator pins:
+
+```
+error: the document declares database "billing", but the target URL is limited to database "app"; name no database in the URL to reach the whole server, or leave the database out of the name
+```
+
+The second name is the database the server reports for the URL, which status
+does not carry. The sentence's first remedy is not open here: the operator
+refuses a URL that names no database as `invalid_target: database URL must
+identify a database` before Ptah starts. Leave the database out of the names,
+or write the URL's database there, and give a second database a `PtahSchema`
+of its own whose URL names it.
+
 | What Ptah refused | How it shows | What to do |
 | --- | --- | --- |
 | A PostgreSQL view holds `security_invoker=true` or `security_barrier=true` and the desired schema does not state it. Removing the option would widen what the view's readers see. | An Observe reports `views_modified`, and the Plan stops with `PlanRefused` and the code `view-security-option`, naming each view and option. | State the option in the schema and push it with a Ptah v0.22.0 or later CLI: `true` to keep it, `false` to remove it. Or list the view in `spec.policy.exclude`. |
@@ -1100,6 +1130,7 @@ than a dry run`, and nothing said why.
 | The plan gives a view to a role without `CREATE` on the view's schema, since Ptah v0.30.1. | The Plan stops with `PlanRefused`, or the Apply fails, with the code `owner-schema-privilege`, naming the statement, the role and the schema. | `GRANT CREATE ON SCHEMA <schema> TO <role>` and run `kubectl ptah refresh`, or declare another owner. |
 | A MySQL or MariaDB plan holds a backslash in a string literal, and the session's `sql_mode` names `NO_BACKSLASH_ESCAPES`, since Ptah v0.34.0. | The Plan stops with `PlanRefused` and the code `backslash-mode`, or an approved plan's Apply fails with it before any statement. Ptah's sentence in the Pod log names the mode. | Take `NO_BACKSLASH_ESCAPES` out of the server's global `sql_mode` and run `kubectl ptah refresh`, or declare the value without a backslash. |
 | A PostgreSQL 18 database holds a column as a `VIRTUAL` generated column, and the schema declares it without a kind, which Ptah reads as `STORED`, since Ptah v0.35.0 ([stokaro/ptah#6466](https://github.com/stokaro/ptah/pull/6466)). PostgreSQL 18 makes `GENERATED ALWAYS AS (...)` without `STORED` a `VIRTUAL` column, so a column created that way by hand or by a migration meets it; one Ptah creates is `STORED`. | An Observe reports `columns_modified`, and the Plan stops with `PlanRefused` and the code `generated-kind`, naming the table, the column and both kinds. Before 0.2.18 the Plan read `invalid_plan_output` and was tried again at every failure retry. | Declare the column `VIRTUAL`, or drop it and add it back as the schema declares it, and run `kubectl ptah refresh`. |
+| A MySQL or MariaDB schema puts an object in another database than the one the URL names, such as `CREATE TABLE billing.invoices` under a URL that names `app`, since Ptah v0.22.0. | The Observe fails with `child_exit: ptah exited with code 2`, `ReconciliationFailed=True` with reason `OperationFailed`, and is tried again at every failure retry. No Plan runs, and the sentence is in no Pod log. | Leave the database out of the name, or write the URL's database there. Give a second database a `PtahSchema` of its own, whose URL names it. |
 | The plan drops an object something else depends on. | The Plan stops with `PlanRefused` and the code `dependent-object`. | Declare the dependent too, or drop it by hand, or list the dropped object in `spec.policy.exclude`. |
 | The target cannot host or plan what the schema states. | The Plan stops with `PlanRefused` and the code `declaration-refused`, unless the file alone explains it, which stops the schema with [`SchemaInvalid`](#a-desired-schema-ptah-refuses) instead. | Read the sentence and change the declaration. |
 

@@ -638,13 +638,17 @@ same exit statuses and record counts, and both saved exclusion plans byte for
 byte. Ptah v0.35.0 and v0.35.1 certify 26.10 and resolve it to their `MySQL84`
 preset.
 
-`mysql-26.10-schema-drift-observe`, `-drift-plan` and `-drift-stale-apply` are
+`mysql-26.10-schema-drift-observe`, `-drift-plan` and `-drift-stale-apply` were
 the line's witnesses, taken with `--mysql-line 26.10` on November 23, 2026, at
 52, 99 and 61 records, and taken again with the v0.35.1 image on November 24,
-2026 with the same records and exit statuses. They match the MySQL 8.4 drift
-readings and the 9.7 witnesses of the same names. The 9.7 and 26.10 witnesses
-are listed in [`schema-sql-capture.json`](schema-sql-capture.json) with the
-exit status the v0.35.1 capture gave, as the PostgreSQL lines' are.
+2026 with the same records and exit statuses. They matched the MySQL 8.4 drift
+readings and the 9.7 witnesses of the same names. On December 12, 2026 the line
+left `support/databases.json`: only MySQL's LTS lines are tested, and an
+innovation release such as 26.10 is best effort. Its witnesses left with it,
+since the witness test reads a witness for each line the catalog adds and for
+no other. The 9.7 witnesses are listed in
+[`schema-sql-capture.json`](schema-sql-capture.json) with the exit status the
+v0.35.1 capture gave, as the PostgreSQL lines' are.
 
 ## MariaDB 12.3
 

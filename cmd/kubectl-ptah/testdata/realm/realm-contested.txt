@@ -1,0 +1,14 @@
+Realm:                PtahRealm production-orders-primary
+Engine:               PostgreSQL
+Namespaces:           application, reporting
+Sharing:              Shared, by claimants that each set spec.target.sharedRealm
+Claimants:            2 (1 PtahSchema, 1 PtahMigration), 1 of them without spec.target.sharedRealm
+Contested:            yes: each claimant is refused with RealmConflict until every one sets spec.target.sharedRealm, or the others stop claiming it
+
+KIND           NAMESPACE    NAME        PHASE      CENSUS                         SHARED  BLOCKED
+PtahMigration  application  legacy      Blocked    refused: another engine        yes     RealmNotAuthorized
+PtahSchema     application  storefront  Blocked    claimant                       yes     RealmConflict
+PtahMigration  reporting    orders      Blocked    claimant                       no      RealmConflict
+PtahMigration  reporting    retiring    InSync     not counted: being deleted     yes     -
+PtahSchema     sandbox      paused      Suspended  not counted: suspended         no      -
+PtahSchema     sandbox      rival       Blocked    refused: namespace not listed  yes     RealmNotAuthorized

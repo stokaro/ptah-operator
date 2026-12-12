@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"slices"
@@ -9,8 +10,11 @@ import (
 	"time"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	ptahv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/realmview"
 )
 
 // mrReading is what the partial row printed while a cycle read the database
@@ -609,4 +613,101 @@ func mrJSON(t *testing.T, value any) string {
 		t.Fatal(err)
 	}
 	return string(content)
+}
+
+// mrRealmCensus is the census kubectl ptah realm prints for the realm row
+// while the realm lists the test namespace alone, made by the plugin's own
+// reader from objects shaped as the row creates them.
+func mrRealmCensus(t *testing.T) func() realmview.View {
+	t.Helper()
+	const engine = ptahv1alpha1.DatabaseEnginePostgreSQL
+	target := ptahv1alpha1.DatabaseTargetSpec{Engine: engine, RealmRef: &ptahv1alpha1.PtahRealmReference{Name: "e2e-realm-postgresql"}}
+	scheme := runtime.NewScheme()
+	if err := ptahv1alpha1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	api := fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+		&ptahv1alpha1.PtahRealm{
+			ObjectMeta: metav1.ObjectMeta{Name: "e2e-realm-postgresql"},
+			Spec: ptahv1alpha1.PtahRealmSpec{
+				Engine: engine, Namespaces: []string{"e2e-test"}, Sharing: ptahv1alpha1.RealmSharingExclusive,
+			},
+		},
+		&ptahv1alpha1.PtahMigration{
+			ObjectMeta: metav1.ObjectMeta{Namespace: "e2e-test", Name: "e2e-migrations-postgresql"},
+			Spec:       ptahv1alpha1.PtahMigrationSpec{Target: target},
+			Status:     ptahv1alpha1.PtahMigrationStatus{Phase: ptahv1alpha1.MigrationPhaseInSync},
+		},
+		&ptahv1alpha1.PtahSchema{
+			ObjectMeta: metav1.ObjectMeta{Namespace: "e2e-realm-rival-postgresql", Name: "e2e-migrations-postgresql-rival"},
+			Spec:       ptahv1alpha1.PtahSchemaSpec{Target: target},
+			Status:     ptahv1alpha1.PtahSchemaStatus{Phase: ptahv1alpha1.PhaseBlocked},
+		},
+	).Build()
+	view, err := realmview.Load(context.Background(), api, realmview.Target{Realm: "e2e-realm-postgresql"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	document := mrJSON(t, view)
+	return func() realmview.View {
+		var decoded realmview.View
+		if err := json.Unmarshal([]byte(document), &decoded); err != nil {
+			t.Fatal(err)
+		}
+		return decoded
+	}
+}
+
+func TestRealmCensusSeparatesTheRival(t *testing.T) {
+	t.Parallel()
+	accepts := func(view realmview.View) bool {
+		return realmCensusSeparatesTheRival(view, "e2e-test", "e2e-migrations-postgresql",
+			"e2e-realm-rival-postgresql", "e2e-migrations-postgresql-rival") == nil
+	}
+	member := func(view *realmview.View, name string) *realmview.Member {
+		for index := range view.Members {
+			if view.Members[index].Name == name {
+				return &view.Members[index]
+			}
+		}
+		t.Fatalf("the reading has no member %s", name)
+		return nil
+	}
+	mrRefusesEach(t, mrRealmCensus(t), accepts, []mrMutation[realmview.View]{
+		{"no member at all", func(v *realmview.View) { v.Members = nil }},
+		{"the rival counted", func(v *realmview.View) {
+			rival := member(v, "e2e-migrations-postgresql-rival")
+			rival.Standing, rival.Counted, rival.Refusal = "Claimant", true, ""
+			v.Census.Claimants = 2
+		}},
+		{"the rival refused for its engine", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql-rival").Standing = "EngineMismatch"
+		}},
+		{"the rival suspended", func(v *realmview.View) {
+			rival := member(v, "e2e-migrations-postgresql-rival")
+			rival.Standing, rival.Refusal = "Suspended", ""
+		}},
+		{"the rival left out", func(v *realmview.View) {
+			v.Members = slices.DeleteFunc(v.Members, func(m realmview.Member) bool { return m.Name == "e2e-migrations-postgresql-rival" })
+		}},
+		{"the migration left out", func(v *realmview.View) {
+			v.Members = slices.DeleteFunc(v.Members, func(m realmview.Member) bool { return m.Name == "e2e-migrations-postgresql" })
+			v.Census.Claimants = 0
+		}},
+		{"the migration refused", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Refusal = "RealmConflict"
+		}},
+		{"the migration not counted", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Counted = false
+		}},
+		{"the migration in another namespace", func(v *realmview.View) {
+			member(v, "e2e-migrations-postgresql").Namespace = "elsewhere"
+		}},
+		{"a count that is not the members counted", func(v *realmview.View) { v.Census.Claimants = 2 }},
+		{"a list that could not be read", func(v *realmview.View) {
+			v.Complete = false
+			v.Unread = []realmview.Unread{{Resource: "ptahschemas", Forbidden: true}}
+		}},
+		{"a census read in part", func(v *realmview.View) { v.Census.Complete = false }},
+	})
 }

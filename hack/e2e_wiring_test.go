@@ -1394,12 +1394,48 @@ func TestVerifyE2EHarnessRejectsCriticalMutations(t *testing.T) {
 	files := repositoryE2EWiringFiles()
 	harness := files.harness
 	source := readE2ESource(t, harness)
+	// The stop at the cluster, and the check it has to follow, cut from the
+	// harness so a row can move the one ahead of the other.
+	clusterStop := e2eSourceBetween(t, source, "# A run that checks cluster creation stops here", "\texit 0\nfi\n")
+	jobBoundary := e2eSourceBetween(t, source, "CONTROLLER_BATCH_OPENAPI_FILE=$WORK_DIR/controller-batch-openapi-v3.json\n",
+		"\tfail \"Kubernetes $K8S_VERSION Job/Pod API exceeds the reviewed controller write boundary\"\n")
+	const registryStart = "ensure_source_image \"$E2E_REGISTRY_IMAGE\"\ntiming_next bootstrap registry\n"
 	tests := []struct {
 		name        string
 		old         string
 		replacement string
 		wantError   string
 	}{
+		{
+			name:        "cluster stop ahead of the cluster's last check",
+			old:         jobBoundary + "\n" + clusterStop,
+			replacement: clusterStop + "\n" + jobBoundary,
+			wantError:   "cluster stop after the cluster's last check",
+		},
+		{
+			name:        "registry stage ahead of the cluster stop",
+			old:         clusterStop + "\n" + registryStart,
+			replacement: registryStart + clusterStop,
+			wantError:   "registry stage after the cluster stop",
+		},
+		{
+			name:        "cluster stop releases the cleanup",
+			old:         "\tPHASE_COMPLETED=1\n\tprintf 'e2e: cluster %s runs Kubernetes",
+			replacement: "\tPHASE_COMPLETED=1\n\ttrap - EXIT HUP INT TERM\n\tprintf 'e2e: cluster %s runs Kubernetes",
+			wantError:   "releases the cleanup trap",
+		},
+		{
+			name:        "cluster stop under another value",
+			old:         "\nif [ \"$E2E_STOP_AFTER\" = cluster ]; then\n\ttiming_end pass\n",
+			replacement: "\nif [ \"$E2E_STOP_AFTER\" = images ]; then\n\ttiming_end pass\n",
+			wantError:   "cluster stop after the cluster's last check",
+		},
+		{
+			name:        "image audit skipped for a run that loads images",
+			old:         "if [ \"$E2E_STOP_AFTER\" != cluster ]; then\n\taudit_candidate_images\n",
+			replacement: "if [ \"$E2E_STOP_AFTER\" != images ]; then\n\taudit_candidate_images\n",
+			wantError:   "candidate operator images audited, the release image included",
+		},
 		{
 			name:        "interpreter bypass",
 			old:         "#!/bin/sh\n",
@@ -2900,6 +2936,56 @@ func TestVerifyKindLoadBalancerSelftestWiringRejectsMutations(t *testing.T) {
 	}
 }
 
+// A stop at the cluster reports a pass, so what it runs and skips is held by a
+// self-test, and that holds only while the gate runs it.
+func TestVerifyClusterStopSelftestWiringRejectsMutations(t *testing.T) {
+	t.Parallel()
+
+	files := repositoryE2EWiringFiles()
+	source := readE2ESource(t, files.staticChecks)
+	tests := []struct {
+		name        string
+		replacement string
+		wantError   string
+	}{
+		{
+			name:        "self-test invocation removed",
+			replacement: `: # cluster stop self-test removed`,
+			wantError:   "cluster stop self-test wiring",
+		},
+		{
+			name:        "self-test failure ignored",
+			replacement: `"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh" || true`,
+			wantError:   "cluster stop self-test wiring",
+		},
+		{
+			name: "self-test hidden in false branch",
+			replacement: "if false; then\n" +
+				"\t\"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh\"\n" +
+				"fi",
+			wantError: "always-false wrapper",
+		},
+		{
+			name: "self-test wired twice",
+			replacement: `"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh"` + "\n" +
+				`"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh"`,
+			wantError: "cluster stop self-test wiring",
+		},
+	}
+	const invocation = `"$ROOT_DIR/hack/e2e-cluster-stop-selftest.sh"`
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			mutatedFiles := files
+			mutatedFiles.staticChecks = writeMutatedE2ESource(t, "e2e-static.sh", source, invocation, test.replacement)
+			err := verifyE2EWiring(mutatedFiles)
+			if err == nil || !strings.Contains(err.Error(), test.wantError) {
+				t.Fatalf("verifyE2EWiring() error = %v, want substring %q", err, test.wantError)
+			}
+		})
+	}
+}
+
 // The retry after kind's host-port race is held to its one message by a
 // self-test, and that holds only while the gate runs it.
 func TestVerifyKindCreateRetrySelftestWiringRejectsMutations(t *testing.T) {
@@ -3232,6 +3318,21 @@ func repositoryE2EWiringFiles() e2eWiringFiles {
 		controllerSchemaContract: filepath.Join("..", controllerSchemaContractPath),
 		controllerSchemaSelftest: filepath.Join("..", controllerSchemaSelftestPath),
 	}
+}
+
+// e2eSourceBetween returns the text of source from the start of from through the
+// end of through, each the first occurrence after the one before it.
+func e2eSourceBetween(t *testing.T, source, from, through string) string {
+	t.Helper()
+	start := strings.Index(source, from)
+	if start < 0 {
+		t.Fatalf("source has no %q", from)
+	}
+	end := strings.Index(source[start:], through)
+	if end < 0 {
+		t.Fatalf("source has no %q after %q", through, from)
+	}
+	return source[start : start+end+len(through)]
 }
 
 func readE2ESource(t *testing.T, path string) string {
