@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "a6a3a9db41829b1d10a427fd10ecfa625233116e195ef08cf70813e2d2680003"
+      "sha256": "bc977e57635082f5df961eb2eeb964fd9dab1082336cd6385f17273d90731461"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
@@ -87,5 +87,5 @@
     "freezeCommit": "b526d8bf24c73af89938b2e4418f5f29a0dc9cef",
     "sha256": "1bdd1c19de5faff654db1eaae14ec47b1a137b2b2577a4840de455a660f86926"
   },
-  "revisionReason": "The added database lines run one line smoke each on the newest supported minor instead of every acceptance suite on every minor: support/e2e-suites.json declares the smokes, and the databases page says how a line is tested."
+  "revisionReason": "The added database lines run one line smoke each on the newest supported minor instead of every acceptance suite on every minor: support/e2e-suites.json declares the smokes, and the databases page says how a line is tested. The edge row of support/ptah.json words two older evidence runs as log entries, in the edge row and in the released rows that share them, so the compatibility page keeps its references."
 }

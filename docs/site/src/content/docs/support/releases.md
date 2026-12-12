@@ -94,6 +94,21 @@ made; the pull request that prepares a version changes it on this page.
    the tag, so a warning added later reaches it only through
    [a correction](../ptah/#correcting-a-release-guide).
 
+   A version that moves the Ptah pin needs, before this pull request merges, a
+   run of the added database lines at the new pin, named in the `evidenceRun`
+   of every `supported` line in `support/databases.json`. Dispatch it on the
+   branch, because a pull request's own run is not evidence. Once it is green,
+   name it, and check the lines the way the tag push will:
+
+   ```sh
+   branch=replace-with-the-version-branch
+   gh workflow run database-lines.yml --ref "$branch"
+   GH_TOKEN=$(gh auth token) GITHUB_REPOSITORY=stokaro/ptah-operator \
+     go run ./hack/releaseverify -verify-database-lines
+   ```
+
+   The Release workflow runs the same check when the tag is pushed, and a
+   refusal there costs the version number.
 2. **Merge, and wait for the complete CI run on that exact `master`
    commit.** A newer merge cancels it, and a commit whose run was cancelled
    carries no verdict, so hold every other merge until the release is
@@ -131,11 +146,11 @@ made; the pull request that prepares a version changes it on this page.
    The Release workflow cannot read this run, because a commit cannot name a run
    started after it. Its preflight reads `evidenceRun`, the run that made each
    `supported` line supported, the same way, and refuses a run of another
-   workflow, a commit that names another image or pins another Ptah executor
-   digest, or a run with no smoke on this commit's newest minor. After a
-   Ptah repin, every `supported` line needs a green run at the new pin, named in
-   `evidenceRun` by the commit that prepares the version. This step is what ties
-   the line to this commit.
+   workflow, a run whose `ci.yml` ran at another commit than its own, as a pull
+   request's does, a commit that names another image or pins another Ptah
+   executor digest, or a run with no smoke on this commit's newest minor. A
+   version that moved the Ptah pin named a run at the new pin in step 1. This
+   step is what ties the line to this commit.
 4. **Check the repository settings.** Immutable releases are enabled. The
    `release` environment requires a reviewer, accepts only the exact
    `master` branch and `v*` tags, and contains the fine-grained

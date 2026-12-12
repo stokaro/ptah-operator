@@ -290,6 +290,25 @@ func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatal
 	if run.Status != "completed" {
 		return fmt.Errorf("it is %s", run.Status)
 	}
+	// The catalog and the pin are read at the run's head commit, so the jobs
+	// have to have run there. A pull request's run is recorded at the head of
+	// the pull request, and the ci.yml it calls runs at the merge commit GitHub
+	// makes with the base, which can name another image or pin: run 48370349765
+	// is recorded at c2940f73 and ran ci.yml at 1b1f5a08.
+	calls := 0
+	for _, called := range run.ReferencedWorkflows {
+		if !strings.HasPrefix(called.Path, repositoryName+"/"+acceptanceEvidenceWorkflow+"@") {
+			continue
+		}
+		calls++
+		if called.SHA != run.HeadSHA {
+			return fmt.Errorf("its jobs ran %s at %s (%s), not at its head commit %s; dispatch the workflow for a run a line can name",
+				acceptanceEvidenceWorkflow, called.SHA, called.Ref, run.HeadSHA)
+		}
+	}
+	if calls != 1 {
+		return fmt.Errorf("it calls %s %d times, expected once", acceptanceEvidenceWorkflow, calls)
+	}
 	// The run's row is found by the release its image names rather than by its
 	// text, so a label added after the run, such as a MySQL line's LTS, keeps
 	// the run as the line's evidence.

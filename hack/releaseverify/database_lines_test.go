@@ -85,10 +85,16 @@ func newDatabaseLineFixture(t *testing.T, state string) *databaseLineFixture {
 	fixture.writeExecutor(t)
 	fixture.thenExecutor = ptahCatalogFixture(databaseLineFixtureExecutor)
 
+	// A run dispatched on a branch, which calls ci.yml at the commit it is
+	// recorded at.
 	fixture.run = map[string]any{
-		"id": 123, "run_attempt": 1, "head_sha": databaseLineFixtureSHA, "event": "pull_request",
+		"id": 123, "run_attempt": 1, "head_sha": databaseLineFixtureSHA, "event": "workflow_dispatch",
 		"path": databaseLinesWorkflow, "status": "completed", "conclusion": "success",
 		"head_repository": map[string]any{"full_name": repositoryName},
+		"referenced_workflows": []any{map[string]any{
+			"path": repositoryName + "/.github/workflows/ci.yml@" + databaseLineFixtureSHA,
+			"ref":  "refs/heads/database-lines", "sha": databaseLineFixtureSHA,
+		}},
 	}
 	lines, err := readDatabaseCatalogLines(fixture.root)
 	if err != nil {
@@ -320,6 +326,35 @@ func TestASupportedLineNeedsItsOwnJobsGreenAtACommitThatNamesItsImage(t *testing
 		"a run still going": {
 			func(_ *testing.T, f *databaseLineFixture) { f.run["status"] = "in_progress" }, "it is in_progress",
 		},
+		// Measured on run 48370349765: recorded at the pull request's head,
+		// c2940f73, with ci.yml run at the merge commit 1b1f5a08.
+		"a pull request's run, whose jobs ran at the merge commit": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				merge := strings.Repeat("1", 40)
+				f.run["event"] = "pull_request"
+				f.run["referenced_workflows"] = []any{map[string]any{
+					"path": repositoryName + "/.github/workflows/ci.yml@" + merge, "ref": "refs/pull/1237/merge", "sha": merge,
+				}}
+			}, "its jobs ran .github/workflows/ci.yml at " + strings.Repeat("1", 40) + " (refs/pull/1237/merge), not at its head commit " + databaseLineFixtureSHA,
+		},
+		"a run that calls no ci.yml": {
+			func(_ *testing.T, f *databaseLineFixture) { f.run["referenced_workflows"] = []any{} },
+			"it calls .github/workflows/ci.yml 0 times, expected once",
+		},
+		"a run that calls another repository's ci.yml": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				f.run["referenced_workflows"] = []any{map[string]any{
+					"path": "someone/ptah-operator/.github/workflows/ci.yml@" + databaseLineFixtureSHA,
+					"ref":  "refs/heads/database-lines", "sha": databaseLineFixtureSHA,
+				}}
+			}, "it calls .github/workflows/ci.yml 0 times, expected once",
+		},
+		"a run that calls ci.yml twice": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				called := f.run["referenced_workflows"].([]any)
+				f.run["referenced_workflows"] = append(called, called[0])
+			}, "it calls .github/workflows/ci.yml 2 times, expected once",
+		},
 		"a commit that is not one": {
 			func(_ *testing.T, f *databaseLineFixture) { f.run["head_sha"] = "master" }, "names commit",
 		},
@@ -535,6 +570,15 @@ func TestARunAtAnotherPtahExecutorIsNotALinesEvidence(t *testing.T) {
 		},
 		"a run at another build": {
 			func(_ *testing.T, f *databaseLineFixture) { f.thenExecutor = ptahCatalogFixture(other) },
+			[]string{"pins the Ptah executor " + digest(other) + ", and this commit pins " + digest(databaseLineFixtureExecutor), "a repin needs a new run"},
+		},
+		// The mirror of the admitted older build listed after the pinned one:
+		// the first verified build is the one the run's commit pins.
+		"the pinned build listed after another": {
+			func(_ *testing.T, f *databaseLineFixture) {
+				edge := f.thenExecutor["releases"].([]any)[0].(map[string]any)
+				edge["verified"] = append([]any{ptahBuildFixture(other)}, edge["verified"].([]any)...)
+			},
 			[]string{"pins the Ptah executor " + digest(other) + ", and this commit pins " + digest(databaseLineFixtureExecutor), "a repin needs a new run"},
 		},
 		"a commit with no executor catalog": {

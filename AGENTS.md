@@ -426,9 +426,10 @@ workflow or the catalog. That matrix is one job per added line: the line smoke
 of its engine, on the newest supported minor. A called run belongs to its
 caller, so a release never reads one as a CI run. A line stays `pending` until a
 run is green on it; then it is `supported`, names that run in `evidenceRun`, and
-takes its row in the table. A pull request's run counts only if it concludes: a
-push cancels it, and so does merging or closing the pull request, so wait for
-the verdict.
+takes its row in the table. A pull request's run is not evidence: it is recorded
+at the pull request's head, and the `ci.yml` it calls runs at the merge commit
+GitHub makes with the base. Dispatch the workflow on a branch or on `master` for
+a run a line can name.
 
 The baseline carries the complete lifecycle on every minor on every push, so a
 line has to show that its server answers the same paths the same way, and a
@@ -444,9 +445,10 @@ acceptance matrix never runs it.
 The release preflight reads each supported line's `evidenceRun` through
 `hack/releaseverify`: that line's smoke job on this commit's newest minor and
 the jobs every line shares, not the run's conclusion, because a failed smoke on
-another line fails the run's gate. The run's commit has to name the same image
-and pin the same Ptah executor, and the job has to carry this commit's newest
-minor, so a re-pin or a new minor needs a new run.
+another line fails the run's gate. The `ci.yml` the run called has to have run
+at the run's commit, and that commit has to name the same image and pin this
+commit's Ptah executor digest. The job has to carry this commit's newest minor,
+so a re-pin of either, or a new minor, needs a new run.
 
 The tag of a line's image has to name its major version: the driver and the
 data plane hold both PostgreSQL servers to it, so a run cannot report a line it

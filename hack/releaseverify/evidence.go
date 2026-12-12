@@ -192,6 +192,13 @@ type workflowRunRecord struct {
 	Path       string  `json:"path"`
 	Status     string  `json:"status"`
 	Conclusion *string `json:"conclusion"`
+	// ReferencedWorkflows are the reusable workflows the run called, each at
+	// the commit it was read from.
+	ReferencedWorkflows []struct {
+		Path string `json:"path"`
+		Ref  string `json:"ref"`
+		SHA  string `json:"sha"`
+	} `json:"referenced_workflows"`
 }
 
 type workflowJobRecord struct {
