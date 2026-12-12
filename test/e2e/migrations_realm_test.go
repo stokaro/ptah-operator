@@ -723,6 +723,7 @@ func TestRealmCensusSeparatesTheRival(t *testing.T) {
 		}},
 		{"the migration not counted", func(v *realmview.View) {
 			member(v, "e2e-migrations-postgresql").Counted = false
+			v.Census.Claimants = 0
 		}},
 		{"the migration being deleted", func(v *realmview.View) {
 			member(v, "e2e-migrations-postgresql").Standing = "Deleting"
