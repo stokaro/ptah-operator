@@ -82,7 +82,8 @@ Job the older one dispatched. Let such an Apply finish first.
   `target_engine_mismatch` message name it as `PostgreSQL` or `MySQL`, and the
   metrics' `engine` label stays `postgresql` or `mysql`. Any other engine still
   stops with `UnsupportedEngine`.
-- **MariaDB 12.3.x joins the supported release lines, under engine `mysql`.**
+- **MariaDB 12.3.x LTS joins the supported release lines, under engine
+  `mysql`.**
   Run 48820110015 of the Added database lines workflow passed it on every
   supported Kubernetes minor at Ptah v0.35.2. A cluster on MySQL has nothing to
   change.

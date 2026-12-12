@@ -19,7 +19,7 @@ minor.
 | PostgreSQL | 16.x | `postgres:16-alpine@sha256:cbf42f0edc946c0bc1b8eeed62403734e1f25dc67a3491455d07a92fdb558b28` |
 | PostgreSQL | 15.x | `postgres:15-alpine@sha256:1d4031d6ed0a9b774b365f99a3c16127217eb19f699d8d43fc43b732748601ef` |
 | MySQL | 9.7.x LTS | `mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446` |
-| MySQL | MariaDB 12.3.x | `mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8` |
+| MySQL | MariaDB 12.3.x LTS | `mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8` |
 | MySQL | MariaDB 11.8.x LTS | `mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc` |
 
 The immutable references identify the current matrix environments; they do not

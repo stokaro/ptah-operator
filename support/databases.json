@@ -96,7 +96,7 @@
     {
       "engine": "mysql",
       "server": "mariadb",
-      "line": "12.3.x",
+      "line": "12.3.x LTS",
       "image": "mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8",
       "imageCreated": "2026-10-26",
       "state": "supported",
