@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -173,7 +174,7 @@ func TestObserveHoldsTheDialectToTheEngineFamily(t *testing.T) {
 			if row.recorded == "" {
 				failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
 				if actual.Status.Target.DriftReportDigest != "" || actual.Status.Target.Engine != "" ||
-					failed == nil || !strings.Contains(failed.Message, "does not match target engine") {
+					failed == nil || !strings.Contains(failed.Message, familyRefusal(row.engine)) {
 					t.Fatalf("engine %q took a %s report: target %#v, ReconciliationFailed %#v",
 						row.engine, row.dialect, actual.Status.Target, failed)
 				}
@@ -218,7 +219,7 @@ func TestPlanReadingMatchesUnderTheEngineFamily(t *testing.T) {
 			if row.accepted && err != nil {
 				t.Fatalf("engine %q refused a %s plan: %v", row.engine, row.dialect, err)
 			}
-			if !row.accepted && (err == nil || !strings.Contains(err.Error(), "does not match target engine")) {
+			if !row.accepted && (err == nil || !strings.Contains(err.Error(), familyRefusal(row.engine))) {
 				t.Fatalf("engine %q read a %s plan: %v", row.engine, row.dialect, err)
 			}
 		})
@@ -265,7 +266,7 @@ func TestAPlanPublishesUnderTheEngineFamily(t *testing.T) {
 			}
 			if !row.published {
 				failed := findCondition(stored.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
-				if stored.Status.Plan != nil || failed == nil || !strings.Contains(failed.Message, "does not match target engine") {
+				if stored.Status.Plan != nil || failed == nil || !strings.Contains(failed.Message, familyRefusal(row.engine)) {
 					t.Fatalf("engine %q took a %s plan: plan %#v, ReconciliationFailed %#v",
 						row.engine, row.dialect, stored.Status.Plan, failed)
 				}
@@ -394,6 +395,13 @@ func TestDurableResultReadsUnderTheEngineFamily(t *testing.T) {
 			})
 		}
 	}
+}
+
+// familyRefusal is how a dialect refusal names the engine: by its family, as
+// the API names it, whatever the spelling, so a refusal of a target spelled
+// pgx reads as one of a target spelled PostgreSQL.
+func familyRefusal(engine operatorv1alpha1.DatabaseEngine) string {
+	return fmt.Sprintf("does not match target engine %q", fingerprint.DatabaseEngineName(string(engine)))
 }
 
 // The family is what the API calls it, so status names a pgx target as the

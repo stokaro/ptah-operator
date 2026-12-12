@@ -23,7 +23,11 @@ out of silence.
 does not stops `Blocked` with `TargetEngineMismatch` at its next history read
 and plans nothing until it does. Suspend any resource that is `Blocked` with
 `UnsupportedEngine` on an engine spelled `postgres`, `postgresql`, `pgx`,
-`mysql` or `mariadb` if it should not run: it starts after the upgrade.
+`mysql` or `mariadb` if it should not run: it starts after the upgrade. A
+rollback below 0.2.21 stops such a resource `Blocked` with `UnsupportedEngine`
+again, so suspend it before rolling back: an Apply of it that is running at
+that moment cannot deliver its result to the older release and ends
+`ApplyOutcomeUnknown`.
 
 - **A migration's history read is held to its engine.** The runner refuses a
   database URL of another engine than `spec.target.engine` names before Ptah
@@ -39,8 +43,8 @@ and plans nothing until it does. Suspend any resource that is `Blocked` with
 - **An engine spelled `postgres`, `postgresql`, `pgx`, `mysql` or `mariadb`
   runs.** A resource spelled so stopped `Blocked` with `UnsupportedEngine`,
   while the realm census and the database Lease already counted it as
-  PostgreSQL or MySQL; it starts at Resolve after the upgrade. The spelling may
-  be in any letter case. Every check reads the family: the runner's URL check,
+  PostgreSQL or MySQL. After the upgrade a schema starts at Resolve, and a
+  migration at its next reading. The spelling may be in any letter case. Every check reads the family: the runner's URL check,
   the dialect a read reports, the plan decoder and the result authority.
   `status.target.engine`, the `EngineSupported` message and the
   `target_engine_mismatch` message name it as `PostgreSQL` or `MySQL`, and the

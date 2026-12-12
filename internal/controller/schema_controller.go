@@ -2191,8 +2191,10 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		if result.CoordinationDigest != expectedCoordination {
 			return r.retryOperation(ctx, schema, nil, fmt.Errorf("observation coordination realm does not match the configured target"))
 		}
-		if !dataplane.DialectMatches(fingerprint.DatabaseEngineFamily(string(engine)), result.ObservedDialect) {
-			return r.retryOperation(ctx, schema, nil, fmt.Errorf("observation dialect %q does not match target engine %q", result.ObservedDialect, engine))
+		// The family, as the API names it, so the refusal names it too.
+		family := fingerprint.DatabaseEngineName(string(engine))
+		if !dataplane.DialectMatches(family, result.ObservedDialect) {
+			return r.retryOperation(ctx, schema, nil, fmt.Errorf("observation dialect %q does not match target engine %q", result.ObservedDialect, family))
 		}
 		findings := make([]operatorv1alpha1.DriftFindingStatus, len(result.DriftFindings))
 		for index, finding := range result.DriftFindings {
@@ -2203,7 +2205,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			}
 		}
 		schema.Status.Target = operatorv1alpha1.TargetStatus{
-			Engine:             operatorv1alpha1.DatabaseEngine(fingerprint.DatabaseEngineName(string(engine))),
+			Engine:             operatorv1alpha1.DatabaseEngine(family),
 			CoordinationDigest: result.CoordinationDigest,
 			IdentityDigest:     result.TargetIdentityDigest, DriftReportDigest: result.DriftReportDigest,
 			LastObservedAt: &now, HighestDriftSeverity: result.HighestDriftSeverity,
@@ -2399,7 +2401,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			if result.PlanContentDigest == "" || result.PlanContentDigest != fingerprint.DigestBytes(planDocument) {
 				return r.retryOperation(ctx, schema, nil, fmt.Errorf("plan result content digest is missing or mismatched"))
 			}
-			decoded, err := dataplane.DecodePlan(planDocument, fingerprint.DatabaseEngineFamily(string(engine)))
+			decoded, err := dataplane.DecodePlan(planDocument, fingerprint.DatabaseEngineName(string(engine)))
 			if err != nil {
 				return r.retryOperation(ctx, schema, nil, err)
 			}
@@ -5474,7 +5476,7 @@ func runnerProtocolRefusal(result runner.Result, parseErr error) error {
 // its dialect, whether it is destructive, which privileges it changes and how
 // many statements it holds.
 func planReadingMatches(schema *operatorv1alpha1.PtahSchema, plan *operatorv1alpha1.PtahSchemaPlan, content []byte) error {
-	decoded, err := dataplane.DecodePlan(content, fingerprint.DatabaseEngineFamily(string(schema.Spec.Target.Engine)))
+	decoded, err := dataplane.DecodePlan(content, fingerprint.DatabaseEngineName(string(schema.Spec.Target.Engine)))
 	if err != nil {
 		return fmt.Errorf("this manager cannot read the stored plan: %w", err)
 	}
