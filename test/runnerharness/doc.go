@@ -7,9 +7,9 @@
 // runs that Job's containers in Docker in the shape the Job declares, with the
 // runner from this commit calling a recording runner.Executor inside the
 // executor image, against PostgreSQL, MySQL, an OCI registry and the end-to-end
-// Git server. Every document is decoded with internal/dataplane, every result is
-// framed and parsed back with the manager's parser, and everything is compared
-// with the captures under internal/dataplane/testdata. A write mode regenerates
+// Git and HTTPS servers. Every document is decoded with internal/dataplane,
+// every result is framed and parsed back with the manager's parser, and
+// everything is compared with the captures under internal/dataplane/testdata. A write mode regenerates
 // those captures, so a repin is one command and a reviewed diff:
 //
 //	DOCKER_CONTEXT=<context> make runner-harness        # compare
