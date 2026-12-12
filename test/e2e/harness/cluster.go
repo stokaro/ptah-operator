@@ -160,6 +160,18 @@ func (c *Cluster) Kubectl(ctx context.Context, arguments ...string) (stdout, std
 	return out.Bytes(), errOut.Bytes(), err
 }
 
+// KubectlInput is Kubectl with input on standard input. A command run inside
+// a Pod reads a credential from there rather than from its arguments, which
+// the Pod's process list and the API server's audit log both keep.
+func (c *Cluster) KubectlInput(ctx context.Context, input []byte, arguments ...string) (stdout, stderr []byte, err error) {
+	var out, errOut bytes.Buffer
+	command := exec.CommandContext(ctx, "kubectl", append([]string{"--kubeconfig", c.Kubeconfig}, arguments...)...) //nolint:gosec // Arguments, not a shell.
+	command.Stdin = bytes.NewReader(input)
+	command.Stdout, command.Stderr = &out, &errOut
+	err = command.Run()
+	return out.Bytes(), errOut.Bytes(), err
+}
+
 // Raw reads one path from the API server, as `kubectl get --raw` does: a
 // Pod's proxy subresource, which answers with whatever the Pod serves.
 func (c *Cluster) Raw(ctx context.Context, path string) ([]byte, error) {

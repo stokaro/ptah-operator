@@ -20,6 +20,11 @@
 // digest that was released; this copies the manifest graph as stored, and
 // refuses to report success unless the destination resolves to the source
 // digest.
+//
+// With -platform it copies one image out of the pinned index instead: the
+// image the index names for that os/arch, unchanged, and not the index. The
+// harness mirrors third-party images that way, for the one architecture its
+// cluster runs, rather than every platform their publishers build.
 package main
 
 import (
@@ -58,6 +63,9 @@ type Result struct {
 	Digest      string   `json:"digest"`
 	MediaType   string   `json:"mediaType"`
 	Platforms   []string `json:"platforms"`
+	// Index is the pinned index an image was selected from with -platform,
+	// and empty when the copy is the pinned object itself.
+	Index string `json:"index,omitempty"`
 }
 
 func main() {
@@ -69,6 +77,7 @@ func main() {
 	fromUsername := flag.String("from-username", "", "source registry user; anonymous when empty")
 	fromPasswordFile := flag.String("from-password-file", "", "file holding the source registry password")
 	platforms := flag.String("require-platforms", "", "comma-separated os/arch the source index must serve")
+	platform := flag.String("platform", "", "os/arch of the one image to copy out of the source index, instead of the index")
 	timeout := flag.Duration("timeout", 10*time.Minute, "bound on the whole copy")
 	flag.Parse()
 
@@ -83,6 +92,7 @@ func main() {
 		fromUsername:     *fromUsername,
 		fromPasswordFile: *fromPasswordFile,
 		platforms:        splitPlatforms(*platforms),
+		platform:         *platform,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "imagecopy:", err)
@@ -100,6 +110,7 @@ type options struct {
 	toUsername, toPasswordFile     string
 	fromUsername, fromPasswordFile string
 	platforms                      []string
+	platform                       string
 }
 
 func splitPlatforms(value string) []string {
@@ -136,7 +147,15 @@ func run(ctx context.Context, opts options) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	result, err := copyPinned(ctx, src, source.Reference, dst, destination.Reference, opts.platforms)
+	var result Result
+	if opts.platform != "" {
+		if len(opts.platforms) != 0 {
+			return Result{}, errors.New("-platform copies one image, and -require-platforms reads an index it does not copy")
+		}
+		result, err = copyPlatform(ctx, src, source.Reference, dst, destination.Reference, opts.platform)
+	} else {
+		result, err = copyPinned(ctx, src, source.Reference, dst, destination.Reference, opts.platforms)
+	}
 	if err != nil {
 		return Result{}, err
 	}
@@ -206,6 +225,68 @@ func copyPinned(ctx context.Context, src oras.ReadOnlyTarget, srcDigest string, 
 			dstTag, stored.Digest, stored.MediaType, stored.Size, root.Digest, root.MediaType, root.Size)
 	}
 	return Result{Digest: root.Digest.String(), MediaType: root.MediaType, Platforms: platforms}, nil
+}
+
+// copyPlatform copies the one image the index at srcDigest names for
+// platform, an os/arch, and tags it dstTag. It refuses an index that names no
+// such image or more than one, and an image whose config declares another
+// platform, before writing anything; and it resolves the tag afterwards, as
+// copyPinned does.
+func copyPlatform(ctx context.Context, src oras.ReadOnlyTarget, srcDigest string, dst oras.Target, dstTag, platform string) (Result, error) {
+	root, err := src.Resolve(ctx, srcDigest)
+	if err != nil {
+		return Result{}, fmt.Errorf("resolve %s: %w", srcDigest, err)
+	}
+	if root.Digest.String() != srcDigest {
+		return Result{}, fmt.Errorf("source resolved %s to %s", srcDigest, root.Digest)
+	}
+	if root.MediaType != ocispec.MediaTypeImageIndex && root.MediaType != mediaTypeDockerManifestList {
+		return Result{}, fmt.Errorf("%s is a %s, and -platform selects an image from an index", srcDigest, root.MediaType)
+	}
+	if root.Size > maximumIndexBytes {
+		return Result{}, fmt.Errorf("index %s is %d bytes", root.Digest, root.Size)
+	}
+	raw, err := content.FetchAll(ctx, src, root)
+	if err != nil {
+		return Result{}, fmt.Errorf("fetch index %s: %w", root.Digest, err)
+	}
+	var index ocispec.Index
+	if err := json.Unmarshal(raw, &index); err != nil {
+		return Result{}, fmt.Errorf("decode index %s: %w", root.Digest, err)
+	}
+	var selected []ocispec.Descriptor
+	for _, manifest := range index.Manifests {
+		if manifest.Platform != nil && manifest.Platform.OS+"/"+manifest.Platform.Architecture == platform {
+			selected = append(selected, manifest)
+		}
+	}
+	if len(selected) != 1 {
+		return Result{}, fmt.Errorf("index %s names %d images for %s, and -platform copies exactly one", root.Digest, len(selected), platform)
+	}
+	image := selected[0]
+	declared, err := singlePlatform(ctx, src, image)
+	if err != nil {
+		return Result{}, err
+	}
+	if declared[0] != platform {
+		return Result{}, fmt.Errorf("index %s names %s for %s, and its config declares %s", root.Digest, image.Digest, platform, declared[0])
+	}
+	copied, err := oras.Copy(ctx, src, image.Digest.String(), dst, dstTag, oras.DefaultCopyOptions)
+	if err != nil {
+		return Result{}, fmt.Errorf("copy %s: %w", image.Digest, err)
+	}
+	if copied.Digest != image.Digest {
+		return Result{}, fmt.Errorf("copy produced %s from %s", copied.Digest, image.Digest)
+	}
+	stored, err := dst.Resolve(ctx, dstTag)
+	if err != nil {
+		return Result{}, fmt.Errorf("resolve copied tag %s: %w", dstTag, err)
+	}
+	if stored.Digest != image.Digest || stored.MediaType != image.MediaType || stored.Size != image.Size {
+		return Result{}, fmt.Errorf("destination tag %s resolves to %s (%s, %d bytes), not %s (%s, %d bytes)",
+			dstTag, stored.Digest, stored.MediaType, stored.Size, image.Digest, image.MediaType, image.Size)
+	}
+	return Result{Digest: image.Digest.String(), MediaType: image.MediaType, Platforms: declared, Index: root.Digest.String()}, nil
 }
 
 // servedPlatforms lists the os/arch of every image an index names, leaving out

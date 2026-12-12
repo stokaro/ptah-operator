@@ -204,6 +204,89 @@ func TestCopyPinnedReadsASingleManifestPlatformFromItsConfig(t *testing.T) {
 	}
 }
 
+// A third-party index names images for platforms the cluster does not run,
+// and -platform copies the cluster's one, unchanged, and nothing else.
+func TestCopyPlatformCopiesTheOneImageUnchanged(t *testing.T) {
+	ctx := context.Background()
+	src, dst := memory.New(), memory.New()
+	root := releaseIndex(t, src, [2]string{"linux", "arm64"}, [2]string{"linux", "amd64"}, [2]string{"windows", "amd64"})
+	raw, err := content.FetchAll(ctx, src, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var index ocispec.Index
+	if err := json.Unmarshal(raw, &index); err != nil {
+		t.Fatal(err)
+	}
+	for _, child := range index.Manifests {
+		resolvable(t, src, child)
+	}
+	arm64 := index.Manifests[0]
+
+	result, err := copyPlatform(ctx, src, root.Digest.String(), dst, "vault", "linux/arm64")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Digest != arm64.Digest.String() || result.MediaType != arm64.MediaType || result.Index != root.Digest.String() ||
+		!reflect.DeepEqual(result.Platforms, []string{"linux/arm64"}) {
+		t.Fatalf("result = %+v, want the arm64 image %s of index %s", result, arm64.Digest, root.Digest)
+	}
+	stored, err := dst.Resolve(ctx, "vault")
+	if err != nil || stored.Digest != arm64.Digest {
+		t.Fatalf("destination tag resolves to %v (%v), want %s", stored.Digest, err, arm64.Digest)
+	}
+	for _, other := range append([]ocispec.Descriptor{root}, index.Manifests[1:]...) {
+		if exists, _ := dst.Exists(ctx, other); exists {
+			t.Fatalf("the copy wrote %s, which the arm64 image does not name", other.Digest)
+		}
+	}
+}
+
+func TestCopyPlatformRefusesWhatItCannotSelectBeforeWriting(t *testing.T) {
+	ctx := context.Background()
+	src := memory.New()
+	index := func(manifests ...ocispec.Descriptor) ocispec.Descriptor {
+		root := pushJSON(t, src, ocispec.MediaTypeImageIndex, ocispec.Index{
+			Versioned: specs.Versioned{SchemaVersion: 2}, MediaType: ocispec.MediaTypeImageIndex, Manifests: manifests,
+		})
+		resolvable(t, src, root)
+		return root
+	}
+	// Two variants of one os/arch, as csi-node-driver-registrar publishes
+	// linux/arm v6 and v7.
+	v7 := image(t, src, "linux", "arm")
+	v7.Platform.Variant = "v7"
+	v6 := image(t, src, "linux", "386")
+	v6.Platform = &ocispec.Platform{OS: "linux", Architecture: "arm", Variant: "v6"}
+	variants := index(image(t, src, "linux", "amd64"), v7, v6)
+	single := image(t, src, "linux", "arm64")
+	single.Platform = nil
+	resolvable(t, src, single)
+	// An index entry that says ppc64le over an image whose config says s390x.
+	s390x := image(t, src, "linux", "s390x")
+	s390x.Platform = &ocispec.Platform{OS: "linux", Architecture: "ppc64le"}
+	mislabeled := index(s390x)
+	for _, tc := range []struct {
+		name, digest, platform, want string
+	}{
+		{"a platform the index does not name", variants.Digest.String(), "linux/arm64", "names 0 images for linux/arm64"},
+		{"a platform the index names twice", variants.Digest.String(), "linux/arm", "names 2 images for linux/arm"},
+		{"an image rather than an index", single.Digest.String(), "linux/arm64", "selects an image from an index"},
+		{"an entry its config contradicts", mislabeled.Digest.String(), "linux/ppc64le", "its config declares linux/s390x"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := memory.New()
+			_, err := copyPlatform(ctx, src, tc.digest, dst, "vault", tc.platform)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("err = %v, want %q", err, tc.want)
+			}
+			if _, err := dst.Resolve(ctx, "vault"); err == nil {
+				t.Fatal("a refused copy tagged the destination")
+			}
+		})
+	}
+}
+
 func TestRunRefusesUnpinnedSourcesAndUntaggedDestinations(t *testing.T) {
 	pinned := "registry.example/team/operator@sha256:" + strings.Repeat("a", 64)
 	for _, tc := range []struct {
@@ -219,6 +302,12 @@ func TestRunRefusesUnpinnedSourcesAndUntaggedDestinations(t *testing.T) {
 				t.Fatalf("err = %v, want %q", err, tc.want)
 			}
 		})
+	}
+	_, err := run(context.Background(), options{
+		from: pinned, to: "127.0.0.1:5000/vault:candidate", platform: "linux/amd64", platforms: []string{"linux/amd64"},
+	})
+	if err == nil || !strings.Contains(err.Error(), "-require-platforms") {
+		t.Fatalf("err = %v, want a refusal of -platform beside -require-platforms", err)
 	}
 }
 

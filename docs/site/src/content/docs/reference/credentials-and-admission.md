@@ -325,12 +325,14 @@ user name and the password as two files, and no URL.
 ### What was run {#secret-provider-class-measured}
 
 The behavior in this section comes from one run, before the field existed, of
-the Plan Job the manager builds with only its URL volume replaced by the class:
+the Plan Job the manager builds with only its URL volume replaced by the class,
+and from the data-plane acceptance suite, which runs the field itself on every
+supported Kubernetes minor with the same driver, store and provider:
 
 | Component | Version |
 | --- | --- |
 | Operator | the development tree after 0.2.18, with Ptah `v0.35.0` |
-| Kubernetes | `v1.36.4`, on kind `v0.33.0` |
+| Kubernetes | `v1.36.4`, on kind `v0.33.0`, for the first run; every supported minor in the suite |
 | Target | PostgreSQL `17.11` |
 | Secrets Store CSI driver | `v1.6.2`, chart `1.6.2` |
 | Store | Vault `2.0.4` in dev mode, chart `0.34.1`, `vault-csi-provider` `1.7.4`, KV version 2 |
@@ -338,9 +340,39 @@ the Plan Job the manager builds with only its URL volume replaced by the class:
 The runner read the file and Ptah planned. The password appeared in none of the
 Pod's logs, the Pod, the Job or the namespace's Events. Pod Security
 `restricted` admits the volume, and the Pod's volume came back as the Job's
-template wrote it, which is what [Pod admission](#admission) compares. Nothing
-else was run: no cloud secret manager, no Vault outside dev mode, no MySQL
-target, and no other Kubernetes minor.
+template wrote it, which is what [Pod admission](#admission) compares.
+
+The suite's row creates a `PtahSchema` whose target names a class while the
+Vault role binds another ServiceAccount. The store refuses the Observe's Pod,
+and the resource says so in the kubelet's words with the class named after
+them:
+
+```text
+Job ptah-observe-e2e-secret-store-<hash> cannot start its Pod: MountVolume.SetUp failed for volume "database-url" : rpc error: code = Unknown desc = failed to mount secrets store objects for pod <namespace>/<pod>, err: rpc error: code = Unknown desc = error making mount request: couldn't read secret "orders-url": failed to login: Error making API request. URL: POST http://vault.e2e-vault.svc:8200/v1/auth/kubernetes/login Code: 403. Errors: * service account name not authorized (volume database-url reads SecretProviderClass <namespace>/e2e-store-orders)
+```
+
+Binding the role to the account in `spec.execution.serviceAccountName` lets the
+same Job finish, with no edit to the resource. The resource's `spec.dev` names a
+second class, which at first writes the development database's URL under
+another name than the one the resource reads. The Plan mounts both classes and
+stops before Ptah starts, and the resource reports `ReconciliationFailed` with
+reason `OperationFailed`:
+
+```text
+missing_dev: the Plan found no URL in file "scratch-url" (missing or empty) in the volume of SecretProviderClass "e2e-store-scratch", and computes no plan without its development database. Check that the class writes an object under that name, as its objectName or its objectAlias
+```
+
+Once the class writes the object under that name, the Plan's next attempt
+plans, again with no edit to the resource. The API server refuses the same
+resource with its development database from the target's class. The row then
+changes the login's password in PostgreSQL and in Vault between the Plan and
+its Apply, and the Apply connects with the new one and the resource reaches
+`InSync`. A token of the operation account for the result receiver's audience
+is refused by the role, with `invalid audience`. No password reaches the
+resource, its Events, the Pods or the logs of their containers.
+
+Nothing else was run: no cloud secret manager, no Vault outside dev mode, and
+no MySQL target.
 
 ## Credentials from an external secret store {#external-secret-stores}
 

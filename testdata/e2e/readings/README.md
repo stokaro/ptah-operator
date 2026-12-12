@@ -521,3 +521,28 @@ to accepting its own status and refusing the other nine;
 `TestS3TraceReadingHoldsWhatTheRowsRead` hold the fetch, recovery and trace
 predicates to these documents. They name the test namespace, Jobs, plans,
 buckets, keys and Secrets by name, and hold no credentials or SQL.
+
+`secret-store-dev-refused-schema.json` and `secret-store-plan-schema.json` are
+what the data plane's `secret-provider-class` row printed on a local kind run on
+December 12, 2026, with Kubernetes 1.36.4 on arm64, operator `13c11c1f` (a local
+build of this change whose data plane ran only `databases-and-fixtures` and this
+row) and the Ptah v0.35.2 release image
+`ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`.
+They are stored as the row printed them, one line each: the generation the wait
+held and the status. The schema reads its target's URL from the
+SecretProviderClass `e2e-store-orders` and its development database's from
+`e2e-store-scratch`, which at first writes that URL as the object `scratch`
+while the schema reads `scratch-url`. The refused reading is the status the
+row's wait matched at generation 1: a Plan claimed for its second attempt,
+phase `Failed`, and `ReconciliationFailed=True` with reason `OperationFailed`
+and the runner's `missing_dev` sentence naming the file and the class. The plan
+reading is the status matched at the same generation once the class wrote
+`scratch-url`: `ReconciliationFailed=False` with reason `Succeeded`, a plan with
+no approval, and `ApprovalRequired=True` with reason `Waiting`. The pass that
+stored the plan wrote reason `PlanReady`, and the first run of the row, which
+waited for that reason, timed out on this status.
+`TestClassDevelopmentDatabaseRefusedNeedsTheRunnersCodeAtTheGeneration` and
+`TestClassPlanHeldNeedsThePlanAndNoFailureAtTheGeneration` hold the row's
+predicates to accepting them, to refusing the other reading, and to refusing
+copies with the one field each mistake would change. They name the test
+namespace, the registry, the Jobs and the plan, and hold no credentials or SQL.
