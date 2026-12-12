@@ -73,13 +73,15 @@ runs_phase() {
 	fail "a phase name that is a suffix of a claimed one was treated as claimed"
 
 # The selection the driver performs, run here as the driver runs it: the same jq
-# expressions against the real catalog. Every suite selects its own phases, and
-# the union of every suite's phases is what all selects.
+# expressions against the real catalog. Every suite and every line smoke selects
+# its own phases, and the union of every suite's phases is what all selects.
 catalog_suites=$(jq -r '.suites[].name' "$CATALOG")
-printf '%s\n' "$catalog_suites" | while IFS= read -r suite_name; do
+line_smokes=$(jq -r '.lineSmokes[]?.name' "$CATALOG")
+[ -n "$line_smokes" ] || fail "the catalog declares no line smoke, so nothing below measured one"
+printf '%s\n%s\n' "$catalog_suites" "$line_smokes" | while IFS= read -r suite_name; do
 	[ -n "$suite_name" ] || continue
 	selected=$(jq -r --arg suite "$suite_name" \
-		'.suites[] | select(.name == $suite) | .phases | join(" ")' "$CATALOG")
+		'.suites[], .lineSmokes[]? | select(.name == $suite) | .phases | join(" ")' "$CATALOG")
 	[ -n "$selected" ] || fail "suite $suite_name selects no phase"
 	for selected_phase in $selected; do
 		grep -Eq "^[[:space:]]*run_recorded_phase $selected_phase " "$ROOT_DIR/hack/e2e-kind.sh" ||
@@ -88,13 +90,23 @@ printf '%s\n' "$catalog_suites" | while IFS= read -r suite_name; do
 done
 
 all_phases=$(jq -r '[.suites[].phases[]] | join(" ")' "$CATALOG")
+smoke_phases=$(jq -r '[.lineSmokes[]?.phases[]] | join(" ")' "$CATALOG")
 driver_phases=$(grep -Eo '^[[:space:]]*run_recorded_phase [a-z][a-z0-9-]*' "$ROOT_DIR/hack/e2e-kind.sh" |
 	awk '{ print $2 }' | LC_ALL=C sort -u)
 for driver_phase in $driver_phases; do
-	case " $all_phases " in
+	case " $all_phases $smoke_phases " in
 		*" $driver_phase "*) ;;
-		*) fail "the driver runs phase $driver_phase, which no suite claims" ;;
+		*) fail "the driver runs phase $driver_phase, which no suite or line smoke claims" ;;
 	esac
+done
+# A push runs every suite and no line smoke: what all selects holds none of
+# their phases, and the guard keeps each of them out of a run of all.
+for smoke_phase in $smoke_phases; do
+	case " $all_phases " in
+		*" $smoke_phase "*) fail "running every suite selects line smoke phase $smoke_phase" ;;
+	esac
+	[ "$(runs_phase "$all_phases" '' "$smoke_phase")" = no ] ||
+		fail "the driver runs line smoke phase $smoke_phase in a run of every suite"
 done
 
 # Whether a run's cluster carries the isolation worker, decided by the driver's
@@ -144,6 +156,13 @@ while IFS= read -r suite_name; do
 	[ "$(isolation_worker "$suite_name" cluster "$CATALOG")" = "$declared" ] ||
 		fail "a stop at the cluster of suite $suite_name does not create the cluster the suite runs on"
 done <"$SUITE_NAMES_FILE"
+# A line smoke's cluster has no isolation worker: a smoke isolates no node.
+printf '%s\n' "$line_smokes" >"$SUITE_NAMES_FILE"
+while IFS= read -r smoke_name; do
+	[ -n "$smoke_name" ] || continue
+	[ "$(isolation_worker "$smoke_name" '' "$CATALOG")" = false ] ||
+		fail "line smoke $smoke_name gets the isolation worker"
+done <"$SUITE_NAMES_FILE"
 # Held to a declaration the catalog actually makes, or every comparison above
 # compared false with false.
 [ "$isolation_declarations" -gt 0 ] ||
@@ -174,7 +193,7 @@ grep -Fq 'E2E_DATAPLANE_MODE=$DATAPLANE_MODE' "$ROOT_DIR/hack/e2e-kind.sh" ||
 # Every engine-named phase the driver runs binds the engine its name says. A
 # name and a binding that disagree would run one engine twice and skip the
 # other, and both jobs would pass.
-for engine_phase in migrations migration-runtime reference-data; do
+for engine_phase in migrations migration-runtime reference-data line-smoke; do
 	for phase_engine in postgresql mysql; do
 		engine_binding=$(grep -B1 -E "^[[:space:]]*run_recorded_phase ${engine_phase}-${phase_engine} " \
 			"$ROOT_DIR/hack/e2e-kind.sh" | head -1)

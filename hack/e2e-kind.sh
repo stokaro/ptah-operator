@@ -355,12 +355,14 @@ if [ "$E2E_SUITE" = all ]; then
 		fail "the acceptance suite catalog could not be read"
 	SUITE_PREPARE_PHASES=
 else
-	jq -e --arg suite "$E2E_SUITE" 'any(.suites[]; .name == $suite)' "$SUITE_CATALOG" >/dev/null ||
-		fail "E2E_SUITE names $E2E_SUITE, which is not a suite in $SUITE_CATALOG (or all)"
+	# A line smoke is a suite too, one that all leaves out: only the Added
+	# database lines workflow names one.
+	jq -e --arg suite "$E2E_SUITE" 'any(.suites[], .lineSmokes[]?; .name == $suite)' "$SUITE_CATALOG" >/dev/null ||
+		fail "E2E_SUITE names $E2E_SUITE, which is not a suite or a line smoke in $SUITE_CATALOG (or all)"
 	SUITE_PHASES=$(jq -r --arg suite "$E2E_SUITE" \
-		'.suites[] | select(.name == $suite) | .phases | join(" ")' "$SUITE_CATALOG")
+		'.suites[], .lineSmokes[]? | select(.name == $suite) | .phases | join(" ")' "$SUITE_CATALOG")
 	SUITE_PREPARE_PHASES=$(jq -r --arg suite "$E2E_SUITE" \
-		'.suites[] | select(.name == $suite) | .prepare | join(" ")' "$SUITE_CATALOG")
+		'.suites[], .lineSmokes[]? | select(.name == $suite) | .prepare | join(" ")' "$SUITE_CATALOG")
 fi
 [ -n "$SUITE_PHASES" ] || fail "suite $E2E_SUITE runs no phase"
 if [ -n "$SUITE_PREPARE_PHASES" ]; then
@@ -411,7 +413,7 @@ suite_isolation_worker() {
 		jq -r 'any(.suites[]; .isolationWorker == true)' "$SUITE_CATALOG"
 	else
 		jq -r --arg suite "$E2E_SUITE" \
-			'any(.suites[]; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"
+			'any(.suites[], .lineSmokes[]?; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"
 	fi
 }
 ISOLATION_WORKER=$(suite_isolation_worker) ||
@@ -3671,6 +3673,85 @@ E2E_DOCKER_CONTEXT=$DOCKER_CONTEXT \
 E2E_KIND_CLUSTER_NAME=$CLUSTER_NAME \
 E2E_ENGINE=mysql \
 	run_recorded_phase migration-runtime-mysql run_go_phase migration-runtime-mysql
+
+# The smoke of an added release line: the schema rows of the data plane and the
+# opening of the migration lifecycle, on the server the line's image runs. Only
+# the Added database lines workflow selects one, one per line, and make e2e with
+# no suite named runs neither. Each reads the inputs of both phases it borrows
+# from, and runs the engine its name ends in.
+E2E_KUBECONFIG=$KUBECONFIG_FILE \
+E2E_OPERATOR_NAMESPACE=$OPERATOR_NAMESPACE \
+E2E_TEST_NAMESPACE=$TEST_NAMESPACE \
+E2E_HELM_RELEASE=$HELM_RELEASE \
+E2E_CHART_PACKAGE=$CHART_PACKAGE \
+E2E_PTAH_VERSION=$E2E_PTAH_VERSION \
+E2E_EXECUTOR_IMAGE=$E2E_EXECUTOR_IMAGE \
+E2E_RUNNER_IMAGE=$E2E_RUNNER_IMAGE \
+E2E_FIXTURE_IMAGE=$E2E_FIXTURE_IMAGE \
+E2E_CONTROLLER_IMAGE=$CANDIDATE_OPERATOR_IMAGE \
+E2E_CONTROLLER_REVISION=$CANDIDATE_REVISION \
+E2E_CONTROLLER_STATE_VERSION=$CONTROLLER_STATE_VERSION \
+E2E_POSTGRES_IMAGE=$E2E_POSTGRES_IMAGE \
+E2E_MYSQL_IMAGE=$E2E_MYSQL_IMAGE \
+E2E_MYSQL_SERVER=$E2E_MYSQL_SERVER \
+E2E_REGISTRY_IP=$REGISTRY_IP \
+E2E_REGISTRY_SERVICE=$REGISTRY_SERVICE \
+E2E_REGISTRY_PORT=$E2E_REGISTRY_PORT \
+E2E_REGISTRY_HOST_ADDRESS=$REMOTE_REGISTRY \
+E2E_REGISTRY_CREDENTIALS_FILE=$REGISTRY_CREDENTIALS_FILE \
+E2E_DOCKER_CONTEXT=$DOCKER_CONTEXT \
+E2E_REGISTRY_CONTAINER_ID=$REGISTRY_CONTAINER_ID \
+E2E_EXTERNAL_POSTGRES_CONTAINER_ID=$EXTERNAL_PG_CONTAINER_ID \
+E2E_EXTERNAL_POSTGRES_IP=$EXTERNAL_PG_IP \
+E2E_EXTERNAL_POSTGRES_SERVICE=$EXTERNAL_PG_SERVICE \
+E2E_EXTERNAL_POSTGRES_IMAGE=$E2E_POSTGRES_SOURCE_IMAGE \
+E2E_EXTERNAL_POSTGRES_OWNER=$CLUSTER_NAME \
+E2E_EXTERNAL_POSTGRES_CREDENTIALS_FILE=$EXTERNAL_PG_CREDENTIALS_FILE \
+E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
+E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
+E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
+E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_DATAPLANE_MODE=full \
+E2E_KIND_CLUSTER_NAME=$CLUSTER_NAME \
+E2E_ENGINE=postgresql \
+	run_recorded_phase line-smoke-postgresql run_go_phase line-smoke-postgresql
+
+E2E_KUBECONFIG=$KUBECONFIG_FILE \
+E2E_OPERATOR_NAMESPACE=$OPERATOR_NAMESPACE \
+E2E_TEST_NAMESPACE=$TEST_NAMESPACE \
+E2E_HELM_RELEASE=$HELM_RELEASE \
+E2E_CHART_PACKAGE=$CHART_PACKAGE \
+E2E_PTAH_VERSION=$E2E_PTAH_VERSION \
+E2E_EXECUTOR_IMAGE=$E2E_EXECUTOR_IMAGE \
+E2E_RUNNER_IMAGE=$E2E_RUNNER_IMAGE \
+E2E_FIXTURE_IMAGE=$E2E_FIXTURE_IMAGE \
+E2E_CONTROLLER_IMAGE=$CANDIDATE_OPERATOR_IMAGE \
+E2E_CONTROLLER_REVISION=$CANDIDATE_REVISION \
+E2E_CONTROLLER_STATE_VERSION=$CONTROLLER_STATE_VERSION \
+E2E_POSTGRES_IMAGE=$E2E_POSTGRES_IMAGE \
+E2E_MYSQL_IMAGE=$E2E_MYSQL_IMAGE \
+E2E_MYSQL_SERVER=$E2E_MYSQL_SERVER \
+E2E_REGISTRY_IP=$REGISTRY_IP \
+E2E_REGISTRY_SERVICE=$REGISTRY_SERVICE \
+E2E_REGISTRY_PORT=$E2E_REGISTRY_PORT \
+E2E_REGISTRY_HOST_ADDRESS=$REMOTE_REGISTRY \
+E2E_REGISTRY_CREDENTIALS_FILE=$REGISTRY_CREDENTIALS_FILE \
+E2E_DOCKER_CONTEXT=$DOCKER_CONTEXT \
+E2E_REGISTRY_CONTAINER_ID=$REGISTRY_CONTAINER_ID \
+E2E_EXTERNAL_POSTGRES_CONTAINER_ID=$EXTERNAL_PG_CONTAINER_ID \
+E2E_EXTERNAL_POSTGRES_IP=$EXTERNAL_PG_IP \
+E2E_EXTERNAL_POSTGRES_SERVICE=$EXTERNAL_PG_SERVICE \
+E2E_EXTERNAL_POSTGRES_IMAGE=$E2E_POSTGRES_SOURCE_IMAGE \
+E2E_EXTERNAL_POSTGRES_OWNER=$CLUSTER_NAME \
+E2E_EXTERNAL_POSTGRES_CREDENTIALS_FILE=$EXTERNAL_PG_CREDENTIALS_FILE \
+E2E_TLS_PROXY_SERVICE=$TLS_PROXY_SERVICE \
+E2E_TLS_PROXY_CA_FILE=$TLS_PROXY_CA_FILE \
+E2E_TLS_PROXY_CERT_FILE=$TLS_PROXY_CERT_FILE \
+E2E_TLS_PROXY_KEY_FILE=$TLS_PROXY_CERT_KEY_FILE \
+E2E_DATAPLANE_MODE=full \
+E2E_KIND_CLUSTER_NAME=$CLUSTER_NAME \
+E2E_ENGINE=mysql \
+	run_recorded_phase line-smoke-mysql run_go_phase line-smoke-mysql
 
 # Reference data uses the prepared namespace and a database of its own, because "works on first creation of a database, when
 # the target tables do not exist yet" is a scope line that needs tables which

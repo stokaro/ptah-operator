@@ -699,9 +699,10 @@ func checkE2EArtifacts(s *e2eSource, family e2eArtifactFamily, catalog e2eSuiteC
 		}
 	}
 	// loadE2ESuites refuses a phase a suite prepares with and no suite runs,
-	// so the phases the suites run are every phase any suite starts.
+	// so the phases the suites and the line smokes run are every phase any of
+	// them starts.
 	var names []string
-	for _, suite := range catalog.Suites {
+	for _, suite := range catalog.runnable() {
 		names = append(names, suite.Phases...)
 	}
 	slices.Sort(names)

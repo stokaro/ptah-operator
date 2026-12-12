@@ -52,9 +52,6 @@ type databaseCatalogLine struct {
 	Image       string `json:"image"`
 	State       string `json:"state"`
 	EvidenceRun string `json:"evidenceRun"`
-	LeftOut     []struct {
-		Suite string `json:"suite"`
-	} `json:"leftOut"`
 }
 
 // databaseLineEvidence is what the API says about one run: the run, its jobs on
@@ -135,10 +132,11 @@ func verifySupportedDatabaseLines(ctx context.Context, client *http.Client, apiU
 }
 
 // requiredDatabaseLineJobs are the jobs a run has to have concluded in success
-// for this line: the ones every line of the run shares, and one lifecycle per
-// minor and suite this commit supports. The gate is not among them and the run's
-// own conclusion is not read, because a failed cell on another line fails both. A
-// window or a suite that moved since the run leaves a job missing.
+// for this line: the ones every line of the run shares, and the line smoke of
+// its engine on the newest minor this commit supports. The gate is not among
+// them and the run's own conclusion is not read, because a failed smoke on
+// another line fails both. A window that moved since the run, or a smoke renamed,
+// leaves the job missing.
 func requiredDatabaseLineJobs(root string, line databaseCatalogLine) ([]string, error) {
 	release, err := phases.DatabaseImageLine(line.Engine, line.Image)
 	if err != nil {
@@ -157,26 +155,48 @@ func requiredDatabaseLineJobs(root string, line databaseCatalogLine) ([]string, 
 	if err != nil {
 		return nil, err
 	}
-	suites, err := readAcceptanceSuites(root)
+	// The window is ordered and consecutive, so the newest minor is its last.
+	minors := strings.Split(window, ",")
+	newest := minors[len(minors)-1]
+	smoke, err := readLineSmoke(root, line.Engine)
 	if err != nil {
 		return nil, err
 	}
-	leftOut := map[string]bool{}
-	for _, suite := range line.LeftOut {
-		leftOut[suite.Suite] = true
-	}
-	jobs := make([]string, 0, len(gatePrerequisiteJobs)+len(suites)*3)
+	jobs := make([]string, 0, len(gatePrerequisiteJobs)+1)
 	for _, name := range gatePrerequisiteJobs {
 		jobs = append(jobs, databaseLinesCallerJob+" / "+name)
 	}
-	for _, minor := range strings.Split(window, ",") {
-		for _, suite := range suites {
-			if !leftOut[suite.Name] {
-				jobs = append(jobs, fmt.Sprintf("%s / Kubernetes %s on %s %s %s", databaseLinesCallerJob, minor, engine, release, suite.Name))
-			}
+	jobs = append(jobs, fmt.Sprintf("%s / Kubernetes %s on %s %s %s", databaseLinesCallerJob, newest, engine, release, smoke))
+	return jobs, nil
+}
+
+// readLineSmoke is the name of the line smoke support/e2e-suites.json declares
+// for engine, which names the job that smoke runs as.
+func readLineSmoke(root, engine string) (string, error) {
+	document, err := readEvidenceFile(filepath.Join(root, filepath.FromSlash(acceptanceSuitesPath)))
+	if err != nil {
+		return "", err
+	}
+	var catalog struct {
+		LineSmokes []struct {
+			Name   string `json:"name"`
+			Engine string `json:"engine"`
+		} `json:"lineSmokes"`
+	}
+	if err := json.Unmarshal(document, &catalog); err != nil {
+		return "", fmt.Errorf("parse %s: %w", acceptanceSuitesPath, err)
+	}
+	var names []string
+	for _, smoke := range catalog.LineSmokes {
+		if smoke.Engine == engine {
+			names = append(names, smoke.Name)
 		}
 	}
-	return jobs, nil
+	if len(names) != 1 || !acceptanceSlugPattern.MatchString(names[0]) {
+		return "", fmt.Errorf("%s declares %d line smokes for engine %s, %q, and a line runs exactly one, named as a job can be",
+			acceptanceSuitesPath, len(names), engine, names)
+	}
+	return names[0], nil
 }
 
 func fetchDatabaseLineEvidence(ctx context.Context, client *http.Client, base *url.URL, token, repository, run string) (databaseLineEvidence, error) {
@@ -270,6 +290,25 @@ func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatal
 	if run.Status != "completed" {
 		return fmt.Errorf("it is %s", run.Status)
 	}
+	// The catalog and the pin are read at the run's head commit, so the jobs
+	// have to have run there. A pull request's run is recorded at the head of
+	// the pull request, and the ci.yml it calls runs at the merge commit GitHub
+	// makes with the base, which can name another image or pin: run 48370349765
+	// is recorded at c2940f73 and ran ci.yml at 1b1f5a08.
+	calls := 0
+	for _, called := range run.ReferencedWorkflows {
+		if !strings.HasPrefix(called.Path, repositoryName+"/"+acceptanceEvidenceWorkflow+"@") {
+			continue
+		}
+		calls++
+		if called.SHA != run.HeadSHA {
+			return fmt.Errorf("its jobs ran %s at %s (%s), not at its head commit %s; dispatch the workflow for a run a line can name",
+				acceptanceEvidenceWorkflow, called.SHA, called.Ref, run.HeadSHA)
+		}
+	}
+	if calls != 1 {
+		return fmt.Errorf("it calls %s %d times, expected once", acceptanceEvidenceWorkflow, calls)
+	}
 	// The run's row is found by the release its image names rather than by its
 	// text, so a label added after the run, such as a MySQL line's LTS, keeps
 	// the run as the line's evidence.
@@ -309,7 +348,7 @@ func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatal
 	for _, name := range required {
 		matches := byName[name]
 		if len(matches) != 1 {
-			return fmt.Errorf("it lists job %q %d times, expected once; a minor or a suite that moved since the run needs a new one", name, len(matches))
+			return fmt.Errorf("it lists job %q %d times, expected once; a minor or a smoke that moved since the run needs a new one", name, len(matches))
 		}
 		job := matches[0]
 		conclusion := ""

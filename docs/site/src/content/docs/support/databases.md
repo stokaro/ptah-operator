@@ -5,9 +5,11 @@ description: The supported engines and the least authority each one needs.
 
 The initial operator support contract is deliberately narrower than every
 database that the Ptah CLI can address. A database release line is supported by
-the operator only when the complete OCI, observation, planning, approval,
-Apply, failure-recovery, and convergence lifecycle is green on every supported
-Kubernetes minor.
+the operator only when CI proves it. PostgreSQL 17.x and MySQL 8.4.x LTS run the
+complete OCI, observation, planning, approval, Apply, failure-recovery, and
+convergence lifecycle on every supported Kubernetes minor, on every push. Every
+other line in the table runs a smoke of the same paths on the newest supported
+minor.
 
 | Engine | Supported release line | Matrix image |
 | --- | --- | --- |
@@ -24,9 +26,13 @@ not restrict production to one image vendor. A release line outside this table
 is best effort: no CI run tests it, and the operator does not refuse it. For
 MySQL the table takes LTS lines only, so an innovation release such as 26.10 is
 best effort. `support/databases.json` declares a line that is being added, and
-the `Added database lines` workflow runs that same lifecycle on it, on a
-schedule and before a release, on every supported Kubernetes minor. A line joins
-this table only after that run is green on it. The CRD selects an engine but
+the `Added database lines` workflow runs the smoke on it, on a schedule and
+before a release, on the newest supported Kubernetes minor. The smoke plans,
+approves and applies a schema until it is `InSync`, drops a column behind the
+operator's back and requires the drift to be found and planned with nothing
+applied, and reads, approves and applies a migration's history, through the
+same code that runs those steps in the full lifecycle. A line joins this table
+only after that run is green on it. The CRD selects an engine but
 intentionally does not trust a user-supplied server version. The executor
 discovers server capabilities from the live connection and refuses unsupported
 DDL instead of rendering for an asserted version.

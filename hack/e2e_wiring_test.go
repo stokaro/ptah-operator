@@ -1976,7 +1976,7 @@ func TestVerifyE2EHarnessRejectsCriticalMutations(t *testing.T) {
 		},
 		{
 			name:        "isolation worker declared for every suite",
-			old:         `'any(.suites[]; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"`,
+			old:         `'any(.suites[], .lineSmokes[]?; .name == $suite and .isolationWorker == true)' "$SUITE_CATALOG"`,
 			replacement: `'any(.suites[]; .isolationWorker == true)' "$SUITE_CATALOG"`,
 			wantError:   "isolation worker declared by the suite catalog",
 		},

@@ -20,6 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -44,8 +45,7 @@ const (
 	fixturePostgres17Row = `{"engine": "postgresql", "line": "17.x", "image": "` + fixturePostgres17Image + `"}`
 	fixtureMySQLRow      = `{"engine": "mysql", "line": "8.4.x LTS", "image": "` + fixtureMySQLImage + `"}`
 	fixtureAddedRow      = `{"engine": "postgresql", "line": "18.x", "image": "` + fixturePostgres18Image +
-		`", "imageCreated": "` + fixturePostgres18Date + `", "state": "pending", ` +
-		`"leftOut": [{"suite": "migrations-mysql", "reason": "It runs MySQL alone."}]}`
+		`", "imageCreated": "` + fixturePostgres18Date + `", "state": "pending"}`
 )
 
 // A date well after every date in the catalogs, so the age rule stays out of the
@@ -110,6 +110,10 @@ func TestADatabaseCatalogThatClaimsTooMuchIsRefused(t *testing.T) {
 	}{
 		"schema version from the future": {`"schemaVersion": 1`, `"schemaVersion": 2`, "reads 1"},
 		"an unknown field":               {state, state + `, "supportedBy": "me"`, "supportedBy"},
+		// A line runs the one smoke of its engine, so it has no suite to leave out.
+		"a suite left out": {
+			state, state + `, "leftOut": [{"suite": "migrations-mysql", "reason": "It runs MySQL alone."}]`, `unknown field "leftOut"`,
+		},
 		"no baseline": {
 			"[\n    " + fixturePostgres17Row + ",\n    " + fixtureMySQLRow + "\n  ]", "[]", "names no baseline line",
 		},
@@ -149,7 +153,7 @@ func TestADatabaseCatalogThatClaimsTooMuchIsRefused(t *testing.T) {
 	// driver holds the image's declared line to.
 	mysqlRow := func(line, image string) string {
 		return `{"engine": "mysql", "line": "` + line + `", "image": "` + image + `", "imageCreated": "` + fixturePostgres18Date +
-			`", "state": "pending", "leftOut": [{"suite": "migrations-postgresql", "reason": "It runs PostgreSQL alone."}]}`
+			`", "state": "pending"}`
 	}
 	t.Run("a MySQL line can be added", func(t *testing.T) {
 		t.Parallel()
@@ -191,7 +195,7 @@ func TestADatabaseCatalogThatClaimsTooMuchIsRefused(t *testing.T) {
 	mariadbRow := func(server, engine, release string) string {
 		return `{"engine": "` + engine + `", "server": "` + server + `", "line": "` + release + `.x", "image": "mariadb:` + release + digest +
 			`", "imageCreated": "` + fixturePostgres18Date +
-			`", "state": "pending", "leftOut": [{"suite": "migrations-postgresql", "reason": "It runs PostgreSQL alone."}]}`
+			`", "state": "pending"}`
 	}
 	t.Run("a MariaDB line can be added beside the same MySQL release", func(t *testing.T) {
 		t.Parallel()
@@ -413,76 +417,45 @@ func TestTheDatabaseBaselineIsWhatTheDriverDefaultsTo(t *testing.T) {
 	}
 }
 
-// An exclusion saves a job per minor, so it is exactly the edit that could quietly
-// stop proving a line. The driver's own engine bindings decide which can stand.
-func TestOnlyASuiteOnAnotherEngineCanBeLeftOut(t *testing.T) {
+// Every added line runs the smoke of its engine, so an engine with no smoke is a
+// line the workflow has no job for and the release no job to read.
+func TestEveryAddedLineHasASmokeForItsEngine(t *testing.T) {
 	t.Parallel()
 	suites, err := loadE2ESuites(repositoryFile(t, e2eSuitesPath))
 	if err != nil {
 		t.Fatal(err)
 	}
-	driver, err := os.ReadFile(repositoryFile(t, e2eHarnessPath))
-	if err != nil {
-		t.Fatal(err)
+	catalog := loadFixtureDatabaseCatalog(t)
+	mysql := addedDatabaseLine{
+		databaseLine: databaseLine{Engine: "mysql", Line: "9.7.x", Image: "mysql:9.7@sha256:" + strings.Repeat("d", 64)},
+		ImageCreated: "2026-01-02", State: databaseLinePending,
 	}
-	if err := verifyDatabaseLeftOutSuites(loadFixtureDatabaseCatalog(t), suites, e2eHarnessPath, driver); err != nil {
-		t.Fatalf("leaving out the MySQL migration suite was refused: %v", err)
+	catalog.Added = append(catalog.Added, mysql)
+	if err := verifyDatabaseLineSmokes(catalog, suites); err != nil {
+		t.Fatalf("a line of each engine was refused: %v", err)
 	}
-	// No suite in the catalog runs both engines, so the refusal of one that
-	// does is measured on a suite added here: its MySQL phase comes first, so
-	// the check has to read past a phase it would accept.
-	suites.Suites = append(suites.Suites, e2eSuite{
-		Name: "both-engines", Slug: "both-engines", Summary: "Migration runtime rows on both engines",
-		Phases: []string{"migration-runtime-mysql", "migration-runtime-postgresql"},
-	})
-	const reason = "it proves nothing here"
-	tests := map[string]struct {
-		leftOut []databaseLeftOutSuite
-		want    string
-	}{
-		"the suite on the line's own engine": {
-			[]databaseLeftOutSuite{{"migrations-postgresql", reason}}, "can run on postgresql",
-		},
-		"a suite on both engines": {
-			[]databaseLeftOutSuite{{"both-engines", reason}}, "can run on postgresql",
-		},
-		"a suite that names no engine": {
-			[]databaseLeftOutSuite{{"data-plane", reason}}, "can run on postgresql",
-		},
-		"a suite the catalog does not have": {
-			[]databaseLeftOutSuite{{"nonexistent", reason}}, "not a suite",
-		},
-		"the same suite twice": {
-			[]databaseLeftOutSuite{{"migrations-mysql", reason}, {"migrations-mysql", reason}}, "twice",
-		},
-		"no reason": {
-			[]databaseLeftOutSuite{{"migrations-mysql", "  "}}, "does not say why",
-		},
-	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
+	for engine := range databaseEngineNames {
+		t.Run("no smoke for "+engine, func(t *testing.T) {
 			t.Parallel()
-			catalog := loadFixtureDatabaseCatalog(t)
-			catalog.Added[0].LeftOut = test.leftOut
-			err := verifyDatabaseLeftOutSuites(catalog, suites, e2eHarnessPath, driver)
-			if err == nil || !strings.Contains(err.Error(), test.want) {
-				t.Fatalf("verifyDatabaseLeftOutSuites() error = %v, want %q", err, test.want)
+			without := suites
+			without.LineSmokes = slices.DeleteFunc(slices.Clone(suites.LineSmokes), func(smoke e2eLineSmoke) bool {
+				return smoke.Engine == engine
+			})
+			err := verifyDatabaseLineSmokes(catalog, without)
+			if err == nil || !strings.Contains(err.Error(), "no line smoke in "+e2eSuitesPath+" for engine "+engine) {
+				t.Fatalf("verifyDatabaseLineSmokes() error = %v", err)
+			}
+			if _, err := databaseLineMatrix([]matrixEntry{{Minor: "1.37", MinorSlug: "1-37"}}, without, catalog); err == nil {
+				t.Fatal("databaseLineMatrix() built a matrix with no smoke for a line")
 			}
 		})
 	}
-	t.Run("a driver that names no engine", func(t *testing.T) {
-		t.Parallel()
-		err := verifyDatabaseLeftOutSuites(loadFixtureDatabaseCatalog(t), suites, e2eHarnessPath, []byte("#!/bin/sh\n"))
-		if err == nil || !strings.Contains(err.Error(), "no phase names an engine") {
-			t.Fatalf("verifyDatabaseLeftOutSuites() error = %v", err)
-		}
-	})
 }
 
-// The added lines run every supported minor against every suite but the ones the
-// catalog leaves out, and no job takes a name or an artifact from the acceptance
-// matrix, which is what a release reads.
-func TestTheDatabaseLineMatrixIsEveryMinorAgainstEverySuiteItKeeps(t *testing.T) {
+// Each added line runs one job: the smoke of its engine on the newest supported
+// minor. No job takes a name or an artifact from the acceptance matrix, which is
+// what a release reads, and none from another line.
+func TestTheDatabaseLineMatrixIsOneSmokePerLineOnTheNewestMinor(t *testing.T) {
 	t.Parallel()
 	suites, err := loadE2ESuites(repositoryFile(t, e2eSuitesPath))
 	if err != nil {
@@ -490,16 +463,8 @@ func TestTheDatabaseLineMatrixIsEveryMinorAgainstEverySuiteItKeeps(t *testing.T)
 	}
 	catalog := loadFixtureDatabaseCatalog(t)
 	minors := []matrixEntry{
-		{Minor: "1.36", MinorSlug: "1-36", KubernetesVersion: "1.36.4"},
-		{Minor: "1.37", MinorSlug: "1-37", KubernetesVersion: "1.37.0"},
-	}
-	entries, err := databaseLineMatrix(minors, suites, catalog)
-	if err != nil {
-		t.Fatal(err)
-	}
-	line := catalog.Added[0]
-	if want := len(minors) * (len(suites.Suites) - len(line.LeftOut)); len(entries) != want {
-		t.Fatalf("the matrix holds %d jobs, want %d", len(entries), want)
+		{Minor: "1.36", MinorSlug: "1-36", KubernetesVersion: "1.36.4", NodeImage: "kindest/node:v1.36.4"},
+		{Minor: "1.37", MinorSlug: "1-37", KubernetesVersion: "1.37.0", NodeImage: "kindest/node:v1.37.0"},
 	}
 	acceptance := map[string]bool{}
 	for _, entry := range e2eSuiteMatrix(minors, suites) {
@@ -509,112 +474,71 @@ func TestTheDatabaseLineMatrixIsEveryMinorAgainstEverySuiteItKeeps(t *testing.T)
 			t.Fatalf("an acceptance job names a PostgreSQL line: %+v", entry)
 		}
 	}
-	seen := map[string]bool{}
-	for _, entry := range entries {
-		name, artifact := "Kubernetes "+entry.Minor+" "+entry.Suite, entry.MinorSlug+"-"+entry.SuiteSlug
-		if acceptance[name] || acceptance[artifact] {
-			t.Fatalf("job %q takes a name or an artifact from the acceptance matrix", name)
-		}
-		if seen[name] || seen[artifact] {
-			t.Fatalf("the matrix runs %q twice", name)
-		}
-		seen[name], seen[artifact] = true, true
-		if entry.PostgresSourceImage != line.Image {
-			t.Fatalf("job %q runs %q, want %s", name, entry.PostgresSourceImage, line.Image)
-		}
-		if entry.PostgresImageCreated != line.ImageCreated {
-			t.Fatalf("job %q holds the image to %q, want %s", name, entry.PostgresImageCreated, line.ImageCreated)
-		}
-		if !strings.Contains(name, "on PostgreSQL 18") {
-			t.Fatalf("job %q does not say which line it runs", name)
-		}
-		for _, leftOut := range line.LeftOut {
-			if entry.Suite == leftOut.Suite {
-				t.Fatalf("the matrix runs %s, which the line leaves out", entry.Suite)
-			}
-		}
-	}
-	// A MySQL line's jobs hand the driver the MySQL image, leave PostgreSQL on
-	// its default, and take a name and an artifact of their own.
+	postgresql := catalog.Added[0]
 	mysql := addedDatabaseLine{
-		databaseLine: databaseLine{Engine: "mysql", Line: "9.7.x", Image: "mysql:9.7@sha256:" + strings.Repeat("d", 64)},
+		databaseLine: databaseLine{Engine: "mysql", Line: "12.3.x", Image: "mysql:12.3@sha256:" + strings.Repeat("d", 64)},
 		ImageCreated: "2026-01-02", State: databaseLinePending,
-		LeftOut: []databaseLeftOutSuite{{Suite: "migrations-postgresql", Reason: "It runs PostgreSQL alone."}},
 	}
-	both := catalog
-	both.Added = []addedDatabaseLine{line, mysql}
-	entries, err = databaseLineMatrix(minors, suites, both)
+	// A MariaDB line of the same release runs under engine mysql, hands the
+	// driver its server with its image, and takes names a MySQL line of that
+	// release cannot have.
+	mariadb := mysql
+	mariadb.Server, mariadb.Image, mariadb.ImageCreated = "mariadb", "mariadb:12.3@sha256:"+strings.Repeat("e", 64), "2026-01-03"
+	all := catalog
+	all.Added = []addedDatabaseLine{postgresql, mysql, mariadb}
+	entries, err := databaseLineMatrix(minors, suites, all)
 	if err != nil {
 		t.Fatal(err)
 	}
-	mysqlJobs, taken := 0, map[string]bool{}
-	for _, entry := range entries {
+	if len(entries) != len(all.Added) {
+		t.Fatalf("the matrix holds %d jobs for %d lines, want one each", len(entries), len(all.Added))
+	}
+	want := []struct {
+		name, slug, suite, server   string
+		postgresImage, postgresDate string
+		mysqlImage, mysqlDate       string
+	}{
+		{"Kubernetes 1.37 on PostgreSQL 18 line-smoke-postgresql", "1-37-postgresql-18", "line-smoke-postgresql", "",
+			postgresql.Image, postgresql.ImageCreated, "", ""},
+		{"Kubernetes 1.37 on MySQL 12.3 line-smoke-mysql", "1-37-mysql-12-3", "line-smoke-mysql", "",
+			"", "", mysql.Image, mysql.ImageCreated},
+		{"Kubernetes 1.37 on MariaDB 12.3 line-smoke-mysql", "1-37-mariadb-12-3", "line-smoke-mysql", "mariadb",
+			"", "", mariadb.Image, mariadb.ImageCreated},
+	}
+	taken := map[string]bool{}
+	for index, entry := range entries {
 		name, artifact := "Kubernetes "+entry.Minor+" "+entry.Suite, entry.MinorSlug+"-"+entry.SuiteSlug
 		if acceptance[name] || acceptance[artifact] || taken[name] || taken[artifact] {
 			t.Fatalf("job %q takes a name or an artifact another job has", name)
 		}
 		taken[name], taken[artifact] = true, true
-		if entry.MySQLSourceImage == "" {
-			continue
+		expected := want[index]
+		switch {
+		case name != expected.name || entry.MinorSlug != expected.slug || entry.Suite != expected.suite || entry.SuiteSlug != expected.suite:
+			t.Fatalf("job %d is %q (%s, suite %s), want %q (%s, suite %s)",
+				index, name, entry.MinorSlug, entry.Suite, expected.name, expected.slug, expected.suite)
+		case entry.KubernetesVersion != "1.37.0" || entry.NodeImage != "kindest/node:v1.37.0":
+			t.Fatalf("job %q runs Kubernetes %s on %s, want the newest minor's", name, entry.KubernetesVersion, entry.NodeImage)
+		case entry.SuiteSummary == "":
+			t.Fatalf("job %q says nothing about what it runs", name)
+		case entry.MySQLServer != expected.server:
+			t.Fatalf("job %q names server %q, want %q", name, entry.MySQLServer, expected.server)
+		case entry.PostgresSourceImage != expected.postgresImage || entry.PostgresImageCreated != expected.postgresDate:
+			t.Fatalf("job %q runs PostgreSQL %q built on %q, want %q on %q",
+				name, entry.PostgresSourceImage, entry.PostgresImageCreated, expected.postgresImage, expected.postgresDate)
+		case entry.MySQLSourceImage != expected.mysqlImage || entry.MySQLImageCreated != expected.mysqlDate:
+			t.Fatalf("job %q runs MySQL %q built on %q, want %q on %q",
+				name, entry.MySQLSourceImage, entry.MySQLImageCreated, expected.mysqlImage, expected.mysqlDate)
 		}
-		mysqlJobs++
-		if entry.MySQLSourceImage != mysql.Image || entry.MySQLImageCreated != mysql.ImageCreated {
-			t.Fatalf("job %q runs %q built on %q, want %s on %s", name, entry.MySQLSourceImage, entry.MySQLImageCreated, mysql.Image, mysql.ImageCreated)
-		}
-		if entry.PostgresSourceImage != "" || entry.PostgresImageCreated != "" {
-			t.Fatalf("MySQL job %q also names a PostgreSQL line: %+v", name, entry)
-		}
-		if !strings.Contains(name, "on MySQL 9.7 ") || !strings.HasSuffix(entry.MinorSlug, "-mysql-9-7") {
-			t.Fatalf("job %q (%s) does not say which line it runs", name, entry.MinorSlug)
-		}
-		if entry.Suite == "migrations-postgresql" {
-			t.Fatalf("the matrix runs %s, which the MySQL line leaves out", entry.Suite)
-		}
-	}
-	if want := len(minors) * (len(suites.Suites) - len(mysql.LeftOut)); mysqlJobs != want {
-		t.Fatalf("the matrix holds %d MySQL jobs, want %d", mysqlJobs, want)
-	}
-
-	// A MariaDB line of the same release runs under engine mysql, hands the
-	// driver its server with its image, and takes names a MySQL line of that
-	// release cannot have.
-	mysql.Line, mysql.Image = "12.3.x", "mysql:12.3@sha256:"+strings.Repeat("d", 64)
-	mariadb := mysql
-	mariadb.Server, mariadb.Image = "mariadb", "mariadb:12.3@sha256:"+strings.Repeat("e", 64)
-	both.Added = []addedDatabaseLine{mysql, mariadb}
-	entries, err = databaseLineMatrix(minors, suites, both)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mariadbJobs, taken := 0, map[string]bool{}
-	for _, entry := range entries {
-		name, artifact := "Kubernetes "+entry.Minor+" "+entry.Suite, entry.MinorSlug+"-"+entry.SuiteSlug
-		if taken[name] || taken[artifact] {
-			t.Fatalf("job %q takes a name or an artifact another job has", name)
-		}
-		taken[name], taken[artifact] = true, true
-		if entry.MySQLSourceImage != mariadb.Image {
-			if entry.MySQLServer != "" {
-				t.Fatalf("MySQL job %q names server %q", name, entry.MySQLServer)
-			}
-			continue
-		}
-		mariadbJobs++
-		if entry.MySQLServer != "mariadb" || entry.MySQLImageCreated != mariadb.ImageCreated {
-			t.Fatalf("job %q runs server %q built on %q, want mariadb on %s", name, entry.MySQLServer, entry.MySQLImageCreated, mariadb.ImageCreated)
-		}
-		if !strings.Contains(name, "on MariaDB 12.3 ") || !strings.HasSuffix(entry.MinorSlug, "-mariadb-12-3") {
-			t.Fatalf("job %q (%s) does not say which line it runs", name, entry.MinorSlug)
-		}
-	}
-	if want := len(minors) * (len(suites.Suites) - len(mariadb.LeftOut)); mariadbJobs != want {
-		t.Fatalf("the matrix holds %d MariaDB jobs, want %d", mariadbJobs, want)
 	}
 
 	empty := catalog
 	empty.Added = nil
 	if _, err := databaseLineMatrix(minors, suites, empty); err == nil || !strings.Contains(err.Error(), "no added line") {
 		t.Fatalf("databaseLineMatrix() with no line error = %v", err)
+	}
+	if _, err := databaseLineMatrix(nil, suites, catalog); err == nil || !strings.Contains(err.Error(), "no supported Kubernetes minor") {
+		t.Fatalf("databaseLineMatrix() with no minor error = %v", err)
 	}
 
 	// The fields stay off an ordinary job's document altogether: the plain
@@ -626,6 +550,12 @@ func TestTheDatabaseLineMatrixIsEveryMinorAgainstEverySuiteItKeeps(t *testing.T)
 	for _, field := range []string{"postgres_source_image", "postgres_image_created", "mysql_source_image", "mysql_image_created", "mysql_server"} {
 		if strings.Contains(string(encoded), field) {
 			t.Fatalf("the acceptance matrix carries %s: %s", field, encoded)
+		}
+	}
+	// A push runs the acceptance suites and no line smoke.
+	for _, entry := range e2eSuiteMatrix(minors, suites) {
+		if _, smoke := suites.lineSmoke(entry.Suite); smoke || strings.HasPrefix(entry.Suite, "line-smoke-") {
+			t.Fatalf("the acceptance matrix runs line smoke %s", entry.Suite)
 		}
 	}
 }

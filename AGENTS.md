@@ -322,7 +322,10 @@ Acceptance runs as one job per Kubernetes minor and suite.
 [`support/e2e-suites.json`](support/e2e-suites.json) is where the suites and
 their phases live, and it is the only place they are written down:
 `hack/verify-kubernetes-support.go` builds the CI matrix from it and refuses it
-unless every phase the driver runs belongs to exactly one suite.
+unless every phase the driver runs belongs to exactly one suite or line smoke.
+Only the added database lines run the line smokes declared there, and a push
+never does; [The added database lines](#the-added-database-lines) says what they
+run.
 
 ```bash
 make e2e                                   # every phase, in the driver's order, as before
@@ -422,25 +425,40 @@ baseline plus the supported added lines, row for row.
 `.github/workflows/database-lines.yml` calls `ci.yml` with `database_lines: true`,
 which swaps the acceptance matrix for `-output=database-lines` and changes
 nothing else, on a schedule, on request, and on a pull request that changes that
-workflow or the catalog. A called run belongs to its caller, so a release never
-reads one as a CI run. A line stays `pending` until a run is green on it; then it
-is `supported`, names that run in `evidenceRun`, and takes its row in the table.
-A pull request's run counts only if it concludes: a push cancels it, and so does
-merging or closing the pull request, so wait for the verdict.
+workflow or the catalog. That matrix is one job per added line: the line smoke
+of its engine, on the newest supported minor. A called run belongs to its
+caller, so a release never reads one as a CI run. A line stays `pending` until a
+run is green on it; then it is `supported`, names that run in `evidenceRun`, and
+takes its row in the table. A pull request's run is not evidence: it is recorded
+at the pull request's head, and the `ci.yml` it calls runs at the merge commit
+GitHub makes with the base. Dispatch the workflow on a branch or on `master` for
+a run a line can name.
+
+The baseline carries the complete lifecycle on every minor on every push, so a
+line has to show that its server answers the same paths the same way, and a
+smoke is enough for that. `lineSmokes` in `support/e2e-suites.json` declares one
+per engine. It prepares the data plane, then runs the baseline's own helpers on
+the line: a schema planned, approved, applied and `InSync`; a column dropped
+behind the operator's back, found on a requested read and planned, with nothing
+applied; and a migration's history read, approved and applied.
+`test/e2e/line_smoke_wiring_test.go` holds the smoke to the lifecycle's helpers,
+so the two cannot drift apart. A smoke's phase belongs to no suite, and the
+acceptance matrix never runs it.
 
 The release preflight reads each supported line's `evidenceRun` through
-`hack/releaseverify`: that line's jobs and the jobs every line shares, not the
-run's conclusion, because a failed cell on another line fails the run's gate. The
-run's commit has to name the same image, and the run has to cover this commit's
-minors and suites, so a re-pin or a new minor needs a new run.
+`hack/releaseverify`: that line's smoke job on this commit's newest minor and
+the jobs every line shares, not the run's conclusion, because a failed smoke on
+another line fails the run's gate. The `ci.yml` the run called has to have run
+at the run's commit, and that commit has to name the same image and pin this
+commit's Ptah executor digest. The job has to carry this commit's newest minor,
+so a re-pin of either, or a new minor, needs a new run.
 
-Leave a suite out only when the driver hands every one of its phases another
-engine, which the verifier checks. The tag of a line's image has to name its major
-version: the driver and the data plane hold both PostgreSQL servers to it, so a
-run cannot report a line it did not reach.
+The tag of a line's image has to name its major version: the driver and the
+data plane hold both PostgreSQL servers to it, so a run cannot report a line it
+did not reach.
 
 A line of a server other than its engine's own names it in `server`: MariaDB,
-under engine `mysql`. Every phase of the engine runs on it, and its jobs,
+under engine `mysql`. The smoke of its engine runs on it, and its jobs,
 artifacts and readings are named after the server, so MariaDB 12.3 and a MySQL
 12.3 would be two lines.
 

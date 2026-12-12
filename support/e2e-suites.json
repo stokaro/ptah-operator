@@ -3,7 +3,7 @@
     "The acceptance suites, and the only place their membership is written down.",
     "hack/verify-kubernetes-support.go emits the CI matrix from this file and",
     "refuses it unless every phase hack/e2e-kind.sh runs belongs to exactly one",
-    "suite, so a suite that lost a phase is a failed check rather than a green",
+    "suite or line smoke, so a suite that lost a phase is a failed check rather than a green",
     "run that proved less. hack/e2e-kind.sh reads the same file to decide which",
     "phases E2E_SUITE names.",
     "",
@@ -74,7 +74,17 @@
     "the worker everything else runs on would take the manager, the",
     "databases and the registry down with it. A suite declares it exactly when",
     "it runs a phase that isolates a node beyond its preparation boundary, and",
-    "make e2e with no suite named gets it whenever any suite does."
+    "make e2e with no suite named gets it whenever any suite does.",
+    "",
+    "lineSmokes are suites only the Added database lines workflow runs, one",
+    "for each engine, on the newest supported minor, against an added release",
+    "line's server: a schema planned, approved, applied and in sync, a change",
+    "made behind its back found and planned without being applied, and a",
+    "migration's history read, approved and applied. They run the rows the",
+    "baseline's acceptance runs, through the same helpers, and prepare with the",
+    "data plane like the migration suites. A push runs none of them: make e2e",
+    "with no suite named and the CI matrix read suites alone, and a phase a",
+    "line smoke runs belongs to no suite."
   ],
   "suites": [
     {
@@ -179,6 +189,24 @@
       "phases": ["migration-faults-mysql"],
       "prepare": ["dataplane"],
       "isolationWorker": true
+    }
+  ],
+  "lineSmokes": [
+    {
+      "name": "line-smoke-postgresql",
+      "slug": "line-smoke-postgresql",
+      "summary": "Schema apply and drift and a migration apply on an added PostgreSQL line",
+      "engine": "postgresql",
+      "phases": ["line-smoke-postgresql"],
+      "prepare": ["dataplane"]
+    },
+    {
+      "name": "line-smoke-mysql",
+      "slug": "line-smoke-mysql",
+      "summary": "Schema apply and drift and a migration apply on an added MySQL or MariaDB line",
+      "engine": "mysql",
+      "phases": ["line-smoke-mysql"],
+      "prepare": ["dataplane"]
     }
   ]
 }
