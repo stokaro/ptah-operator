@@ -27,7 +27,9 @@ const (
 	exitTimedOut = 7
 	// exitWillNotReach covers a wait the resource ended: it recorded an
 	// outcome the target cannot follow, it is being deleted, or another
-	// resource now holds its name.
+	// resource now holds its name. For acknowledge --wait it is the operator
+	// answering Stale, or an acknowledgment or migration that went away, so
+	// nothing will answer.
 	exitWillNotReach = 8
 )
 

@@ -32,9 +32,10 @@ Unresolved run:       Partial, recorded 2026-11-12T17:23:02Z
   nothing wrong and settles a record that was telling the truth.
   Establish what the run did there first. A history read of that database that
   finds nothing of the artifact left to apply clears the record by itself. If
-  the database is accounted for and still has work pending, settle it with a
-  PtahMigrationRunAcknowledgment naming migration UID details-uid and the
-  operation above.
+  the database is accounted for and still has work pending, acknowledge the
+  operation above as yourself:
+    kubectl ptah acknowledge migration/orders -n application \
+      --operation sha256:ebb57d14e23606b70f6778129a495af49468c9c12cdcb32c71e633469493c614
   The operations guide has the procedure, under "A migration run nobody
   accounted for".
 

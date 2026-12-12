@@ -3,11 +3,14 @@
 package e2e
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -20,6 +23,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	ptahv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
@@ -365,7 +369,8 @@ func (m *migrationRun) assertUnresolvedRunSurvivesAnotherRefusal(jobName, jobUID
 // it, the controller takes it only for the run it names, and the resolution
 // names that person. The person is a name the cluster has never seen, in a
 // group bound here to the approver ClusterRole the chart ships, so what lets
-// them acknowledge is the release's own RBAC.
+// them acknowledge is the release's own RBAC. The person writes it the way the
+// migration view tells them to, with kubectl ptah acknowledge.
 func (m *migrationRun) assertUnresolvedRunAcknowledgedByAPerson() {
 	m.t.Helper()
 	name := m.uncertainMigration()
@@ -373,7 +378,7 @@ func (m *migrationRun) assertUnresolvedRunAcknowledgedByAPerson() {
 	if current.Status.UnresolvedRun == nil {
 		m.fatalf("%s carries no unresolved run to acknowledge", name)
 	}
-	m.acknowledgeUnresolvedRun(name, current.Status.UnresolvedRun.OperationID)
+	m.settleUnresolvedRun(name, current.Status.UnresolvedRun.OperationID, m.acknowledgeWithThePlugin)
 }
 
 // acknowledgeUnresolvedRun uses the installed approver role to account for
@@ -381,6 +386,20 @@ func (m *migrationRun) assertUnresolvedRunAcknowledgedByAPerson() {
 // establish that the run can no longer write and inspect its database effects
 // before asking a person to settle it.
 func (m *migrationRun) acknowledgeUnresolvedRun(name, operation string) {
+	m.t.Helper()
+	m.settleUnresolvedRun(name, operation, m.createAcknowledgment)
+}
+
+// acknowledgmentWrite writes the acknowledgment of one run as the person,
+// under the name given, and returns once it is stored.
+type acknowledgmentWrite func(acknowledger client.Client, migration *ptahv1alpha1.PtahMigration,
+	operation, acknowledgmentName, person, group string)
+
+// settleUnresolvedRun holds a run nobody accounted for to the refusals of the
+// hands that used to settle it, has write acknowledge it as a person the
+// approver role is bound to, and holds the resource to settling it in that
+// person's name and reading its database again.
+func (m *migrationRun) settleUnresolvedRun(name, operation string, write acknowledgmentWrite) {
 	m.t.Helper()
 	current := m.migration(name)
 	if operation == "" || current.Status.UnresolvedRun == nil || current.Status.UnresolvedRun.OperationID != operation {
@@ -460,18 +479,7 @@ func (m *migrationRun) acknowledgeUnresolvedRun(name, operation string) {
 	acknowledger, err := m.cluster.As(rest.ImpersonationConfig{UserName: person, Groups: []string{group}})
 	m.check(err, "act as %s", person)
 	m.logf("acknowledging the %s run as %s", m.engine.kind, person)
-	if err := harness.CreateAfterRoleBinding(m.ctx, acknowledger, &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": ptahSchemaAPIVersion, "kind": "PtahMigrationRunAcknowledgment",
-		"metadata": map[string]any{"namespace": m.in.TestNamespace, "name": acknowledgmentName},
-		"spec": map[string]any{
-			"migrationRef": map[string]any{"name": name, "uid": string(current.UID)},
-			"operationID":  operation,
-		},
-	}}, client.FieldOwner(harness.FieldOwner), client.FieldValidation("Strict")); err != nil {
-		m.scan([]byte(err.Error()), "the refused acknowledgment")
-		_, _ = fmt.Fprintln(os.Stderr, err.Error())
-		m.fatalf("%s could not acknowledge the run of %s", person, name)
-	}
+	write(acknowledger, current, operation, acknowledgmentName, person, group)
 
 	// The document that matched is the one held to the rest of the claim.
 	var acknowledged, last *ptahv1alpha1.PtahMigration
@@ -514,6 +522,87 @@ func (m *migrationRun) acknowledgeUnresolvedRun(name, operation string) {
 		m.fatalf("%s did not read its database again after the acknowledgment", name)
 	}
 	m.logf("PASS %s refused a status write and settled its run in the name of %s", m.engine.kind, person)
+}
+
+// createAcknowledgment creates the acknowledgment through the API, as the
+// person, once the RoleBinding authorizes it.
+func (m *migrationRun) createAcknowledgment(acknowledger client.Client, migration *ptahv1alpha1.PtahMigration,
+	operation, acknowledgmentName, person, _ string,
+) {
+	m.t.Helper()
+	if err := harness.CreateAfterRoleBinding(m.ctx, acknowledger, &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": ptahSchemaAPIVersion, "kind": "PtahMigrationRunAcknowledgment",
+		"metadata": map[string]any{"namespace": m.in.TestNamespace, "name": acknowledgmentName},
+		"spec": map[string]any{
+			"migrationRef": map[string]any{"name": migration.Name, "uid": string(migration.UID)},
+			"operationID":  operation,
+		},
+	}}, client.FieldOwner(harness.FieldOwner), client.FieldValidation("Strict")); err != nil {
+		m.scan([]byte(err.Error()), "the refused acknowledgment")
+		_, _ = fmt.Fprintln(os.Stderr, err.Error())
+		m.fatalf("%s could not acknowledge the run of %s", person, migration.Name)
+	}
+}
+
+// acknowledgeWithThePlugin writes the acknowledgment with kubectl ptah
+// acknowledge --wait, as the person: the command reads the migration, writes
+// the run it records, bound to the operation this row established, prints
+// the identity admission stamped, and waits for the operator to take it. The
+// plugin takes no impersonation flags, so the person is a kubeconfig of their
+// own, the administrator's credentials impersonating them. The RoleBinding
+// reaches each API server's authorizer on its own clock, and until it has the
+// command is refused before it writes anything; that refusal alone is run
+// again.
+func (m *migrationRun) acknowledgeWithThePlugin(_ client.Client, migration *ptahv1alpha1.PtahMigration,
+	operation, acknowledgmentName, person, group string,
+) {
+	m.t.Helper()
+	administrator, err := clientcmd.LoadFromFile(m.in.Kubeconfig)
+	m.check(err, "read the kubeconfig %s", m.in.Kubeconfig)
+	m.check(clientcmd.ResolveLocalPaths(administrator), "resolve the paths of the kubeconfig %s", m.in.Kubeconfig)
+	config, err := impersonatingKubeconfig(administrator, person, []string{group})
+	m.check(err, "build a kubeconfig for %s", person)
+	kubeconfig := filepath.Join(m.workDir, "kubeconfig-acknowledger-"+m.engine.name)
+	m.check(clientcmd.WriteToFile(*config, kubeconfig), "write the kubeconfig for %s", person)
+	defer func() { _ = os.Remove(kubeconfig) }()
+
+	var (
+		code           int
+		stdout, stderr bytes.Buffer
+	)
+	err = harness.Wait(m.ctx, "the new RoleBinding to authorize kubectl ptah acknowledge", time.Minute, time.Second,
+		func(context.Context) (bool, string, error) {
+			stdout.Reset()
+			stderr.Reset()
+			// The command's own context is the phase's: its wait is bounded
+			// by --wait-timeout, not by how long this retry may run.
+			command := exec.CommandContext(m.ctx, m.kubectlPtah, "acknowledge", "migration/"+migration.Name, //nolint:gosec // The phase's own build.
+				"--operation", operation, "--name", acknowledgmentName, "--wait", "--wait-timeout", waitTimeout.String(),
+				"--kubeconfig", kubeconfig, "-n", m.in.TestNamespace)
+			command.Stdout, command.Stderr = &stdout, &stderr
+			code = 0
+			if err := command.Run(); err != nil {
+				var exit *exec.ExitError
+				if !errors.As(err, &exit) {
+					return false, "", fmt.Errorf("run kubectl ptah acknowledge: %w", err)
+				}
+				code = exit.ExitCode()
+			}
+			if acknowledgeRefusedByAuthorizer(code, stderr.String(), person) {
+				return false, "waiting for the acknowledger's permissions: " + strings.TrimSpace(stderr.String()), nil
+			}
+			return true, "", nil
+		})
+	m.scan(stdout.Bytes(), "the kubectl ptah acknowledge report")
+	m.scan(stderr.Bytes(), "the kubectl ptah acknowledge errors")
+	if err != nil || code != 0 {
+		_, _ = fmt.Fprintf(os.Stderr, "kubectl ptah acknowledge exited %d\n%s%s", code, stdout.String(), stderr.String())
+		m.fatalf("%s could not acknowledge the run of %s with kubectl ptah acknowledge: %v", person, migration.Name, err)
+	}
+	if err := acknowledgeCommandReport(stdout.String(), m.in.TestNamespace, acknowledgmentName, person, operation); err != nil {
+		_, _ = fmt.Fprint(os.Stderr, stdout.String())
+		m.fatalf("kubectl ptah acknowledge of %s: %v", migration.Name, err)
+	}
 }
 
 // printScanned prints a credential-free projection on standard error, or says

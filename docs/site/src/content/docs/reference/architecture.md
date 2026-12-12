@@ -105,7 +105,7 @@ Five programs ship from `cmd/`:
 | `ptah-runner` | Runs inside every operation Pod: validates inputs, bounds output, redacts credentials, frames the result |
 | `ptah-cert-rotator` | Issues and replaces the webhook serving certificates |
 | `ptah-crd-manager` | The Helm hook and the runtime verifier: the reconcile that checks the stored state, stops the previous runtime when the manager image changes and updates the CRDs, on install, upgrade and rollback alike, and the init container that holds a manager until its CRDs and admission singleton match |
-| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, prints the census of a database realm, creates the approval of a plan a person reviewed, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
+| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, prints the census of a database realm, creates the approval of a plan a person reviewed and the acknowledgment of a migration run nobody accounted for, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
 
 ### What the manager keeps in memory
 
@@ -168,8 +168,9 @@ The migration family has an eighth kind for its second decision.
 recorded in `status.unresolvedRun`: an Apply whose effect on the database
 nobody established. Admission stamps who created it, the controller takes it
 only for the run it names, and the migration's `status.resolvedRun` names that
-person. It replaces a hand-written status update, which needed the manager's
-own authority and recorded nobody; the chart now refuses a write to the status
+person. `kubectl ptah acknowledge` writes it from the status it read. It
+replaces a hand-written status update, which needed the manager's own
+authority and recorded nobody; the chart now refuses a write to the status
 subresource of every operator kind from anyone but the manager. See
 [A migration run nobody accounted for](../../use/operations/#a-migration-run-nobody-accounted-for).
 
@@ -269,6 +270,7 @@ is the one to change when the contract changes.
 | Reading a stored plan back, for `kubectl ptah` and other programs | `pkg/planread` |
 | Read-only views behind `kubectl ptah` | `internal/planview`, `internal/schemaview`, `internal/migrationview`, `internal/historyview`, `internal/realmview`, `internal/sourceview`, `internal/statusview` |
 | The approval behind `kubectl ptah approve`, bound to the plan a person reviewed | `internal/approve` |
+| The acknowledgment behind `kubectl ptah acknowledge`, bound to the run a migration records as unresolved | `internal/acknowledge` |
 | Suspend, resume, refresh, set-source, settle and wait behind `kubectl ptah`, and what became of a change | `internal/operate` |
 | How a plugin command reads the API server's refusal of its write | `internal/apirefusal` |
 | The lifecycle journal, and its copy on the manager's standard output | `internal/lifecyclejournal`, `internal/journallog` |

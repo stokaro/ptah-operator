@@ -123,6 +123,11 @@ func TestRenderTextKeepsTheLastRunApartFromTheUnresolvedHold(t *testing.T) {
 			"  Job:                ptah-m-apply-e2e-uncertain-mysql-04d370d4ccc65a4c, UID 2cde010b-1e46-46af-a3fb-35a75edacc7f\n" +
 			"  Plan:               ptah-mplan-8f517ba4f0200f2a4e095b65, UID 04800e23-c41a-40ff-9745-c77de45237b1\n" +
 			"  Database:           sha256:dd3598d94799d326af49fb6f455ea24c3959af067ca4cff5219f1987480e4abd (target identity digest)\n",
+		// The command is printed whole, bound to the operation the block
+		// names, so a person who copies it writes that run or nothing.
+		"  operation above as yourself:\n" +
+			"    kubectl ptah acknowledge migration/e2e-uncertain-mysql -n team-a \\\n" +
+			"      --operation sha256:9d8a95ebef8319572f9c4f38853a5a4815316e07f83f56865f9f7cab742dcded\n",
 		"\nkubectl ptah history migration/e2e-uncertain-mysql -n team-a prints its lifecycle history and every decision that names it.\n",
 		"kubectl events -n team-a --for ptahmigration/e2e-uncertain-mysql prints its Events.\n",
 	} {
@@ -132,14 +137,14 @@ func TestRenderTextKeepsTheLastRunApartFromTheUnresolvedHold(t *testing.T) {
 	}
 	// The guidance is prose wrapped to the terminal, so it is read as words.
 	// Reads go on while the record stands; the database is the only one the
-	// run can have changed; and the acknowledgment takes the UID and operation
-	// printed here.
+	// run can have changed; and the acknowledgment names the operation printed
+	// here.
 	prose := strings.Join(strings.Fields(text), " ")
 	for _, want := range []string{
 		"While this record stands no plan is published and no Apply is dispatched; resolve, verify and the history read go on.",
 		"The runner starts nothing against a database other than its plan's, so the run changed this one or none.",
 		"A reader who inspects another database, such as a replica or a restored copy, finds nothing wrong and settles a record that was telling the truth.",
-		"settle it with a PtahMigrationRunAcknowledgment naming migration UID migration-uid and the operation above.",
+		"If the database is accounted for and still has work pending, acknowledge the operation above as yourself:",
 		`The operations guide has the procedure, under "A migration run nobody accounted for".`,
 	} {
 		if !strings.Contains(prose, want) {
@@ -152,12 +157,16 @@ func TestRenderTextKeepsTheLastRunApartFromTheUnresolvedHold(t *testing.T) {
 		t.Fatalf("the hold was read as a gate in front of the reading:\n%s", text)
 	}
 	// The guidance is wrapped for a terminal: every line of it that is not a
-	// field fits 78 columns.
+	// field or the command fits 78 columns.
 	_, block, _ := strings.Cut(text, "\nUnresolved run:")
 	block, _, _ = strings.Cut(block, "\n\n")
-	wrapped := 0
+	wrapped, commands := 0, 0
 	for _, line := range strings.Split(block, "\n")[1:] {
 		if guidanceField.MatchString(line) {
+			continue
+		}
+		if guidanceCommand.MatchString(line) {
+			commands++
 			continue
 		}
 		wrapped++
@@ -167,6 +176,9 @@ func TestRenderTextKeepsTheLastRunApartFromTheUnresolvedHold(t *testing.T) {
 	}
 	if wrapped < 5 {
 		t.Fatalf("read %d guidance lines, so the width check held almost nothing:\n%s", wrapped, block)
+	}
+	if commands != 2 {
+		t.Fatalf("read %d lines of the acknowledge command, not its two:\n%s", commands, block)
 	}
 	// The run nobody accounted for has no retry to offer.
 	for _, unwanted := range []string{"retry", "Retry", "rerun", "delete"} {
@@ -746,6 +758,10 @@ func TestRenderJSONKeepsItsEarlierFields(t *testing.T) {
 
 // guidanceField is a "  Label:  value" line of a run block.
 var guidanceField = regexp.MustCompile(`^  [A-Z][A-Za-z ]*: +[^ ]`)
+
+// guidanceCommand is a line of the command a run block prints whole: the
+// command itself, indented four spaces, or its continuation, indented six.
+var guidanceCommand = regexp.MustCompile(`^(    kubectl ptah acknowledge migration/[^ ]+ -n [^ ]+ \\|      --operation sha256:[0-9a-f]{64})$`)
 
 func render(t *testing.T, view migrationview.View, format migrationview.Format) string {
 	t.Helper()

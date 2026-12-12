@@ -1,0 +1,13 @@
+Acknowledging the unresolved run of ptahmigration/storefront in namespace demo.
+  Outcome:   Unknown, recorded 2026-10-01T08:30:00Z
+  Operation: sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+  Job:       ptah-m-apply-storefront-1, UID job-uid
+  Plan:      ptah-mplan-1, UID plan-uid
+  Database:  sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff (target identity digest)
+It is the run --operation names.
+An acknowledgment says you accounted for what this run did to that database. It is a statement, not proof that the data is correct: it repairs nothing and approves no plan. The operator reads the database again before it plans anything, and plans what is still pending. Under spec.policy.apply OnApproval that plan waits for an approval: kubectl ptah approve migration/storefront -n demo reviews it.
+Acknowledged: PtahMigrationRunAcknowledgment demo/storefront-accounted-for, recorded by admission as alice@example.com at 2026-10-01T09:30:00Z.
+It names operation sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd of migration storefront, UID uid-storefront.
+The operator took acknowledgment storefront-accounted-for: Consumed=True (RunAcknowledged): The acknowledgment settled the unresolved run it names.
+  Settled run: Unknown run sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd, by acknowledgment storefront-accounted-for from alice@example.com at 2026-10-01T09:31:00Z
+It reads the database again before it plans anything. kubectl ptah migration storefront -n demo shows what it plans next.

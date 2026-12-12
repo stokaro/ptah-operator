@@ -714,7 +714,9 @@ that access is used with is `kubectl ptah`. Its read commands only read: they
 need `get` on the schema, the plan and its chunks and nothing else, and list
 approvals only where `list` on them is granted. `kubectl ptah approve` creates
 an approval as the person who runs it, and needs `create` on the approval kinds
-as well. `kubectl ptah suspend`, `resume`, `refresh`, `set-source` and `settle`
+as well. `kubectl ptah acknowledge` creates the acknowledgment of a migration's
+unresolved run the same way, and needs `get` on the migration and `create` on
+`ptahmigrationrunacknowledgments`. `kubectl ptah suspend`, `resume`, `refresh`, `set-source` and `settle`
 patch the resource as the person who runs them, and need `patch` on it, which no
 field narrows: an identity that may suspend a resource or point it at another
 artifact may edit the rest of its spec too, so grant it with the desired-state
