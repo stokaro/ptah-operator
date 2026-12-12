@@ -526,8 +526,9 @@ func (l *lab) buildTools(t *testing.T, architecture, work string) string {
 		writeTree(t, filepath.Join(work, "https-files", name), content, 0o444)
 	}
 	for name, spec := range map[string]func() (string, error){
-		"spec/main.json":      func() (string, error) { return gitfixture.SpecDocument(gitfixture.RepositorySpec(2)) },
-		"spec/rewritten.json": func() (string, error) { return gitfixture.SpecDocument(gitfixture.RewrittenSpec()) },
+		"spec/main.json":        func() (string, error) { return gitfixture.SpecDocument(gitfixture.RepositorySpec(2)) },
+		"spec/rewritten.json":   func() (string, error) { return gitfixture.SpecDocument(gitfixture.RewrittenSpec()) },
+		"spec/" + gitBoundsSpec: func() (string, error) { return gitfixture.SpecDocument(gitBoundsRepository()) },
 	} {
 		document, err := spec()
 		if err != nil {

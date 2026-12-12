@@ -33,11 +33,56 @@ type Spec struct {
 // CommitSpec is one commit: its message, every file of its tree, and the
 // submodules in it, each a path and the commit id it links to. A submodule's
 // commit is not in this repository, as it would not be in a real one.
+// Generated are files the tree holds beside Files, described rather than
+// spelled out, for a tree too large to keep in a spec.
 type CommitSpec struct {
 	Message    string            `json:"message"`
 	Files      map[string]string `json:"files"`
 	Submodules map[string]string `json:"submodules,omitempty"`
+	Generated  []GeneratedFiles  `json:"generated,omitempty"`
 }
+
+// GeneratedFiles are Count files in Directory, named by their index from 1
+// as migrations are, 0000000001_generated.up.sql and on. Each is Size bytes,
+// but the last is Last bytes when Last is not zero. Each starts with a
+// comment naming its index, so no two are the same, and is padded with
+// comment lines.
+type GeneratedFiles struct {
+	Directory string `json:"directory"`
+	Count     int    `json:"count"`
+	Size      int    `json:"size"`
+	Last      int    `json:"last,omitempty"`
+}
+
+const generatedPadding = "-- padding\n"
+
+// Files are the generated files by their path in the tree.
+func (g GeneratedFiles) Files() (map[string]string, error) {
+	switch {
+	case g.Count < 1:
+		return nil, fmt.Errorf("generated files in %q: a count of %d", g.Directory, g.Count)
+	case g.Size < len(generatedHeader(g.Count)) || (g.Last != 0 && g.Last < len(generatedHeader(g.Count))):
+		return nil, fmt.Errorf("generated files in %q: a size too small to tell %d files apart", g.Directory, g.Count)
+	}
+	files := make(map[string]string, g.Count)
+	var content strings.Builder
+	for index := 1; index <= g.Count; index++ {
+		size := g.Size
+		if index == g.Count && g.Last != 0 {
+			size = g.Last
+		}
+		content.Reset()
+		content.Grow(size)
+		content.WriteString(generatedHeader(index))
+		for content.Len() < size {
+			content.WriteString(generatedPadding[:min(len(generatedPadding), size-content.Len())])
+		}
+		files[path.Join(g.Directory, fmt.Sprintf("%010d_generated.up.sql", index))] = content.String()
+	}
+	return files, nil
+}
+
+func generatedHeader(index int) string { return fmt.Sprintf("-- generated file %010d\n", index) }
 
 // Repository is a built Spec.
 type Repository struct {
@@ -89,7 +134,11 @@ func Build(spec Spec) (*Repository, error) {
 	repository := &Repository{storage: memory.NewStorage(), refs: map[plumbing.ReferenceName]plumbing.Hash{}}
 	var parent plumbing.Hash
 	for index, commit := range spec.Commits {
-		tree, err := repository.writeTree(commit.Files, commit.Submodules)
+		files, err := commit.files()
+		if err != nil {
+			return nil, fmt.Errorf("commit %d: %w", index, err)
+		}
+		tree, err := repository.writeTree(files, commit.Submodules)
 		if err != nil {
 			return nil, fmt.Errorf("commit %d: %w", index, err)
 		}
@@ -112,6 +161,30 @@ func Build(spec Spec) (*Repository, error) {
 		repository.refs[plumbing.NewTagReferenceName(name)] = repository.commits[index]
 	}
 	return repository, nil
+}
+
+// files are every file of the commit's tree, the generated ones included.
+func (c CommitSpec) files() (map[string]string, error) {
+	if len(c.Generated) == 0 {
+		return c.Files, nil
+	}
+	files := make(map[string]string, len(c.Files))
+	for name, content := range c.Files {
+		files[name] = content
+	}
+	for _, generated := range c.Generated {
+		more, err := generated.Files()
+		if err != nil {
+			return nil, err
+		}
+		for name, content := range more {
+			if _, taken := files[name]; taken {
+				return nil, fmt.Errorf("%s is generated and spelled out both", name)
+			}
+			files[name] = content
+		}
+	}
+	return files, nil
 }
 
 type encodable interface {

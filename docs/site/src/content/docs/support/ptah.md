@@ -523,6 +523,14 @@ Decide whether the move is wanted, then change `want` beside the row. A plan the
 manager reads as neither destructive nor a change of privileges runs unattended
 under `apply: Always`, so read any row that moves there as a finding.
 
+The `git-bounds` rows fetch a Git selection of exactly 1,000 files and 64 MiB
+through the fetch step of a Job, its volumes at the sizes the builder gives them,
+and the same selection with one byte more and with one file more. The first has to
+pass and the other two have to be refused with Ptah's reason. They write no
+capture. A release that moves either bound fails them, and the builder sizes the
+Git fetch volumes from those bounds, so move `PtahGitContentBytes` in
+`internal/workload/git_source.go` in the same change.
+
 `make runner-harness` runs the same rows and compares. A change of shape is any
 difference left once the volatile values are masked: a field added, removed or
 retyped, an element added or removed, a contract version, an outcome, an exit

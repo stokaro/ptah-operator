@@ -26,9 +26,10 @@ const releasedJobDirectory = "testdata/jobs-v0.2.10"
 // A Job v0.2.10 dispatched is still running when the manager is upgraded, and
 // the new manager holds it to the Job its claim rebuilds. Every golden case is
 // read back in the released shape, and the rebuilt Job, rewritten, has to be
-// that Job byte for byte. A case that declares rebuildAdds is a Job this
-// release cannot confirm: the rewritten rebuild has to differ from it, and be
-// it byte for byte once exactly those variables are taken out.
+// that Job byte for byte. A case that declares rebuildAdds or rebuildResizes
+// is a Job this release cannot confirm: the rewritten rebuild has to differ
+// from it, and be it byte for byte once exactly those variables are taken out
+// and those volumes are given their released sizes.
 //
 // The released Jobs are built for the fixtures' Ptah version, so a case built
 // for another (ptahVersion) has none.
