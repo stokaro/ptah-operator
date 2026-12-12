@@ -244,10 +244,13 @@ const largestPageBytes = 64 << 10
 // sourcecontent.MaxFiles files, each rounded up to a page.
 const selectedFilesBytes = sourcearchive.MaxSelectedBytes + sourcecontent.MaxFiles*largestPageBytes
 
-// ptahHTTPSDownloadBytes is what Ptah's HTTPS pull downloads at most: its
-// internal/httpsource.MaxDownloadBytes in the pinned release. The pull
-// writes one byte past it to learn that a download is larger.
-const ptahHTTPSDownloadBytes = 64 << 20
+// PtahHTTPSDownloadBytes is what Ptah's HTTPS pull downloads at most: its
+// internal/httpsource.MaxDownloadBytes in the pinned release, whatever the
+// format. A download that declares no length is written one byte past it
+// before the pull knows it is larger. The runner harness fetches a download
+// of exactly this many bytes, and one byte more, against the pinned image, so
+// a release that moves the bound fails there rather than in a cluster.
+const PtahHTTPSDownloadBytes = 64 << 20
 
 // httpsFetchVolumes are sized from what Ptah's HTTPS pull and the runner
 // admit, so an HTTPS fetch is refused by a bound and never runs out of space.
@@ -256,7 +259,7 @@ const ptahHTTPSDownloadBytes = 64 << 20
 // writes for the runner to read; the source volume holds those files again.
 var httpsFetchVolumes = fetchVolumeSizes{
 	source: selectedFilesBytes,
-	work:   runner.MaxTrustFileBytes + largestPageBytes + max(ptahHTTPSDownloadBytes+largestPageBytes, selectedFilesBytes),
+	work:   runner.MaxTrustFileBytes + largestPageBytes + max(PtahHTTPSDownloadBytes+largestPageBytes, selectedFilesBytes),
 }
 
 // remoteFetch builds the init container a Git, an HTTPS or an S3 fetch runs

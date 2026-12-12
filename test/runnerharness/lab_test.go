@@ -1224,19 +1224,21 @@ func (l *lab) serveGit(t *testing.T, spec string) {
 }
 
 // serveHTTPS runs the download server on 443 under both of its names, with
-// the run's token as the Basic password and as the Bearer token. It returns
-// when a public pull succeeds.
+// the run's token as the Basic password and as the Bearer token, and the
+// downloads the https-bounds rows read generated rather than stored. It
+// returns when a public pull succeeds.
 func (l *lab) serveHTTPS(t *testing.T) {
 	t.Helper()
 	server := l.name("https")
 	l.docker.quiet(t, "rm", "--force", server)
-	l.docker.must(t, nil, "run", "--detach", "--pull", "never", "--name", server,
+	args := append([]string{"run", "--detach", "--pull", "never", "--name", server,
 		"--network", l.network, "--network-alias", httpsHost, "--network-alias", otherHTTPSHost,
 		"--read-only", "--user", "65532:65532", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
 		"--entrypoint", "/e2e-https-server", l.images.tools,
 		"-root", "/https-files", "-listen", ":443", "-tls-certificate", "/keys/tls.crt", "-tls-key", "/keys/tls.key",
 		"-basic-user", httpsUser, "-basic-password-file", "/keys/token", "-token-file", "/keys/token",
-		"-other-origin", "https://"+otherHTTPSHost)
+		"-other-origin", "https://" + otherHTTPSHost}, httpsBoundsServed()...)
+	l.docker.must(t, nil, args...)
 	probe := httpsPullRow{name: "probe", family: "schema", access: "public", file: httpsfixture.SchemaFile,
 		format: "file", selected: httpsfixture.SchemaFile}
 	for range 30 {

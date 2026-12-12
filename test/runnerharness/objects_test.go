@@ -115,7 +115,7 @@ func (l *lab) gitSSH(path string, ref operatorv1alpha1.GitRef) *operatorv1alpha1
 
 // cluster is what a Pod reads from the API server in a real run: the database
 // Secret of this row, the verification policy, the Git credentials and trust,
-// and the plan's chunks.
+// the HTTPS trust, and the plan's chunks.
 func (l *lab) cluster(url string, policy []byte, chunks map[string]map[string][]byte) runnerharness.Cluster {
 	cluster := runnerharness.Cluster{
 		Secrets: map[string]map[string][]byte{
@@ -135,6 +135,7 @@ func (l *lab) cluster(url string, policy []byte, chunks map[string]map[string][]
 			policyConfigMap:     {policyKey: policy},
 			"harness-git-ca":    {"ca.pem": l.keys.CAPEM},
 			"harness-git-hosts": {"known_hosts": l.keys.KnownHosts},
+			httpsCAConfigMap:    {"ca.pem": l.keys.CAPEM},
 		},
 	}
 	for name, data := range chunks {

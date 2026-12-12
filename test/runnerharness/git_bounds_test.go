@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	batchv1 "k8s.io/api/batch/v1"
+
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/runner"
 	"github.com/stokaro/ptah-operator/internal/sourcebinding"
@@ -67,12 +69,8 @@ func gitBoundsRepository() gitrepo.Spec {
 	}
 }
 
-// gitBounds runs each row's fetch as a migration's History runs it: the
-// fetch-git-source container of the Job the builder makes, with the runner
-// from this commit, its volumes memory-backed at the sizes the Job gives
-// them. It runs that container alone, so the source volume is the fetch's own
-// tmpfs rather than a volume shared with the operation, and nothing reads
-// the thousand files afterwards.
+// gitBounds runs each row's fetch as a migration's History runs it, alone,
+// so nothing reads the thousand files afterwards.
 //
 // The rows add nothing to the captures: the pull's report lists a thousand
 // generated files, and the documents a Git pull prints are captured by the
@@ -111,42 +109,7 @@ func gitBounds(t *testing.T, l *lab) {
 				URL: git.URL, Ref: git.Ref, Path: git.Path, Commit: built.Commit(row.commit).String(), ContentDigest: content,
 			})}
 			job := run.build(run.reads(name, operatorv1alpha1.MigrationOperationHistory), nil)
-			pod, err := runnerharness.Translate(job, l.cluster(run.url, nil, nil))
-			if err != nil {
-				t.Fatal(err)
-			}
-			index := slices.IndexFunc(pod.Containers, func(container runnerharness.Container) bool { return container.Name == gitFetchContainer })
-			if index < 0 {
-				t.Fatalf("%s: the Job has no %s container", name, gitFetchContainer)
-			}
-			fetch := pod.Containers[index]
-			pod.Containers = []runnerharness.Container{fetch}
-			var transcript struct {
-				refusal string
-				child   *runnerharness.Child
-				ok      bool
-				stdout  []byte
-			}
-			l.withVolumes(t, name, pod, "", func(mounts map[string]podVolume) {
-				for _, volume := range []string{fetchWorkName, sourceVolumeName} {
-					if mounts[volume].tmpfs == "" {
-						t.Fatalf("%s: the %s volume is not a memory volume of the Job's size: %+v", name, volume, mounts[volume])
-					}
-				}
-				ran, stderr, ok := l.runContainer(t, name, fetch, pod.InstallTo, mounts, nil)
-				if len(ran.Children) != 1 {
-					t.Fatalf("%s: the fetch ran %d Ptah commands, want its pull: %s", name, len(ran.Children), stderr)
-				}
-				child := ran.Children[0]
-				transcript.refusal, transcript.ok, transcript.stdout = ran.Refusal, ok, child.Stdout
-				transcript.child = &runnerharness.Child{Command: runnerharness.CommandWords(child.Args), Exit: child.Exit, Stderr: string(child.Stderr)}
-				if err := runnerharness.DecodeDocument(child.Args, child.Exit, child.Stdout); err != nil {
-					t.Errorf("%s: `ptah %s` exited %d and printed a document the decoder refuses: %v", name, transcript.child.Command, child.Exit, err)
-				}
-			})
-			if transcript.child.Command != "migrations pull" {
-				t.Fatalf("%s: the fetch ran `ptah %s`, want its pull", name, transcript.child.Command)
-			}
+			transcript := fetchAlone(t, l, name, job, run.url, gitFetchContainer, "migrations pull")
 			if row.refusal != "" {
 				if transcript.ok || transcript.child.Exit == 0 ||
 					!strings.Contains(transcript.refusal, runner.CodeGitSourceRefused) || !strings.Contains(transcript.refusal, row.refusal) {
@@ -177,4 +140,55 @@ func gitBounds(t *testing.T, l *lab) {
 			}
 		})
 	}
+}
+
+// fetchTranscript is what a fetch container did when it ran alone.
+type fetchTranscript struct {
+	ok      bool
+	refusal string
+	child   runnerharness.Child
+	stdout  []byte
+}
+
+// fetchAlone runs the named fetch container of job, with the runner from this
+// commit and its volumes memory-backed at the sizes the Job gives them, and
+// nothing after it: the source volume is the fetch's own tmpfs rather than a
+// volume shared with the operation. The fetch has to run one Ptah command,
+// the pull, and print what the decoder reads.
+func fetchAlone(t *testing.T, l *lab, name string, job *batchv1.Job, url, container, pull string) fetchTranscript {
+	t.Helper()
+	pod, err := runnerharness.Translate(job, l.cluster(url, nil, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := slices.IndexFunc(pod.Containers, func(each runnerharness.Container) bool { return each.Name == container })
+	if index < 0 {
+		t.Fatalf("%s: the Job has no %s container", name, container)
+	}
+	fetch := pod.Containers[index]
+	pod.Containers = []runnerharness.Container{fetch}
+	var transcript fetchTranscript
+	l.withVolumes(t, name, pod, "", func(mounts map[string]podVolume) {
+		for _, volume := range []string{fetchWorkName, sourceVolumeName} {
+			if mounts[volume].tmpfs == "" {
+				t.Fatalf("%s: the %s volume is not a memory volume of the Job's size: %+v", name, volume, mounts[volume])
+			}
+		}
+		ran, stderr, ok := l.runContainer(t, name, fetch, pod.InstallTo, mounts, nil)
+		if len(ran.Children) != 1 {
+			t.Fatalf("%s: the fetch ran %d Ptah commands, want its pull: %s", name, len(ran.Children), stderr)
+		}
+		child := ran.Children[0]
+		transcript = fetchTranscript{
+			ok: ok, refusal: ran.Refusal, stdout: child.Stdout,
+			child: runnerharness.Child{Command: runnerharness.CommandWords(child.Args), Exit: child.Exit, Stderr: string(child.Stderr)},
+		}
+		if err := runnerharness.DecodeDocument(child.Args, child.Exit, child.Stdout); err != nil {
+			t.Errorf("%s: `ptah %s` exited %d and printed a document the decoder refuses: %v", name, transcript.child.Command, child.Exit, err)
+		}
+	})
+	if transcript.child.Command != pull {
+		t.Fatalf("%s: the fetch ran `ptah %s`, want `ptah %s`", name, transcript.child.Command, pull)
+	}
+	return transcript
 }

@@ -495,7 +495,7 @@ DOCKER_CONTEXT=<context> make runner-harness-write
 
 The target builds the runner from this commit and runs it inside the pinned
 image, in a container with the shape of an operation Pod, against PostgreSQL,
-MySQL, an OCI registry and the end-to-end Git server. It runs every runner
+MySQL, an OCI registry and the end-to-end Git and HTTPS servers. It runs every runner
 operation from OCI and Git sources, and the Git fetch before an operation, on
 schemas that carry an added column, an extension, a policy on a new and on an
 existing table, declared rows, a source it cannot load, and every target fault the
@@ -527,10 +527,13 @@ under `apply: Always`, so read any row that moves there as a finding.
 The `git-bounds` rows fetch a Git selection of exactly 1,000 files and 64 MiB
 through the fetch step of a Job, its volumes at the sizes the builder gives them,
 and the same selection with one byte more and with one file more. The first has to
-pass and the other two have to be refused with Ptah's reason. They write no
-capture. A release that moves either bound fails them, and the builder sizes the
-Git fetch volumes from those bounds, so move `PtahGitContentBytes` in
-`internal/workload/git_source.go` in the same change.
+pass and the other two have to be refused with Ptah's reason. The `https-bounds`
+rows do the same for an HTTPS download: a schema file of exactly 64 MiB, which has
+to pass with that size reported, and one byte more, which has to be refused with
+Ptah's reason after the pull has written the byte past its bound to the work
+volume. Neither writes a capture. A release that moves a bound fails them, and the
+builder sizes the fetch volumes from those bounds, so move `PtahGitContentBytes` or
+`PtahHTTPSDownloadBytes` in `internal/workload/git_source.go` in the same change.
 
 `make runner-harness` runs the same rows and compares. A change of shape is any
 difference left once the volatile values are masked: a field added, removed or
