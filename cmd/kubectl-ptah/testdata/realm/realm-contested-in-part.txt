@@ -1,0 +1,20 @@
+Realm:                PtahRealm production-orders-primary
+Engine:               PostgreSQL
+Namespaces:           application, reporting
+Sharing:              Shared, by claimants that each set spec.target.sharedRealm
+Claimants:            2 (1 PtahSchema, 1 PtahMigration), 1 of them without spec.target.sharedRealm, in the namespaces that could be read
+Contested:            yes: each claimant is refused with RealmConflict until every one sets spec.target.sharedRealm, or the others stop claiming it
+
+KIND           NAMESPACE    NAME        PHASE    CENSUS                      SHARED  BLOCKED
+PtahMigration  application  legacy      Blocked  refused: another engine     yes     RealmNotAuthorized
+PtahSchema     application  storefront  Blocked  claimant                    yes     RealmConflict
+PtahMigration  reporting    orders      Blocked  claimant                    no      RealmConflict
+PtahMigration  reporting    retiring    InSync   not counted: being deleted  yes     -
+
+Not read: listing ptahschemas across all namespaces is forbidden to you (RBAC): ptahschemas.operator.ptah.run is forbidden: User "realm-reader" cannot list resource "ptahschemas" in API group "operator.ptah.run" at the cluster scope
+Not read: listing ptahschemas in namespace reporting is forbidden to you (RBAC): ptahschemas.operator.ptah.run is forbidden: User "realm-reader" cannot list resource "ptahschemas" in API group "operator.ptah.run" in the namespace "reporting"
+Not read: listing ptahmigrations across all namespaces is forbidden to you (RBAC): ptahmigrations.operator.ptah.run is forbidden: User "realm-reader" cannot list resource "ptahmigrations" in API group "operator.ptah.run" at the cluster scope
+
+The census is incomplete: a claimant in a namespace that could not be read is
+missing from it, so the operator may count more claimants than these. The realm
+is contested whatever is missing: another claimant can only add to the conflict.

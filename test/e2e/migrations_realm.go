@@ -132,10 +132,10 @@ func realmCensusSeparatesTheRival(view realmview.View, namespace, migration, riv
 		}
 		switch {
 		case member.Kind == "PtahMigration" && member.Namespace == namespace && member.Name == migration:
-			claimant = member.Standing == string(realmcensus.Claimant) && member.Counted && member.Refusal == ""
+			claimant = member.Standing == string(realmcensus.Claimant) && member.Counted && refusedWith(member, "")
 		case member.Kind == "PtahSchema" && member.Namespace == rivalNamespace && member.Name == rival:
 			refused = member.Standing == string(realmcensus.NamespaceNotListed) && !member.Counted &&
-				member.Refusal == string(ptahv1alpha1.ReasonRealmNotAuthorized)
+				refusedWith(member, string(ptahv1alpha1.ReasonRealmNotAuthorized))
 		}
 	}
 	switch {
@@ -147,6 +147,13 @@ func realmCensusSeparatesTheRival(view realmview.View, namespace, migration, riv
 		return fmt.Errorf("it counts %d claimants and marks %d members counted", view.Census.Claimants, counted)
 	}
 	return nil
+}
+
+// refusedWith reports a member the census decided to refuse with reason, or,
+// for an empty reason, decided to refuse nothing. A refusal the census left
+// undecided is neither.
+func refusedWith(member realmview.Member, reason string) bool {
+	return member.Refusal != nil && *member.Refusal == reason
 }
 
 // readyTransition is the transition time of the first Ready condition, which

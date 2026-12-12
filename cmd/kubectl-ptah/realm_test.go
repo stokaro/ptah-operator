@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -189,7 +190,8 @@ type realmCase struct {
 	// quietly stop making it.
 	says []string
 	// members is where the JSON places each member, as "namespace/name
-	// standing counted refusal", in the order it lists them.
+	// standing counted refusal", in the order it lists them. A refusal the
+	// census leaves undecided reads (undecided).
 	members  []string
 	census   realmview.Census
 	complete bool
@@ -219,7 +221,7 @@ func realmCases() []realmCase {
 				"sandbox/paused Suspended false ",
 				"sandbox/rival NamespaceNotListed false RealmNotAuthorized",
 			},
-			census:   realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Undeclared: 1, Contested: true, Complete: true},
+			census:   realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Undeclared: 1, Contested: new(true), Complete: true},
 			complete: true,
 		},
 		{
@@ -241,13 +243,16 @@ func realmCases() []realmCase {
 				"reporting/orders Claimant true RealmConflict",
 				"reporting/retiring Deleting false ",
 			},
-			census: realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Undeclared: 1, Contested: true, Complete: true},
+			census: realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Undeclared: 1, Contested: new(true), Complete: true},
 			unread: []string{"ptahschemas across all namespaces", "ptahmigrations across all namespaces"},
 		},
 		{
 			// One admitted namespace the reader cannot list: the census is
 			// partial, and it says so rather than printing one claimant as all
-			// of them.
+			// of them. The operator refuses storefront with RealmConflict,
+			// because the undeclared reporting/orders it counts is the one
+			// missing here, so the verdict and storefront's refusal are
+			// unknown rather than no.
 			name:      "realm-namespace-forbidden",
 			arguments: []string{"realm", ordersRealm, "-o", "text"},
 			objects:   contestedRealm,
@@ -255,13 +260,14 @@ func realmCases() []realmCase {
 			status:    exitOK,
 			says: []string{
 				"Claimants:            1 (1 PtahSchema, 0 PtahMigration), in the namespaces that could be read\n",
-				"Contested:            no\n",
+				"Contested:            unknown: the claimants that could be read do not contest it",
 				"Not read: listing ptahmigrations in namespace reporting is forbidden to you (RBAC):",
 				"The census is incomplete:",
+				"find the realm contested.\n",
 			},
 			members: []string{
 				"application/legacy EngineMismatch false RealmNotAuthorized",
-				"application/storefront Claimant true ",
+				"application/storefront Claimant true (undecided)",
 			},
 			census: realmview.Census{Claimants: 1, Schemas: 1},
 			unread: []string{
@@ -293,7 +299,7 @@ func realmCases() []realmCase {
 				"sandbox/paused Suspended false ",
 				"sandbox/rival RealmNotFound false RealmNotAuthorized",
 			},
-			census:   realmview.Census{Complete: true},
+			census:   realmview.Census{Contested: new(false), Complete: true},
 			complete: true,
 		},
 		{
@@ -310,7 +316,7 @@ func realmCases() []realmCase {
 				"application/orders Claimant true ",
 				"application/storefront Claimant true ",
 			},
-			census:   realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Complete: true},
+			census:   realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Contested: new(false), Complete: true},
 			complete: true,
 		},
 		{
@@ -321,12 +327,39 @@ func realmCases() []realmCase {
 			status:    exitOK,
 			says: []string{
 				"Claimants:            1 (1 PtahSchema, 0 PtahMigration), in the namespaces that could be read\n",
+				"Contested:            unknown:",
 				"Not read: listing ptahmigrations in namespace application is forbidden to you (RBAC):",
 				"The census is incomplete:",
 			},
-			members: []string{"application/storefront Claimant true "},
+			members: []string{"application/storefront Claimant true (undecided)"},
 			census:  realmview.Census{Claimants: 1, Schemas: 1},
 			unread:  []string{"ptahmigrations in namespace application"},
+		},
+		{
+			// A partial census that finds the realm contested is right: a
+			// claimant it could not read can only add to the conflict. So the
+			// verdict is yes, and each claimant it counted is refused.
+			name:      "realm-contested-in-part",
+			arguments: []string{"realm", ordersRealm},
+			objects:   contestedRealm,
+			forbidden: []string{"ptahschemas/", "ptahmigrations/", "ptahschemas/reporting"},
+			status:    exitOK,
+			says: []string{
+				"Claimants:            2 (1 PtahSchema, 1 PtahMigration), 1 of them without spec.target.sharedRealm, in the namespaces that could be read\n",
+				"Contested:            yes: each claimant is refused with RealmConflict",
+				"Not read: listing ptahschemas in namespace reporting is forbidden to you (RBAC):",
+				"is contested whatever is missing: another claimant can only add to the conflict.\n",
+			},
+			members: []string{
+				"application/legacy EngineMismatch false RealmNotAuthorized",
+				"application/storefront Claimant true RealmConflict",
+				"reporting/orders Claimant true RealmConflict",
+				"reporting/retiring Deleting false ",
+			},
+			census: realmview.Census{Claimants: 2, Schemas: 1, Migrations: 1, Undeclared: 1, Contested: new(true)},
+			unread: []string{
+				"ptahschemas across all namespaces", "ptahschemas in namespace reporting", "ptahmigrations across all namespaces",
+			},
 		},
 	}
 }
@@ -417,14 +450,27 @@ func TestRealmJSONCarriesTheCensus(t *testing.T) {
 			}
 			var placed []string
 			for _, member := range view.Members {
+				refusal := "(undecided)"
+				if member.Refusal != nil {
+					refusal = *member.Refusal
+				}
 				placed = append(placed, fmt.Sprintf("%s/%s %s %t %s",
-					member.Namespace, member.Name, member.Standing, member.Counted, member.Refusal))
+					member.Namespace, member.Name, member.Standing, member.Counted, refusal))
 			}
 			if !slices.Equal(placed, test.members) {
 				t.Fatalf("members placed as\n%s\nwant\n%s", strings.Join(placed, "\n"), strings.Join(test.members, "\n"))
 			}
-			if view.Census != test.census {
-				t.Fatalf("census = %+v, want %+v", view.Census, test.census)
+			if !reflect.DeepEqual(view.Census, test.census) {
+				t.Fatalf("census = %s, want %s", censusText(view.Census), censusText(test.census))
+			}
+			// What a script reads is the document, and an undecided verdict is
+			// not there for it to read as false.
+			if decided := strings.Contains(stdout, `"contested":`); decided != (test.census.Contested != nil) {
+				t.Fatalf("the document carries contested: %t; the census decided it: %t\n%s", decided, test.census.Contested != nil, stdout)
+			}
+			undecided := strings.Count(stdout, `"standing":`) - strings.Count(stdout, `"refusal":`)
+			if want := strings.Count(strings.Join(test.members, "\n"), "(undecided)"); undecided != want {
+				t.Fatalf("the document leaves %d refusals out, and %d are undecided\n%s", undecided, want, stdout)
 			}
 			var unread []string
 			for _, list := range view.Unread {
@@ -445,6 +491,16 @@ func TestRealmJSONCarriesTheCensus(t *testing.T) {
 			}
 		})
 	}
+}
+
+// censusText prints a census with its verdict rather than the verdict's
+// address.
+func censusText(census realmview.Census) string {
+	contested := "undecided"
+	if census.Contested != nil {
+		contested = fmt.Sprint(*census.Contested)
+	}
+	return fmt.Sprintf("%+v contested %s", census, contested)
 }
 
 // What the reader asked for is carried: a PtahRealm with what it says, or a
@@ -549,5 +605,56 @@ func TestRealmUsage(t *testing.T) {
 	}
 	if code, _, stderr := runRealm(t, api, "realm", "--help"); code != exitOK || !strings.Contains(stderr, "kubectl ptah realm <realm> | --key <key> --engine <engine>") {
 		t.Fatalf("realm --help = %d:\n%s", code, stderr)
+	}
+}
+
+// A target the command line names whole is refused before the kubeconfig is
+// read, so a name no realm can have exits 2 however the kubeconfig fails. A
+// key without -n is a realm in the kubeconfig context's namespace, so only
+// that one waits for it.
+func TestRealmRefusesATargetBeforeReadingTheKubeconfig(t *testing.T) {
+	previous := connector
+	connected := 0
+	connector = func(string, string, string, time.Duration) (client.Client, string, error) {
+		connected++
+		return nil, "", errors.New("read the kubeconfig: open /nonexistent/config: no such file or directory")
+	}
+	t.Cleanup(func() { connector = previous })
+	run := func(arguments ...string) (int, string, string) {
+		var stdout, stderr bytes.Buffer
+		code := run(context.Background(), arguments, &stdout, &stderr)
+		return code, stdout.String(), stderr.String()
+	}
+
+	for _, test := range []struct {
+		arguments []string
+		says      string
+	}{
+		{[]string{"realm", "Not_A_Realm"}, "realm name must be a DNS-1123 subdomain"},
+		{[]string{"realm", "--key", ordersKey, "--engine", "Oracle", "-n", "application"}, "unsupported database engine"},
+		{[]string{"realm", "--key", "Not A Key", "--engine", "PostgreSQL", "-n", "application"}, "coordination key must be"},
+	} {
+		code, stdout, stderr := run(test.arguments...)
+		if code != exitUsage || stdout != "" || !strings.Contains(stderr, test.says) {
+			t.Errorf("run(%v) = %d, want %d saying %q\nstdout:\n%s\nstderr:\n%s", test.arguments, code, exitUsage, test.says, stdout, stderr)
+		}
+	}
+	if connected != 0 {
+		t.Fatalf("a target the command line refuses read the kubeconfig %d times", connected)
+	}
+
+	// The same kubeconfig is what fails a target that is right, and a key
+	// whose namespace it was to name.
+	for _, arguments := range [][]string{
+		{"realm", ordersRealm},
+		{"realm", "--key", "Not A Key", "--engine", "PostgreSQL"},
+	} {
+		code, _, stderr := run(arguments...)
+		if code != exitFailed || !strings.Contains(stderr, "read the kubeconfig") {
+			t.Errorf("run(%v) = %d, want %d naming the kubeconfig\n%s", arguments, code, exitFailed, stderr)
+		}
+	}
+	if connected != 2 {
+		t.Fatalf("read the kubeconfig %d times for two targets it had to answer", connected)
 	}
 }

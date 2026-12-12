@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/realmcensus"
 )
 
 // These are controller lookup measurements, not cluster throughput. There is
@@ -94,7 +95,7 @@ func benchmarkRealmMembership(b *testing.B, count int, shared bool, indexed bool
 				if !ok {
 					continue
 				}
-				if claimsRealm(false, schema.Namespace, schema.Spec.Target, digest) {
+				if realmcensus.Claims(false, schema.Namespace, schema.Spec.Target, digest) {
 					members++
 				}
 			}
