@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T12:04:05.730116+00:00",
+  "frozenAt": "2026-12-12T12:43:31.206400+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "1bbb5eef6fd8b46cda401fe29020f9c008a5c5566f025e6c80e00bf851dfd53b"
+      "sha256": "d58a8ec8f3982017c0cca8f0fb542a358b6025f8a434fd1b55f22b05fa3220fb"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "74d048e75b9e64a0b17b51a4e84b68da202f172053fe5effab38f49749b03888"
+      "sha256": "f30aa26e4351301d458a4674c2b6c6a72687f63c6ed9233c6c9281e3ffebded7"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 151,
+  "revision": 152,
   "supersedes": {
-    "freezeCommit": "fa665eab968293489c2f3eecdc6e0ef6aac26e3c",
-    "sha256": "003a78fb0adfb77e0d27258d27019e6288a125f01469ebc89fbfab471ec398fa"
+    "freezeCommit": "f7f2603befdf2b8a9035f671f6946b2b38a94256",
+    "sha256": "d9ab00def8468865112ba9553a571722244fb841e45b9218ba0d00532dfc7a60"
   },
-  "revisionReason": "MariaDB joins MySQL in taking LTS release lines only, and the databases page says so; MariaDB 11.8.x LTS is added to support/databases.json as a pending line, which leaves the page's table unchanged. The edge row of support/ptah.json logs run 48963848509, the line smoke on every supported added line that their evidenceRun now names."
+  "revisionReason": "MariaDB 11.8.x LTS joins the supported database lines on run 48972359936 of the Added database lines workflow: the databases page adds its row to the support table and names it where the page lists the lines the acceptance rows run on, and the edge row of support/ptah.json logs the run."
 }

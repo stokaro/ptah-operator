@@ -270,7 +270,7 @@ stay untouched. Dropping data has to be a separate, deliberate action. See
 ### Ptah supports my database, and the operator reports `UnsupportedEngine`. Why? {#unsupported-engine}
 
 The operator's support contract is narrower than the CLI's on purpose: an engine
-is supported only when CI proves its release line, which today means PostgreSQL 15.x, 16.x, 17.x and 18.x, MySQL 8.4.x LTS and 9.7.x LTS, and MariaDB 12.3.x under engine `mysql`. An unknown engine
+is supported only when CI proves its release line, which today means PostgreSQL 15.x, 16.x, 17.x and 18.x, MySQL 8.4.x LTS and 9.7.x LTS, and MariaDB 12.3.x and 11.8.x LTS under engine `mysql`. An unknown engine
 value is stored without any database or registry access and sets `phase=Blocked`.
 Changing the spec back to a supported engine restarts the workflow at Resolve.
 
