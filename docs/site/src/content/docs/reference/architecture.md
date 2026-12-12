@@ -105,7 +105,7 @@ Five programs ship from `cmd/`:
 | `ptah-runner` | Runs inside every operation Pod: validates inputs, bounds output, redacts credentials, frames the result |
 | `ptah-cert-rotator` | Issues and replaces the webhook serving certificates |
 | `ptah-crd-manager` | The Helm hook and the runtime verifier: the reconcile that checks the stored state, stops the previous runtime when the manager image changes and updates the CRDs, on install, upgrade and rollback alike, and the init container that holds a manager until its CRDs and admission singleton match |
-| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, creates the approval of a plan a person reviewed, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
+| `kubectl-ptah` | A plugin that reconstructs a published plan for a person to read, prints where a schema or a migration stands, what holds it, and the approvals and acknowledgments that name it, prints the lifecycle journal its status keeps, prints the census of a database realm, creates the approval of a plan a person reviewed, as that person, suspends, resumes and refreshes a resource or points it at another artifact, as that person, and waits for the operator to act |
 
 ### What the manager keeps in memory
 
@@ -263,11 +263,12 @@ is the one to change when the contract changes.
 | Verification policy binding | `internal/policy` |
 | OCI reference parsing and pinning | `internal/ocireference` |
 | Database realm Leases | `internal/targetlock` |
+| Who claims a database realm, which claimants a `PtahRealm` refuses, and when they contest it, for the controller and `kubectl ptah realm` alike | `internal/realmcensus` |
 | Durable manager-state contract | `internal/controllerstate` |
 | Certificate lifecycle | `internal/certrotation` |
 | CRD, RBAC and release lifecycle | `internal/crdupgrade` |
 | Reading a stored plan back, for `kubectl ptah` and other programs | `pkg/planread` |
-| Read-only views behind `kubectl ptah` | `internal/planview`, `internal/schemaview`, `internal/migrationview`, `internal/historyview`, `internal/sourceview`, `internal/statusview` |
+| Read-only views behind `kubectl ptah` | `internal/planview`, `internal/schemaview`, `internal/migrationview`, `internal/historyview`, `internal/realmview`, `internal/sourceview`, `internal/statusview` |
 | The approval behind `kubectl ptah approve`, bound to the plan a person reviewed | `internal/approve` |
 | The acknowledgment behind `kubectl ptah acknowledge`, bound to the run a migration records as unresolved | `internal/acknowledge` |
 | Suspend, resume, refresh, set-source, settle and wait behind `kubectl ptah`, and what became of a change | `internal/operate` |

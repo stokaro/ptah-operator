@@ -139,6 +139,10 @@ while IFS= read -r suite_name; do
 		fail "suite $suite_name declares isolationWorker $declared, and the driver does not give its cluster that"
 	[ "$(isolation_worker "$suite_name" bootstrap "$CATALOG")" = false ] ||
 		fail "a bootstrap of suite $suite_name that runs no phase gets the isolation worker"
+	# A stop at the cluster checks the cluster the suite runs on, so it gets
+	# the same nodes.
+	[ "$(isolation_worker "$suite_name" cluster "$CATALOG")" = "$declared" ] ||
+		fail "a stop at the cluster of suite $suite_name does not create the cluster the suite runs on"
 done <"$SUITE_NAMES_FILE"
 # Held to a declaration the catalog actually makes, or every comparison above
 # compared false with false.

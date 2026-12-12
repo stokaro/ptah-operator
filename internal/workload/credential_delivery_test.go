@@ -11,6 +11,7 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/runner"
@@ -66,13 +67,18 @@ func TestCarryCredentialDeliveryRebuildsEveryReleasedJob(t *testing.T) {
 			if got := CarryCredentialDelivery(expected, live); got != differed {
 				t.Fatalf("CarryCredentialDelivery() = %v for a released Job that differs from the rebuild: %v", got, differed)
 			}
-			if len(test.rebuildAdds) > 0 {
+			if len(test.rebuildAdds) > 0 || len(test.rebuildResizes) > 0 {
 				if bytes.Equal(marshalJob(t, expected), released) {
-					t.Fatalf("the rebuild matches the released Job, so %v is no longer an addition", test.rebuildAdds)
+					t.Fatalf("the rebuild matches the released Job, so neither %v nor %v is a change", test.rebuildAdds, test.rebuildResizes)
 				}
 				for _, name := range test.rebuildAdds {
 					if removeVariable(expected, name) == 0 {
 						t.Fatalf("the rebuild carries no %s to take out", name)
+					}
+				}
+				for name, size := range test.rebuildResizes {
+					if !resizeVolume(expected, name, size) {
+						t.Fatalf("the rebuild carries no memory-backed %s volume of another size than %s", name, size)
 					}
 				}
 			}
@@ -205,6 +211,22 @@ func removeVariable(job *batchv1.Job, name string) int {
 		}
 	}
 	return removed
+}
+
+// resizeVolume gives the memory-backed volume name the size limit size, and
+// reports whether the Job had one of another size.
+func resizeVolume(job *batchv1.Job, name, size string) bool {
+	limit := resource.MustParse(size)
+	for index := range job.Spec.Template.Spec.Volumes {
+		volume := &job.Spec.Template.Spec.Volumes[index]
+		if volume.Name != name || volume.EmptyDir == nil || volume.EmptyDir.Medium != corev1.StorageMediumMemory ||
+			volume.EmptyDir.SizeLimit == nil || volume.EmptyDir.SizeLimit.Cmp(limit) == 0 {
+			continue
+		}
+		volume.EmptyDir.SizeLimit = &limit
+		return true
+	}
+	return false
 }
 
 func marshalJob(t *testing.T, job *batchv1.Job) []byte {

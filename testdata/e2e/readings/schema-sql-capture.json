@@ -12,7 +12,6 @@
     "postgresql-16": "postgres:16-alpine@sha256:cbf42f0edc946c0bc1b8eeed62403734e1f25dc67a3491455d07a92fdb558b28",
     "postgresql-15": "postgres:15-alpine@sha256:1d4031d6ed0a9b774b365f99a3c16127217eb19f699d8d43fc43b732748601ef",
     "mysql-9.7": "mysql:9.7@sha256:1954314de304d70fe85c67204d4676891ffa11dcd7caedaf5e9bc50b5f6be446",
-    "mysql-26.10": "mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999",
     "mariadb-12.3": "mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8"
   },
   "clientAddress": "172.19.0.3",
@@ -52,21 +51,6 @@
       "exitCode": 0,
       "records": 113,
       "sha256": "2df4ce42c7cb6d894c0c72b572110da20f013ee017938d6a6b3429948755c90e"
-    },
-    "mysql-26.10-schema-drift-observe.jsonl": {
-      "exitCode": 1,
-      "records": 52,
-      "sha256": "a7e9241f6721ec67d4ff6a97b06ebef037e89dc623c99cb4d99311a59f984bcc"
-    },
-    "mysql-26.10-schema-drift-plan.jsonl": {
-      "exitCode": 0,
-      "records": 99,
-      "sha256": "7adf7ed94e055a4fe2ef93efd81e097d0df564107382cd9f909772b826722ada"
-    },
-    "mysql-26.10-schema-drift-stale-apply.jsonl": {
-      "exitCode": 2,
-      "records": 61,
-      "sha256": "5799e80a36d735c442ad6163b676b111f689e5124a0aa4a47b6de654f2f73756"
     },
     "mysql-9.7-schema-drift-observe.jsonl": {
       "exitCode": 1,

@@ -3,7 +3,6 @@ package controller
 import (
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -16,6 +15,7 @@ import (
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/coordination"
 	"github.com/stokaro/ptah-operator/internal/fingerprint"
+	"github.com/stokaro/ptah-operator/internal/realmcensus"
 )
 
 // realmCensus counts the resources that claim one coordination realm and are
@@ -25,16 +25,12 @@ import (
 // should not enumerate another namespace's objects. The realm is in the
 // reader's own spec, so the counts are enough for whoever may see the others:
 // the namespace itself for a coordination key, the administrator who wrote the
-// PtahRealm for a realm.
-type realmCensus struct {
-	Schemas    int
-	Migrations int
-	// Undeclared is how many claimants have not set spec.target.sharedRealm.
-	Undeclared int
-}
+// PtahRealm for a realm. kubectl ptah realm prints the names, to whoever may
+// list them, from the same rules.
+type realmCensus realmcensus.Census
 
 func (c realmCensus) total() int {
-	return c.Schemas + c.Migrations
+	return realmcensus.Census(c).Total()
 }
 
 // realmVerdict is what the census decides for the resource that took it.
@@ -55,17 +51,13 @@ type realmVerdict struct {
 }
 
 // conflict reports a realm more than one admitted resource claims while the
-// realm or any claimant has not agreed to share it.
-//
-// Serialization is not ownership: two resources that never run at the same
-// time still undo each other's work by taking turns. So the second claimant is
-// refused rather than queued, and sharing is a statement every claimant makes
-// for itself -- and, for a PtahRealm, one the administrator makes as well.
+// realm or any claimant has not agreed to share it: realmcensus.Contested,
+// for a resource the realm admits.
 func (v realmVerdict) conflict() bool {
 	if !v.Authorized {
 		return false
 	}
-	return v.Census.total() > 1 && (v.Exclusive || v.Census.Undeclared > 0)
+	return realmcensus.Census(v.Census).Contested(v.Exclusive)
 }
 
 // realmRefusal is the status a refused resource carries. Reason is the same on
@@ -249,13 +241,13 @@ func takeRealmCensus(
 			verdict.Authorized = false
 			return verdict, nil
 		}
-		if !realmAdmits(realm, namespace, target.Engine) {
+		if !realmcensus.Admits(realm, namespace, target.Engine) {
 			verdict.Authorized = false
 			return verdict, nil
 		}
-		verdict.Exclusive = realm.Spec.Sharing != operatorv1alpha1.RealmSharingShared
+		verdict.Exclusive = realmcensus.Exclusive(realm)
 		// Every member of the realm's index bucket derived its digest from
-		// the same realm name and the same engine, which realmAdmits just held
+		// the same realm name and the same engine, which Admits just held
 		// to the realm's own, so the namespace is what is left to decide. The
 		// census reads only the namespaces the realm lists: a claimant
 		// elsewhere is never read, so any number of them costs a census
@@ -264,6 +256,7 @@ func takeRealmCensus(
 		granted = realm.Spec.Namespaces
 	}
 
+	var census realmcensus.Census
 	members := client.MatchingFields{RealmDigestIndex: digest}
 	for _, member := range granted {
 		schemas := &operatorv1alpha1.PtahSchemaList{}
@@ -271,14 +264,7 @@ func takeRealmCensus(
 			return realmVerdict{}, fmt.Errorf("list schemas claiming the coordination realm: %w", err)
 		}
 		for index := range schemas.Items {
-			schema := &schemas.Items[index]
-			if !claimsRealm(schema.DeletionTimestamp != nil || schema.Spec.Suspend, schema.Namespace, schema.Spec.Target, digest) {
-				continue
-			}
-			verdict.Census.Schemas++
-			if !schema.Spec.Target.SharedRealm {
-				verdict.Census.Undeclared++
-			}
+			census.Count(realmcensus.SchemaMember(&schemas.Items[index]), digest)
 		}
 
 		migrations := &operatorv1alpha1.PtahMigrationList{}
@@ -286,51 +272,17 @@ func takeRealmCensus(
 			return realmVerdict{}, fmt.Errorf("list migrations claiming the coordination realm: %w", err)
 		}
 		for index := range migrations.Items {
-			migration := &migrations.Items[index]
-			if !claimsRealm(migration.DeletionTimestamp != nil || migration.Spec.Suspend, migration.Namespace, migration.Spec.Target, digest) {
-				continue
-			}
-			verdict.Census.Migrations++
-			if !migration.Spec.Target.SharedRealm {
-				verdict.Census.Undeclared++
-			}
+			census.Count(realmcensus.MigrationMember(&migrations.Items[index]), digest)
 		}
 	}
+	verdict.Census = realmCensus(census)
 	return verdict, nil
 }
 
-// realmAdmits reports whether realm grants a claim from namespace for engine.
-//
-// The engines are compared as families, the way the digest compares them, so
-// "postgres" in a resource and "PostgreSQL" in the realm are one engine. An
-// engine the operator does not support admits nothing.
-func realmAdmits(realm *operatorv1alpha1.PtahRealm, namespace string, engine operatorv1alpha1.DatabaseEngine) bool {
-	if !slices.Contains(realm.Spec.Namespaces, namespace) {
-		return false
-	}
-	granted, err := fingerprint.CanonicalDatabaseEngine(string(realm.Spec.Engine))
-	if err != nil {
-		return false
-	}
-	claimed, err := fingerprint.CanonicalDatabaseEngine(string(engine))
-	return err == nil && claimed == granted
-}
-
-// claimsRealm reports whether one resource claims the realm the digest names.
-// A dormant resource -- deleting, or suspended -- claims nothing.
-//
-// A target whose own digest cannot be derived claims nothing: the key it holds
-// is one the API validation refuses, so no admitted resource can reach the same
-// database through it.
+// claimsRealm reports whether one resource claims the realm the digest names:
+// realmcensus.Claims, the rule every census counts members by.
 func claimsRealm(dormant bool, namespace string, target operatorv1alpha1.DatabaseTargetSpec, digest string) bool {
-	if dormant {
-		return false
-	}
-	candidate, err := coordination.Digest(namespace, target)
-	if err != nil {
-		return false
-	}
-	return candidate == digest
+	return realmcensus.Claims(dormant, namespace, target, digest)
 }
 
 // realmClaimantRequests wakes the resources of one kind that name realm.
