@@ -23,7 +23,6 @@ var phaseFamilies = map[string][]string{
 	"uninstall":                    {},
 	"cert-rotation":                {},
 	"assert":                       {"PtahSchema"},
-	"dataplane":                    {"PtahSchema"},
 	"schema-approvals":             {"PtahSchema"},
 	"schema-runtime":               {"PtahSchema"},
 	"schema-faults":                {"PtahSchema"},
@@ -35,6 +34,9 @@ var phaseFamilies = map[string][]string{
 	"migration-faults-mysql":       {"PtahMigration"},
 	"reference-data-postgresql":    {"PtahSchema"},
 	"reference-data-mysql":         {"PtahSchema"},
+	// The PostgreSQL schema lifecycle, and in the SecretProviderClass row a
+	// migration whose history read is held to the drift check's shadow URL.
+	"dataplane": {"PtahMigration", "PtahSchema"},
 	// A schema and a migration sequence, each read from a ConfigMap.
 	"configmap-sources": {"PtahMigration", "PtahSchema"},
 	// A schema and a migration sequence, each read from Git.

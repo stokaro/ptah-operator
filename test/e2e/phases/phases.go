@@ -244,7 +244,8 @@ type DataPlaneInputs struct {
 // DataPlane proves the PostgreSQL lifecycle, both engines' size limits,
 // four-eyes approval, Pod metadata, a Pod held for a missing Secret, the
 // target's and the development database's URLs SecretProviderClasses read
-// from Vault, a registry grant an Observe's guard refuses in its Resolve's words, a
+// from Vault and a migration's drift check shadow URL read the same way,
+// a registry grant an Observe's guard refuses in its Resolve's words, a
 // PostgreSQL extension's drift in Ptah's feature categories, what a schema
 // artifact the executor cannot parse says, and drift under the documented
 // login. It also prepares the other suites.

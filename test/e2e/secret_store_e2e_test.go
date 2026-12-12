@@ -16,12 +16,14 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	ptahv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery"
+	"github.com/stokaro/ptah-operator/internal/runner"
 )
 
 const (
@@ -33,10 +35,13 @@ const (
 	secretStoreAudience = "vault"
 	secretStoreRole     = "ptah-e2e-store"
 	// The target's URL, at a KV version 2 path, and the class that reads it.
+	// The class first writes the URL under another name than the one the
+	// schema reads.
 	secretStorePath     = "secret/ptah/e2e-store"
 	secretStoreDataPath = "secret/data/ptah/e2e-store"
 	secretStoreClass    = "e2e-store-orders"
 	secretStoreObject   = "orders-url"
+	secretStoreMisnamed = "orders"
 	// The development database's URL and its own class. The class first
 	// writes the URL under another name than the one the schema reads.
 	secretStoreDevPath     = "secret/ptah/e2e-store-scratch"
@@ -52,6 +57,15 @@ const (
 	secretStoreTable       = "e2e_secret_store_orders"
 	secretStoreVaultAddr   = "http://vault." + secretStoreVaultNamespace + ".svc:8200"
 	secretStoreVaultToken  = "root"
+	// The URL of the migration's drift check shadow and its own class, which
+	// also first writes it under another name.
+	secretStoreShadowPath     = "secret/ptah/e2e-store-shadow"
+	secretStoreShadowDataPath = "secret/data/ptah/e2e-store-shadow"
+	secretStoreShadowClass    = "e2e-store-shadow"
+	secretStoreShadowObject   = "shadow-url"
+	secretStoreShadowMisnamed = "shadow"
+	secretStoreMigration      = "e2e-secret-store-ledger"
+	secretStoreMigrationKey   = "e2e/secret-store/ledger"
 )
 
 // secretProviderClassTarget is the row for database URLs that
@@ -62,17 +76,31 @@ const (
 // Vault role binds. The manager reads neither the classes nor Vault.
 //
 // The API server first refuses the schema with its development database
-// from the target's class. The schema it admits names another class, which
-// writes the development database's URL under another name than the one the
-// schema reads. The role first binds another ServiceAccount, so the store
-// refuses the Pod of the first operation that reads the database, the
-// Observe, and the resource names the class in the kubelet's words. Binding
-// the role to the resource's ServiceAccount lets the same Job finish, with no
-// action on the resource. The Plan that follows mounts both classes and finds
-// no development database file, and the runner refuses it with missing_dev
-// before Ptah starts; the resource names the class and the object. Once the
-// class writes the object under the name the schema reads, the Plan's next
-// attempt plans, again with no edit to the resource. The login's password
+// from the target's class. The schema it admits names another class for it.
+// Each class first writes its URL under another name than the one the schema
+// reads. The role first binds another ServiceAccount, so the store refuses the
+// Pod of the first operation that reads the database, the Observe, and the
+// resource names the class in the kubelet's words. Binding the role to the
+// resource's ServiceAccount lets the same Job finish, with no action on the
+// resource: its Pod mounts the class and finds no target file, and the runner
+// refuses the Observe with missing_target; the resource names the class and
+// the object. Each refusal below is lifted by an edit to the class alone,
+// which the next attempt's Pod reads when it mounts the class. The Plan that
+// follows the Observe mounts both classes and finds no development database
+// file, and the runner refuses it with missing_dev before Ptah starts. Once
+// the class writes the object under the name the schema reads, the Plan's
+// next attempt plans, at the generation the refusals were reported for.
+//
+// A migration, created once the role binds the account, reads its target from
+// a Secret and its drift check's shadow from a third class. Its history read
+// finds no shadow file and names no shadow, so the manager publishes no plan
+// and reports missing_shadow under ShadowDatabaseUnavailable, naming the class
+// and the object. The history read only identifies the shadow by its URL, and
+// the row approves no plan, so nothing connects to the shadow and its database
+// is not created. Once the class writes the object, the next history read
+// names the shadow and the migration holds a plan bound to it.
+//
+// The login's password
 // then changes, in PostgreSQL and in Vault, between the Plan and its Apply:
 // the Apply's Pod reads the store when it starts, so it connects with the
 // new password, which is the only one the server still takes. Last, a token
@@ -101,15 +129,18 @@ func (d *dataPlane) secretProviderClassTarget() {
 		d.check(err, "create PostgreSQL database %s", database)
 	}
 	d.createDocumentedPostgreSQLLogin(secretStorePGLogin, secretStorePGDatabase, false)
+	d.createIsolatedPostgreSQLDatabase(secretStoreLedgerPGDatabase, secretStoreLedgerPGSecret, d.credentials.secretStoreLedgerPGURL)
 
 	d.vaultMust(nil, "auth", "enable", "kubernetes")
 	d.vaultMust(nil, "write", "auth/kubernetes/config", "kubernetes_host=https://kubernetes.default.svc:443")
 	d.vaultMust([]byte(`path "`+secretStoreDataPath+`" { capabilities = ["read"] }`+"\n"+
-		`path "`+secretStoreDevDataPath+`" { capabilities = ["read"] }`+"\n"),
+		`path "`+secretStoreDevDataPath+`" { capabilities = ["read"] }`+"\n"+
+		`path "`+secretStoreShadowDataPath+`" { capabilities = ["read"] }`+"\n"),
 		"policy", "write", secretStoreRole, "-")
 	d.bindSecretStoreRole(secretStoreOther)
 	d.vaultMust([]byte(target), "kv", "put", secretStorePath, "url=-")
 	d.vaultMust([]byte(d.credentials.secretStoreDevPGURL), "kv", "put", secretStoreDevPath, "url=-")
+	d.vaultMust([]byte(d.credentials.secretStoreShadowPGURL), "kv", "put", secretStoreShadowPath, "url=-")
 
 	for _, account := range []string{secretStoreAccount, secretStoreOther} {
 		d.mustCreate(map[string]any{
@@ -120,8 +151,9 @@ func (d *dataPlane) secretProviderClassTarget() {
 		})
 	}
 	d.mustCreate(
-		secretStoreClassDocument(namespace, secretStoreClass, secretStoreObject, secretStoreDataPath),
+		secretStoreClassDocument(namespace, secretStoreClass, secretStoreMisnamed, secretStoreDataPath),
 		secretStoreClassDocument(namespace, secretStoreDevClass, secretStoreDevMisnamed, secretStoreDevDataPath),
+		secretStoreClassDocument(namespace, secretStoreShadowClass, secretStoreShadowMisnamed, secretStoreShadowDataPath),
 	)
 
 	reference := d.registryReference("secret-store-postgresql")
@@ -163,34 +195,50 @@ func (d *dataPlane) secretProviderClassTarget() {
 	d.scan(document, "the resource, its Warnings, the Pods of a Job the store refused and their mount Events")
 
 	d.bindSecretStoreRole(secretStoreAccount)
-	devRefused := d.waitForSchema(secretStoreSchema, "the Plan to stop on the development database file the class does not write",
-		func(schema *ptahv1alpha1.PtahSchema) bool {
-			return classDevelopmentDatabaseRefused(schema, secretStoreDevClass, secretStoreDevObject)
+	// The migration starts once the role binds the account, so the Pod of its
+	// history read mounts the shadow's class at once.
+	source, migration := d.secretStoreMigrationDocuments()
+	d.mustCreate(source, migration)
+	shadowRefused := d.waitForMigration(secretStoreMigration, "the history read to name no shadow, as the class does not write the object",
+		func(migration *ptahv1alpha1.PtahMigration) bool {
+			return classShadowRefused(migration, secretStoreShadowClass, secretStoreShadowObject)
 		})
-	d.printReading("secret store development database refusal schema", secretStoreReading(devRefused))
-	d.scanObject(devRefused, "the schema whose Plan found no development database file")
+	d.printReading("secret store shadow refusal migration", secretStoreMigrationReading(shadowRefused))
+	d.scanObject(shadowRefused, "the migration whose history read found no shadow database file")
+	d.writeClassObject(secretStoreShadowClass, secretStoreShadowObject, secretStoreShadowDataPath)
+
+	targetRefused := d.waitForSchema(secretStoreSchema, "the Observe to stop on the target file the class does not write",
+		func(schema *ptahv1alpha1.PtahSchema) bool {
+			return classTargetRefused(schema, secretStoreClass, secretStoreObject)
+		})
+	d.printReading("secret store target refusal schema", secretStoreReading(targetRefused))
+	d.scanObject(targetRefused, "the schema whose Observe found no target file")
 	finished := &batchv1.Job{}
 	d.mustGet(observe, finished)
 	if finished.Status.Succeeded != 1 {
 		d.fatalf("Job %s did not finish once the role bound its account: %+v", observe, finished.Status)
 	}
-	if devRefused.Generation != refused.Generation {
+	if targetRefused.Generation != refused.Generation {
 		d.fatalf("%s moved from generation %d to %d while nothing but the Vault role changed",
+			secretStoreSchema, refused.Generation, targetRefused.Generation)
+	}
+	d.writeClassObject(secretStoreClass, secretStoreObject, secretStoreDataPath)
+
+	devRefused := d.waitForSchemaThrough(secretStoreSchema, "the Plan to stop on the development database file the class does not write",
+		func(schema *ptahv1alpha1.PtahSchema) bool {
+			return classTargetRefused(schema, secretStoreClass, secretStoreObject)
+		},
+		func(schema *ptahv1alpha1.PtahSchema) bool {
+			return classDevelopmentDatabaseRefused(schema, secretStoreDevClass, secretStoreDevObject)
+		})
+	d.printReading("secret store development database refusal schema", secretStoreReading(devRefused))
+	d.scanObject(devRefused, "the schema whose Plan found no development database file")
+	if devRefused.Generation != refused.Generation {
+		d.fatalf("%s moved from generation %d to %d while only the Vault role and the target's class changed",
 			secretStoreSchema, refused.Generation, devRefused.Generation)
 	}
 	d.holdSecretStoreJobs(map[string]int{"observe": 1, "plan": 1})
-
-	// The class writes the object under the name the schema reads: an edit
-	// to the class, and none to the resource. The Plan's next attempt mounts
-	// the class again.
-	class := &unstructured.Unstructured{}
-	class.SetAPIVersion("secrets-store.csi.x-k8s.io/v1")
-	class.SetKind("SecretProviderClass")
-	class.SetNamespace(namespace)
-	class.SetName(secretStoreDevClass)
-	d.check(d.mergePatch(class, map[string]any{"spec": map[string]any{"parameters": map[string]any{
-		"objects": secretStoreObjects(secretStoreDevObject, secretStoreDevDataPath),
-	}}}), "write the development database's object under the name %s reads", secretStoreSchema)
+	d.writeClassObject(secretStoreDevClass, secretStoreDevObject, secretStoreDevDataPath)
 	planned := d.waitForSchemaThrough(secretStoreSchema, "the Plan's next attempt to plan once the class writes the object",
 		func(schema *ptahv1alpha1.PtahSchema) bool {
 			return classDevelopmentDatabaseRefused(schema, secretStoreDevClass, secretStoreDevObject)
@@ -199,10 +247,11 @@ func (d *dataPlane) secretProviderClassTarget() {
 	d.printReading("secret store plan schema", secretStoreReading(planned))
 	d.scanObject(planned, "the schema that planned with both URLs from classes")
 	if planned.Generation != refused.Generation {
-		d.fatalf("%s moved from generation %d to %d while only the Vault role and the class changed",
+		d.fatalf("%s moved from generation %d to %d while only the Vault role and the classes changed",
 			secretStoreSchema, refused.Generation, planned.Generation)
 	}
 	d.holdSecretStoreJobs(map[string]int{"plan": 1})
+	d.secretStoreShadowPlanned(shadowRefused)
 
 	// The password moves between the Plan and its Apply, in the server and
 	// in the store. The old one stops working at once, so an Apply that read
@@ -250,7 +299,9 @@ func (d *dataPlane) secretProviderClassTarget() {
 	d.deleteAndWait(secretStoreSchema, 180*time.Second)
 	d.waitForClassVolumesGone(180 * time.Second)
 	d.removeSecretStore()
-	d.logf("PASS database URLs from SecretProviderClasses: the store's refusal names the class, a Plan without its development database file names the class and the object, the Apply reads the rotated URL, and the result token logs in nowhere")
+	d.logf("PASS database URLs from SecretProviderClasses: the store's refusal names the class; an Observe without its target file, " +
+		"a Plan without its development database file and a history read without its shadow file name the class and the object, " +
+		"and each recovers by an edit to the class alone; the Apply reads the rotated URL, and the result token logs in nowhere")
 }
 
 // holdSecretStoreJobs holds every live Job of the row's schema that reads a
@@ -311,10 +362,147 @@ func (d *dataPlane) holdSecretStoreJobs(needed map[string]int) {
 	}
 }
 
+// secretStoreShadowPlanned waits for the row's migration to hold a plan
+// computed from a history read that named the shadow its class writes, at the
+// generation its refusal was reported for, and deletes the migration. The
+// shadow's identity is derived from the URL the row put in Vault, and the plan
+// has to bind the same one.
+func (d *dataPlane) secretStoreShadowPlanned(refused *ptahv1alpha1.PtahMigration) {
+	d.t.Helper()
+	shadow, err := runner.TargetIdentityDigest(d.credentials.secretStoreShadowPGURL)
+	d.check(err, "derive the identity of the shadow database URL")
+	planned := d.waitForMigration(secretStoreMigration, "the history read to name the shadow once the class writes the object",
+		func(migration *ptahv1alpha1.PtahMigration) bool { return classShadowPlanHeld(migration, shadow) })
+	d.printReading("secret store shadow plan migration", secretStoreMigrationReading(planned))
+	d.scanObject(planned, "the migration that planned with its shadow from a class")
+	if planned.Generation != refused.Generation {
+		d.fatalf("%s moved from generation %d to %d while only the shadow's class changed",
+			secretStoreMigration, refused.Generation, planned.Generation)
+	}
+	plan := &ptahv1alpha1.PtahMigrationPlan{}
+	d.mustGet(planned.Status.Plan.Name, plan)
+	if plan.Spec.ShadowIdentityDigest != shadow {
+		d.fatalf("plan %s binds shadow %q, and the history read named %s", plan.Name, plan.Spec.ShadowIdentityDigest, shadow)
+	}
+	d.auditLabeledJobsBeforeDelete(labelMigration, secretStoreMigration, nil)
+	current := &ptahv1alpha1.PtahMigration{}
+	d.mustGet(secretStoreMigration, current)
+	d.check(d.cluster.Client.Delete(d.ctx, current), "delete %s", secretStoreMigration)
+	deadline := time.Now().Add(180 * time.Second)
+	for {
+		err := d.get(secretStoreMigration, &ptahv1alpha1.PtahMigration{})
+		if apierrors.IsNotFound(err) {
+			return
+		}
+		if time.Now().After(deadline) {
+			d.fatalf("%s was still there 180s after its delete: %v", secretStoreMigration, err)
+		}
+		d.sleep(time.Second)
+	}
+}
+
+// waitForMigration reads the migration every two seconds until match holds,
+// and returns the document that satisfied it, auditing the Jobs that finished
+// since the last read. A migration Blocked for the spec it holds stops for a
+// person, so the wait ends at once and prints what it read.
+func (d *dataPlane) waitForMigration(name, description string, match func(*ptahv1alpha1.PtahMigration) bool) *ptahv1alpha1.PtahMigration {
+	d.t.Helper()
+	deadline := time.Now().Add(waitTimeout)
+	var last *ptahv1alpha1.PtahMigration
+	for time.Now().Before(deadline) {
+		d.auditCompletedJobs()
+		migration := &ptahv1alpha1.PtahMigration{}
+		if err := d.get(name, migration); err == nil {
+			last = migration
+			if match(migration) {
+				return migration
+			}
+			blocked := meta.FindStatusCondition(migration.Status.Conditions, ptahv1alpha1.ConditionMigrationBlocked)
+			if blocked != nil && blocked.Status == metav1.ConditionTrue && blocked.ObservedGeneration == migration.Generation {
+				d.printReading("last "+name, secretStoreMigrationReading(migration))
+				d.fatalf("%s stopped Blocked with reason %s while waiting for %s", name, blocked.Reason, description)
+			}
+		}
+		d.sleep(2 * time.Second)
+	}
+	if last != nil {
+		d.printReading("last "+name, secretStoreMigrationReading(last))
+	}
+	d.fatalf("timed out waiting for %s: %s", name, description)
+	return nil
+}
+
 // secretStoreReading is what the row prints of a schema it matched: the
 // generation it held and its status, which the predicates read.
 func secretStoreReading(schema *ptahv1alpha1.PtahSchema) map[string]any {
 	return map[string]any{"metadata": map[string]any{"generation": schema.Generation}, "status": schema.Status}
+}
+
+// secretStoreMigrationReading is secretStoreReading for the row's migration.
+func secretStoreMigrationReading(migration *ptahv1alpha1.PtahMigration) map[string]any {
+	return map[string]any{"metadata": map[string]any{"generation": migration.Generation}, "status": migration.Status}
+}
+
+// secretStoreMigrationFiles are the migration's sequence, as keys of its
+// ConfigMap. The row approves no plan, so nothing runs them.
+var secretStoreMigrationFiles = []struct{ key, path, body string }{
+	{"0001-up", "0000000001_create_ledger.up.sql", "CREATE TABLE e2e_secret_store_ledger (\n    id INTEGER PRIMARY KEY\n);\n"},
+	{"0001-down", "0000000001_create_ledger.down.sql", "DROP TABLE e2e_secret_store_ledger;\n"},
+}
+
+// secretStoreMigrationDocuments are the row's migration and the ConfigMap it
+// reads its sequence from, which needs no registry. The migration reads its
+// target from a Secret and its drift check's shadow from the shadow's class,
+// under the ServiceAccount the Vault role binds, and retries a failed read
+// after the shortest interval the API takes.
+func (d *dataPlane) secretStoreMigrationDocuments() (source, migration map[string]any) {
+	data, items := map[string]any{}, []any{}
+	for _, file := range secretStoreMigrationFiles {
+		data[file.key] = file.body
+		items = append(items, map[string]any{"key": file.key, "path": file.path})
+	}
+	source = map[string]any{
+		"apiVersion": "v1", "kind": "ConfigMap",
+		"metadata": map[string]any{"namespace": d.in.TestNamespace, "name": secretStoreMigration},
+		"data":     data,
+	}
+	migration = map[string]any{
+		"apiVersion": ptahSchemaAPIVersion, "kind": "PtahMigration",
+		"metadata": map[string]any{"namespace": d.in.TestNamespace, "name": secretStoreMigration},
+		"spec": map[string]any{
+			"target": map[string]any{
+				"engine": "PostgreSQL", "coordinationKey": secretStoreMigrationKey,
+				"urlFrom": map[string]any{"name": secretStoreLedgerPGSecret, "key": "url"},
+			},
+			"artifact": map[string]any{"configMap": map[string]any{"name": secretStoreMigration, "items": items}},
+			"interval": "1h",
+			"policy": map[string]any{
+				"apply": "OnApproval",
+				"driftCheck": map[string]any{"shadow": map[string]any{
+					"urlFromSecretProviderClass": map[string]any{"name": secretStoreShadowClass, "objectName": secretStoreShadowObject},
+				}},
+			},
+			"execution": map[string]any{
+				"serviceAccountName": secretStoreAccount, "activeDeadlineSeconds": int64(600), "failureRetryInterval": "5s",
+			},
+		},
+	}
+	return source, migration
+}
+
+// writeClassObject makes a class write its URL as the object a resource
+// reads: an edit to the class, and none to the resource. The driver reads the
+// class when a Pod mounts it, so the next attempt's Pod finds the file.
+func (d *dataPlane) writeClassObject(name, object, path string) {
+	d.t.Helper()
+	class := &unstructured.Unstructured{}
+	class.SetAPIVersion("secrets-store.csi.x-k8s.io/v1")
+	class.SetKind("SecretProviderClass")
+	class.SetNamespace(d.in.TestNamespace)
+	class.SetName(name)
+	d.check(d.mergePatch(class, map[string]any{"spec": map[string]any{"parameters": map[string]any{
+		"objects": secretStoreObjects(object, path),
+	}}}), "make SecretProviderClass %s write its URL as object %s", name, object)
 }
 
 // secretStoreClassDocument is a SecretProviderClass of the Vault provider
@@ -342,7 +530,8 @@ func secretStoreObjects(object, path string) string {
 // development database name a class and its object each, and the execution
 // names the ServiceAccount the Vault role is about to bind. It runs under no
 // RuntimeClass: the admission fixture that class carries holds a Pod to the
-// namespace's default ServiceAccount.
+// namespace's default ServiceAccount. A failed operation is retried after the
+// shortest interval the API takes, since the row lifts each refusal at once.
 func (d *dataPlane) secretStoreSchemaDocument(reference, devClass string) map[string]any {
 	return map[string]any{
 		"apiVersion": ptahSchemaAPIVersion, "kind": "PtahSchema",
@@ -369,7 +558,7 @@ func (d *dataPlane) secretStoreSchemaDocument(reference, devClass string) map[st
 			"interval": approvalInterval,
 			"execution": map[string]any{
 				"serviceAccountName": secretStoreAccount, "activeDeadlineSeconds": int64(900),
-				"failureRetryInterval": "30s", "connectTimeout": "30s",
+				"failureRetryInterval": "5s", "connectTimeout": "30s",
 			},
 		},
 	}
@@ -429,7 +618,10 @@ func (d *dataPlane) removeSecretStore() {
 	} {
 		d.check(d.cluster.Client.Delete(d.ctx, object), "delete %T %s", object, object.GetName())
 	}
-	for _, name := range []string{secretStoreClass, secretStoreDevClass} {
+	d.check(d.cluster.Client.Delete(d.ctx, &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Namespace: d.in.TestNamespace, Name: secretStoreMigration},
+	}), "delete ConfigMap %s", secretStoreMigration)
+	for _, name := range []string{secretStoreClass, secretStoreDevClass, secretStoreShadowClass} {
 		class := &unstructured.Unstructured{}
 		class.SetAPIVersion("secrets-store.csi.x-k8s.io/v1")
 		class.SetKind("SecretProviderClass")

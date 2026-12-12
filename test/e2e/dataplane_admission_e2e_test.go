@@ -779,11 +779,19 @@ func (d *dataPlane) deleteAndWait(name string, bound time.Duration, standing ...
 // that runs next.
 func (d *dataPlane) auditJobsBeforeDelete(name string, standing []types.UID) {
 	d.t.Helper()
+	d.auditLabeledJobsBeforeDelete(labelSchema, name, standing)
+}
+
+// auditLabeledJobsBeforeDelete is auditJobsBeforeDelete for the Jobs whose
+// label holds name: a schema's under labelSchema, a migration's under
+// labelMigration.
+func (d *dataPlane) auditLabeledJobsBeforeDelete(label, name string, standing []types.UID) {
+	d.t.Helper()
 	deadline := time.Now().Add(waitTimeout)
 	for {
 		d.auditCompletedJobs()
 		jobs := &batchv1.JobList{}
-		d.mustList(jobs, client.MatchingLabels{labelSchema: name})
+		d.mustList(jobs, client.MatchingLabels{label: name})
 		left, examined := jobsLeftUnaudited(jobs.Items, d.fullyAudited.holds, standing)
 		if examined == 0 {
 			d.fatalf("%s has no Job to audit before its delete", name)

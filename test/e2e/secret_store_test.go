@@ -402,12 +402,18 @@ func TestClassURLDeliveryHoldsTheBuildersJobs(t *testing.T) {
 	}
 }
 
-// The schema readings the row's waits matched on kind: the Plan the runner
-// refused for the development database file the class did not write, and the
-// plan held once the class wrote it, at the same generation.
+// The readings the row's waits matched on kind: the Plan the runner refused
+// for the development database file the class did not write, and the plan
+// held once the class wrote it, at the same generation; the Observe the runner
+// refused for the target file its class did not write; and the migration
+// whose history read named no shadow because its class did not write the
+// object, and the plan it held once the class wrote it.
 const (
-	classDevRefusedReading = "secret-store-dev-refused-schema.json"
-	classPlanHeldReading   = "secret-store-plan-schema.json"
+	classDevRefusedReading    = "secret-store-dev-refused-schema.json"
+	classPlanHeldReading      = "secret-store-plan-schema.json"
+	classTargetRefusedReading = "secret-store-target-refused-schema.json"
+	classShadowRefusedReading = "secret-store-shadow-refused-migration.json"
+	classShadowPlanReading    = "secret-store-shadow-plan-migration.json"
 )
 
 // readClassReading is a reading the row printed: the generation it held and
@@ -426,6 +432,43 @@ func readClassReading(t *testing.T, file string) *ptahv1alpha1.PtahSchema {
 		t.Fatalf("%s holds no generation or no conditions, so nothing here reads it", file)
 	}
 	return schema
+}
+
+// readClassMigrationReading is a migration reading the row printed: the
+// generation it held and its status.
+func readClassMigrationReading(t *testing.T, file string) *ptahv1alpha1.PtahMigration {
+	t.Helper()
+	body, err := os.ReadFile("../../testdata/e2e/readings/" + file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	migration := &ptahv1alpha1.PtahMigration{}
+	if err := json.Unmarshal(body, migration); err != nil {
+		t.Fatalf("decode %s: %v", file, err)
+	}
+	if migration.Generation == 0 || len(migration.Status.Conditions) == 0 {
+		t.Fatalf("%s holds no generation or no conditions, so nothing here reads it", file)
+	}
+	return migration
+}
+
+// changedMigrationReading is a copy of migration with one change a mistake
+// would make.
+func changedMigrationReading(migration *ptahv1alpha1.PtahMigration, change func(*ptahv1alpha1.PtahMigration)) *ptahv1alpha1.PtahMigration {
+	changed := migration.DeepCopy()
+	change(changed)
+	return changed
+}
+
+// migrationConditionOf is the condition of kind in migration, which the test
+// changes in place.
+func migrationConditionOf(t *testing.T, migration *ptahv1alpha1.PtahMigration, kind string) *metav1.Condition {
+	t.Helper()
+	condition := meta.FindStatusCondition(migration.Status.Conditions, kind)
+	if condition == nil {
+		t.Fatalf("the reading has no %s condition to change", kind)
+	}
+	return condition
 }
 
 // changedClassReading is a copy of schema with one change a mistake would make.
@@ -456,6 +499,9 @@ func TestClassDevelopmentDatabaseRefusedNeedsTheRunnersCodeAtTheGeneration(t *te
 	}
 	if classDevelopmentDatabaseRefused(readClassReading(t, classPlanHeldReading), class, object) {
 		t.Error("classDevelopmentDatabaseRefused accepted the plan held once the class wrote the object")
+	}
+	if classDevelopmentDatabaseRefused(readClassReading(t, classTargetRefusedReading), class, object) {
+		t.Error("classDevelopmentDatabaseRefused accepted the Observe refused for the target's file")
 	}
 	failed := ptahv1alpha1.ConditionReconciliationFailed
 	for name, change := range map[string]func(*ptahv1alpha1.PtahSchema){
@@ -495,6 +541,184 @@ func TestClassDevelopmentDatabaseRefusedNeedsTheRunnersCodeAtTheGeneration(t *te
 	} {
 		if classDevelopmentDatabaseRefused(changedClassReading(t, refused, change), class, object) {
 			t.Errorf("classDevelopmentDatabaseRefused accepted %s", name)
+		}
+	}
+}
+
+func TestClassTargetRefusedNeedsTheRunnersCodeAtTheGeneration(t *testing.T) {
+	t.Parallel()
+	const class, object = "e2e-store-orders", "orders-url"
+	refused := readClassReading(t, classTargetRefusedReading)
+	if !classTargetRefused(refused, class, object) {
+		t.Fatal("classTargetRefused refused the reading the row matched")
+	}
+	for name, file := range map[string]string{
+		"the Plan refused for the development database's file": classDevRefusedReading,
+		"the plan held once both classes wrote their objects":  classPlanHeldReading,
+	} {
+		if classTargetRefused(readClassReading(t, file), class, object) {
+			t.Errorf("classTargetRefused accepted %s", name)
+		}
+	}
+	failed := ptahv1alpha1.ConditionReconciliationFailed
+	for name, change := range map[string]func(*ptahv1alpha1.PtahSchema){
+		"no failure standing": func(schema *ptahv1alpha1.PtahSchema) {
+			conditionOf(t, schema, failed).Status = metav1.ConditionFalse
+		},
+		"a failure of an older generation": func(schema *ptahv1alpha1.PtahSchema) {
+			conditionOf(t, schema, failed).ObservedGeneration--
+		},
+		"a status of an older generation": func(schema *ptahv1alpha1.PtahSchema) {
+			schema.Status.ObservedGeneration--
+		},
+		"a spec edited since": func(schema *ptahv1alpha1.PtahSchema) {
+			schema.Generation++
+		},
+		"the reason of a configuration the manager refused": func(schema *ptahv1alpha1.PtahSchema) {
+			conditionOf(t, schema, failed).Reason = string(ptahv1alpha1.ReasonConfigurationError)
+		},
+		"the development database's file missing": func(schema *ptahv1alpha1.PtahSchema) {
+			condition := conditionOf(t, schema, failed)
+			condition.Message = strings.Replace(condition.Message, missingTargetURL, missingDevelopmentURL, 1)
+		},
+		"the object the class wrote": func(schema *ptahv1alpha1.PtahSchema) {
+			condition := conditionOf(t, schema, failed)
+			condition.Message = strings.Replace(condition.Message, `"orders-url"`, `"orders"`, 1)
+		},
+		"the development database's class": func(schema *ptahv1alpha1.PtahSchema) {
+			condition := conditionOf(t, schema, failed)
+			condition.Message = strings.Replace(condition.Message, `"e2e-store-orders"`, `"e2e-store-scratch"`, 1)
+		},
+		"a Plan claimed": func(schema *ptahv1alpha1.PtahSchema) {
+			schema.Status.ActiveOperation.Type = ptahv1alpha1.OperationPlan
+		},
+		"no operation claimed": func(schema *ptahv1alpha1.PtahSchema) {
+			schema.Status.ActiveOperation = nil
+		},
+	} {
+		if classTargetRefused(changedClassReading(t, refused, change), class, object) {
+			t.Errorf("classTargetRefused accepted %s", name)
+		}
+	}
+}
+
+func TestClassShadowRefusedNeedsTheCodeAndNoPlanAtTheGeneration(t *testing.T) {
+	t.Parallel()
+	const class, object = "e2e-store-shadow", "shadow-url"
+	refused := readClassMigrationReading(t, classShadowRefusedReading)
+	if !classShadowRefused(refused, class, object) {
+		t.Fatal("classShadowRefused refused the reading the row matched")
+	}
+	if classShadowRefused(readClassMigrationReading(t, classShadowPlanReading), class, object) {
+		t.Error("classShadowRefused accepted the plan held once the class wrote the object")
+	}
+	progressing := ptahv1alpha1.ConditionMigrationProgressing
+	for name, change := range map[string]func(*ptahv1alpha1.PtahMigration){
+		"no refusal standing": func(migration *ptahv1alpha1.PtahMigration) {
+			migrationConditionOf(t, migration, progressing).Status = metav1.ConditionFalse
+		},
+		"a refusal of an older generation": func(migration *ptahv1alpha1.PtahMigration) {
+			migrationConditionOf(t, migration, progressing).ObservedGeneration--
+		},
+		"a status of an older generation": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.ObservedGeneration--
+		},
+		"a spec edited since": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Generation++
+		},
+		"an ordinary failure's reason": func(migration *ptahv1alpha1.PtahMigration) {
+			migrationConditionOf(t, migration, progressing).Reason = string(ptahv1alpha1.ReasonOperationFailed)
+		},
+		"a shadow URL the runner could not identify": func(migration *ptahv1alpha1.PtahMigration) {
+			condition := migrationConditionOf(t, migration, progressing)
+			condition.Message = strings.Replace(condition.Message, "missing_shadow: ", "invalid_shadow: ", 1)
+		},
+		"the sentence for a Secret key": func(migration *ptahv1alpha1.PtahMigration) {
+			condition := migrationConditionOf(t, migration, progressing)
+			condition.Message = strings.Replace(condition.Message, "the SecretProviderClass volume holds no URL in the shadow database file",
+				"the shadow database Secret key holds no URL", 1)
+		},
+		"the object the class wrote": func(migration *ptahv1alpha1.PtahMigration) {
+			condition := migrationConditionOf(t, migration, progressing)
+			condition.Message = strings.Replace(condition.Message, `"shadow-url"`, `"shadow"`, 1)
+		},
+		"another class": func(migration *ptahv1alpha1.PtahMigration) {
+			condition := migrationConditionOf(t, migration, progressing)
+			condition.Message = strings.Replace(condition.Message, `"e2e-store-shadow"`, `"e2e-store-orders"`, 1)
+		},
+		"a plan published": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.Plan = &ptahv1alpha1.ImmutableObjectReference{Name: "ptah-mplan-e2e", UID: "plan-uid"}
+		},
+		"an Apply claimed": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.ActiveOperation.Type = ptahv1alpha1.MigrationOperationApply
+		},
+		"no operation claimed": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.ActiveOperation = nil
+		},
+	} {
+		if classShadowRefused(changedMigrationReading(refused, change), class, object) {
+			t.Errorf("classShadowRefused accepted %s", name)
+		}
+	}
+}
+
+func TestClassShadowPlanHeldNeedsTheShadowAndThePlanAtTheGeneration(t *testing.T) {
+	t.Parallel()
+	held := readClassMigrationReading(t, classShadowPlanReading)
+	if held.Status.History == nil || !sha256Pattern.MatchString(held.Status.History.ShadowIdentityDigest) {
+		t.Fatal("the reading names no shadow, so nothing here holds a predicate to one")
+	}
+	shadow := held.Status.History.ShadowIdentityDigest
+	if !classShadowPlanHeld(held, shadow) {
+		t.Fatal("classShadowPlanHeld refused the reading the row matched")
+	}
+	if classShadowPlanHeld(readClassMigrationReading(t, classShadowRefusedReading), shadow) {
+		t.Error("classShadowPlanHeld accepted the history read that named no shadow")
+	}
+	if classShadowPlanHeld(changedMigrationReading(held, func(migration *ptahv1alpha1.PtahMigration) {
+		migration.Status.History.ShadowIdentityDigest = ""
+	}), "") {
+		t.Error("classShadowPlanHeld accepted a history that names no shadow, held to no shadow")
+	}
+	required := ptahv1alpha1.ConditionMigrationApprovalRequired
+	for name, change := range map[string]func(*ptahv1alpha1.PtahMigration){
+		"no approval required": func(migration *ptahv1alpha1.PtahMigration) {
+			migrationConditionOf(t, migration, required).Status = metav1.ConditionFalse
+		},
+		"a plan of an older generation": func(migration *ptahv1alpha1.PtahMigration) {
+			migrationConditionOf(t, migration, required).ObservedGeneration--
+		},
+		"a status of an older generation": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.ObservedGeneration--
+		},
+		"a spec edited since": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Generation++
+		},
+		"no plan": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.Plan = nil
+		},
+		"a plan with no name": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.Plan.Name = ""
+		},
+		"no history": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.History = nil
+		},
+		"a history that names no shadow": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.History.ShadowIdentityDigest = ""
+		},
+		"another shadow": func(migration *ptahv1alpha1.PtahMigration) {
+			migration.Status.History.ShadowIdentityDigest = "sha256:" + strings.Repeat("0", 64)
+		},
+		"the shadow refusal standing": func(migration *ptahv1alpha1.PtahMigration) {
+			meta.SetStatusCondition(&migration.Status.Conditions, metav1.Condition{
+				Type: ptahv1alpha1.ConditionMigrationProgressing, Status: metav1.ConditionTrue,
+				Reason: string(ptahv1alpha1.ReasonShadowDatabaseUnavailable), ObservedGeneration: migration.Generation,
+				Message: missingShadowURL + " (missing or empty)",
+			})
+		},
+	} {
+		if classShadowPlanHeld(changedMigrationReading(held, change), shadow) {
+			t.Errorf("classShadowPlanHeld accepted %s", name)
 		}
 	}
 }
