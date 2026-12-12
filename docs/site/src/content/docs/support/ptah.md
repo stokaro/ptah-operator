@@ -26,6 +26,7 @@ things, and [the next section](#three-states-kept-apart) says what.
 | Operator | Declared range | Verified builds | Guide |
 | --- | --- | --- | --- |
 | `edge` | No range | `v0.35.2` | [edge](https://operator.ptah.run/edge/) |
+| `v0.2.21` | No range | `v0.35.2` | [v0.2.21](https://operator.ptah.run/v0.2.21/) |
 | `v0.2.20` | No range | `v0.35.2` | [v0.2.20](https://operator.ptah.run/v0.2.20/) |
 | `v0.2.19` | No range | `v0.35.1` | [v0.2.19](https://operator.ptah.run/v0.2.19/) |
 | `v0.2.18` | No range | `v0.35.0` | [v0.2.18](https://operator.ptah.run/v0.2.18/) |
@@ -133,6 +134,16 @@ The development state. Its guide is at [https://operator.ptah.run/edge/](https:/
 - Run 48963848509 of the same workflow passed the line smoke of PostgreSQL 18.x, 16.x and 15.x, MySQL 9.7.x LTS and MariaDB 12.3.x on Kubernetes 1.37 at Ptah v0.35.2.
 - MariaDB 11.8.x LTS, which runs under engine mysql, joined the supported lines on run 48972359936 of the same workflow, which passed its line smoke on Kubernetes 1.37 at Ptah v0.35.2.
 - The published verified set is a repository document. It is not compiled into the manager, and nothing compares a running executor's ptahVersion against it, so a combination outside this set is outside what the matrix measured rather than something the operator refuses. What is refused before a database is mutated is a change of any bound execution component between the plan and the apply -- Ptah, the executor image, the runner protocol version, the controller-state version -- checked before the Job is created. The manager's image and revision and the runner image are recorded and not bound: a manager release that changes only them applies the plans and approvals its predecessor left. What is refused after a Job has run is a runner speaking another protocol version, which is a rejected result frame rather than a prevented mutation. Pinning both the executor image and its ptahVersion at install is a requirement on whoever installs, not a check at runtime.
+
+### v0.2.21
+
+A released version. Its guide is at [https://operator.ptah.run/v0.2.21/](https://operator.ptah.run/v0.2.21/).
+
+**Declared:** the same as [`edge`](#edge).
+
+**Verified:** the same as [`edge`](#edge).
+
+**Limitations:** the same as [`edge`](#edge).
 
 ### v0.2.20
 
