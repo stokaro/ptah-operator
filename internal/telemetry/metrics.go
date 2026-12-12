@@ -8,6 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 )
 
 // ResourceFamily says which family of resources an observation came from.
@@ -338,15 +339,15 @@ func reconciliationResult(value ReconciliationResult) string {
 	}
 }
 
+// databaseEngine is the engine label: the family the spelling folds to, so a
+// resource spelled postgres or mariadb counts under postgresql or mysql and
+// the label keeps its three values.
 func databaseEngine(value operatorv1alpha1.DatabaseEngine) string {
-	switch value {
-	case operatorv1alpha1.DatabaseEnginePostgreSQL:
-		return "postgresql"
-	case operatorv1alpha1.DatabaseEngineMySQL:
-		return "mysql"
-	default:
+	family, err := fingerprint.CanonicalDatabaseEngine(string(value))
+	if err != nil {
 		return "unknown"
 	}
+	return family
 }
 
 func driftOutcome(value DriftOutcome) string {

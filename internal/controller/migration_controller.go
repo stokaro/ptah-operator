@@ -3080,7 +3080,7 @@ func (r *MigrationReconciler) migrationTerminalLogs(
 	if durableDeliveryRequested(job) {
 		engine := ""
 		if operation.Target != nil {
-			engine = strings.ToLower(string(operation.Target.Engine))
+			engine = fingerprint.DatabaseEngineFamily(string(operation.Target.Engine))
 		}
 		return durableTerminalResult(ctx, r.directReader(), r.Results, migration, "PtahMigration", job, operation.AdmissionSnapshot, resultconsumer.Request{ExecutionBindingID: operation.ExecutionBindingID, InputFingerprint: operation.InputFingerprint, Operation: string(migrationOperation(operation).Runner), OperationID: operation.ID, JobUID: operation.JobUID, Engine: engine})
 	}

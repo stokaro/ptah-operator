@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/stokaro/ptah-operator/internal/dataplane"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 )
 
 // CodeTargetEngineMismatch reports a migration history read whose database
@@ -27,8 +28,11 @@ const CodeTargetEngineMismatch = "target_engine_mismatch"
 // says it is within that family, such as a CockroachDB behind a postgres URL,
 // is not visible here.
 //
+// engine is the family the Job's engine folds to, as InputsFromEnvironment
+// reads it, so a target spelled pgx or mariadb is held to its family's URLs.
 // The URL has already given the target identity, so it parses. The message
-// names the URL's family and the engine, and no part of the URL.
+// names the URL's family and the engine's, as the API names it, and no part of
+// the URL.
 func targetEngineRefusal(operation Operation, databaseURL, engine string) (string, error) {
 	if operation != OperationMigrationHistory {
 		return "", nil
@@ -44,7 +48,7 @@ func targetEngineRefusal(operation Operation, databaseURL, engine string) (strin
 		return "", nil
 	}
 	return CodeTargetEngineMismatch, fmt.Errorf("the database URL is a %s URL, and the target's engine is %q",
-		urlFamilyName(dialect), engine)
+		urlFamilyName(dialect), fingerprint.DatabaseEngineName(engine))
 }
 
 // targetURLDialect is the dialect family a database URL connects with:

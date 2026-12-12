@@ -12,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	api "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/resultconsumer"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery/jobconfig"
 	"github.com/stokaro/ptah-operator/internal/resultstore"
@@ -118,7 +119,7 @@ func readOperationResult(ctx context.Context, reader client.Reader, job *batchv1
 			if engine != "" || env.ValueFrom != nil || env.Value == "" {
 				return runner.Result{}, resultconsumer.ErrBinding
 			}
-			engine = strings.ToLower(env.Value)
+			engine = fingerprint.DatabaseEngineFamily(env.Value)
 		}
 	}
 	request := resultconsumer.Request{

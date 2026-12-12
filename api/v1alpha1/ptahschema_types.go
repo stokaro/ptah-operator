@@ -11,6 +11,12 @@ import (
 // DatabaseEngine names a database family. The API accepts bounded engine names
 // so the controller can report unsupported families through status instead of
 // turning a durable desired-state object into an admission-time dead end.
+//
+// The operator runs PostgreSQL, spelled PostgreSQL, postgres, postgresql or
+// pgx, and MySQL, spelled MySQL, mysql or mariadb, in any letter case; a
+// MariaDB server runs under MySQL. Every spelling of a family is the same
+// engine to the realm census, the database Lease and every check the operator
+// makes, and status names the family as PostgreSQL or MySQL.
 // +kubebuilder:validation:MinLength=1
 // +kubebuilder:validation:MaxLength=63
 // +kubebuilder:validation:Pattern=`^[A-Za-z][A-Za-z0-9._-]*$`
@@ -161,8 +167,10 @@ type PtahSchemaSpec struct {
 // +kubebuilder:validation:XValidation:rule="has(self.coordinationKey) != has(self.realmRef)",message="set exactly one of coordinationKey and realmRef"
 // +kubebuilder:validation:XValidation:rule="has(self.urlFrom) != has(self.urlFromSecretProviderClass)",message="set exactly one of urlFrom and urlFromSecretProviderClass"
 type DatabaseTargetSpec struct {
-	// Engine is the database this target speaks. An engine outside the
-	// supported set is refused with a condition rather than attempted.
+	// Engine is the database this target speaks: PostgreSQL (also postgres,
+	// postgresql or pgx) or MySQL (also mysql or mariadb), in any letter case.
+	// A spelling runs as its family. An engine outside those is refused with
+	// a condition rather than attempted.
 	Engine DatabaseEngine `json:"engine"`
 
 	// CoordinationKey is a non-secret, stable identifier for the physical
@@ -1384,7 +1392,8 @@ type DriftFindingStatus struct {
 // TargetStatus identifies the Secret value and observed schema without
 // disclosing either the connection string or its credentials.
 type TargetStatus struct {
-	// Engine is the database engine this target speaks.
+	// Engine is the family of the database engine this target speaks,
+	// PostgreSQL or MySQL, whichever spelling spec.target.engine uses.
 	Engine DatabaseEngine `json:"engine,omitempty"`
 	// CoordinationDigest is the realm this target serializes against, so two
 	// resources pointed at one database take turns.

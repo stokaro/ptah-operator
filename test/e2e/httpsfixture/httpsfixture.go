@@ -15,7 +15,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/stokaro/ptah-operator/internal/sourcecontent"
@@ -91,6 +93,30 @@ func Files() (map[string][]byte, error) {
 		return nil, err
 	}
 	return files, nil
+}
+
+// Generated is a download of size bytes that the server makes instead of
+// reading it from its directory, for sizes a ConfigMap or an image should not
+// carry: a line that names the size, then comment lines, cut at size. Each
+// size gives the same bytes on every call, so a test pins the digest of a
+// download that it never stores.
+func Generated(size int64) io.Reader {
+	header := strings.NewReader(fmt.Sprintf("-- generated download of %d bytes\n", size))
+	return io.LimitReader(io.MultiReader(header, &padding{}), max(size, 0))
+}
+
+const generatedPadding = "-- padding\n"
+
+// padding reads generatedPadding again and again.
+type padding struct{ offset int }
+
+func (p *padding) Read(buffer []byte) (int, error) {
+	for read := 0; read < len(buffer); {
+		copied := copy(buffer[read:], generatedPadding[p.offset:])
+		read += copied
+		p.offset = (p.offset + copied) % len(generatedPadding)
+	}
+	return len(buffer), nil
 }
 
 // Digest is the download digest of bytes: what a spec pins.

@@ -273,10 +273,21 @@ func classVolume(volume corev1.Volume, class string) error {
 	return nil
 }
 
-// missingDevelopmentURL opens the operator's sentence for a Plan the runner
-// refused because the development database's file held no URL: the
-// runner's code.
-const missingDevelopmentURL = "missing_dev: "
+// The runner's codes for an operation whose URL file held no URL, as they open
+// the operator's sentence: the target's, and a Plan's development database's.
+const (
+	missingTargetURL      = "missing_target: "
+	missingDevelopmentURL = "missing_dev: "
+)
+
+// classTargetRefused is a schema whose Observe the runner refused because the
+// target's class did not write the object: the Observe still claimed for its
+// next attempt, and ReconciliationFailed True under OperationFailed with the
+// runner's code, missing_target, and the operator's sentence naming the file
+// and the class, for the generation the schema holds.
+func classTargetRefused(schema *ptahv1alpha1.PtahSchema, class, object string) bool {
+	return classFileRefused(schema, ptahv1alpha1.OperationObserve, missingTargetURL, class, object)
+}
 
 // classDevelopmentDatabaseRefused is a schema whose Plan the runner refused
 // because the development database's class did not write the object: the
@@ -285,15 +296,65 @@ const missingDevelopmentURL = "missing_dev: "
 // operator's sentence naming the file and the class, for the generation the
 // schema holds.
 func classDevelopmentDatabaseRefused(schema *ptahv1alpha1.PtahSchema, class, object string) bool {
-	operation := schema.Status.ActiveOperation
+	return classFileRefused(schema, ptahv1alpha1.OperationPlan, missingDevelopmentURL, class, object)
+}
+
+// classFileRefused is a schema whose operation the runner refused under code
+// because a class did not write the object the schema reads: the operation
+// claimed again, and the refusal standing for the generation the schema holds.
+// A retry claims the next attempt in the write that records the refusal, so
+// the claim is the refused operation's.
+func classFileRefused(schema *ptahv1alpha1.PtahSchema, operation ptahv1alpha1.OperationType, code, class, object string) bool {
+	active := schema.Status.ActiveOperation
 	failed := meta.FindStatusCondition(schema.Status.Conditions, ptahv1alpha1.ConditionReconciliationFailed)
-	return operation != nil && operation.Type == ptahv1alpha1.OperationPlan &&
+	return active != nil && active.Type == operation &&
 		schema.Status.ObservedGeneration == schema.Generation &&
 		failed != nil && failed.Status == metav1.ConditionTrue &&
 		failed.Reason == string(ptahv1alpha1.ReasonOperationFailed) && failed.ObservedGeneration == schema.Generation &&
-		strings.HasPrefix(failed.Message, missingDevelopmentURL) &&
+		strings.HasPrefix(failed.Message, code) &&
 		strings.Contains(failed.Message, fmt.Sprintf("found no URL in file %q", object)) &&
 		strings.Contains(failed.Message, fmt.Sprintf("in the volume of SecretProviderClass %q", class))
+}
+
+// missingShadowURL opens the operator's sentence for a history read whose
+// shadow database file, in a SecretProviderClass volume, held no URL. The
+// runner names no shadow then and refuses nothing; the manager writes the
+// code.
+const missingShadowURL = "missing_shadow: the SecretProviderClass volume holds no URL in the shadow database file"
+
+// classShadowRefused is a migration whose history read found no shadow
+// database URL because the shadow's class did not write the object: the
+// history read claimed for its next attempt, no plan published, and
+// Progressing True under ShadowDatabaseUnavailable with the manager's
+// sentence naming the class and the object, for the generation the migration
+// holds.
+func classShadowRefused(migration *ptahv1alpha1.PtahMigration, class, object string) bool {
+	status := migration.Status
+	progressing := meta.FindStatusCondition(status.Conditions, ptahv1alpha1.ConditionMigrationProgressing)
+	return status.ActiveOperation != nil && status.ActiveOperation.Type == ptahv1alpha1.MigrationOperationHistory &&
+		status.ObservedGeneration == migration.Generation && status.Plan == nil &&
+		progressing != nil && progressing.Status == metav1.ConditionTrue &&
+		progressing.Reason == string(ptahv1alpha1.ReasonShadowDatabaseUnavailable) &&
+		progressing.ObservedGeneration == migration.Generation &&
+		strings.HasPrefix(progressing.Message, missingShadowURL) &&
+		strings.Contains(progressing.Message, fmt.Sprintf("SecretProviderClass %q writes as object %q", class, object))
+}
+
+// classShadowPlanHeld is a migration whose history read named the shadow
+// database and that holds the plan computed from that read for a person: the
+// history's shadow identity the one given, a plan, and ApprovalRequired True
+// at the generation the migration holds, with no shadow refusal standing. The
+// reason ApprovalRequired carries is not read, as classPlanHeld does not read
+// a schema's.
+func classShadowPlanHeld(migration *ptahv1alpha1.PtahMigration, shadow string) bool {
+	status := migration.Status
+	required := meta.FindStatusCondition(status.Conditions, ptahv1alpha1.ConditionMigrationApprovalRequired)
+	progressing := meta.FindStatusCondition(status.Conditions, ptahv1alpha1.ConditionMigrationProgressing)
+	return status.ObservedGeneration == migration.Generation &&
+		shadow != "" && status.History != nil && status.History.ShadowIdentityDigest == shadow &&
+		status.Plan != nil && status.Plan.Name != "" &&
+		required != nil && required.Status == metav1.ConditionTrue && required.ObservedGeneration == migration.Generation &&
+		(progressing == nil || progressing.Reason != string(ptahv1alpha1.ReasonShadowDatabaseUnavailable))
 }
 
 // classPlanHeld is a schema that planned the digest and holds the plan for a

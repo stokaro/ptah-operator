@@ -4,7 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"io"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stokaro/ptah-operator/test/e2e/httpsfixture"
 )
@@ -61,4 +63,34 @@ func zipMember(t *testing.T, data []byte, name string) string {
 		return string(content)
 	}
 	return ""
+}
+
+// A generated download is exactly the size asked for, the same bytes on every
+// read, whatever size the reads take, so the digest a test pins is the digest
+// of what the server sends.
+func TestGeneratedIsTheSameBytesAtTheSizeAsked(t *testing.T) {
+	t.Parallel()
+	for _, size := range []int64{0, 7, 64, 1 << 20, 1<<20 + 1} {
+		whole, err := io.ReadAll(httpsfixture.Generated(size))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if int64(len(whole)) != size {
+			t.Fatalf("Generated(%d) gave %d bytes", size, len(whole))
+		}
+		byByte, err := io.ReadAll(iotest.OneByteReader(httpsfixture.Generated(size)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(whole, byByte) {
+			t.Fatalf("Generated(%d) read one byte at a time gives other bytes", size)
+		}
+	}
+	data, err := io.ReadAll(httpsfixture.Generated(100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "-- generated download of 100 bytes\n-- padding\n-- padding\n"; !strings.HasPrefix(string(data), want) {
+		t.Fatalf("Generated(100) = %q, want it to start %q", data, want)
+	}
 }

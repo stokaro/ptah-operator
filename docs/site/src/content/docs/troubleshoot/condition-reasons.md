@@ -601,7 +601,10 @@ The first is a `mysql://` or `mariadb://` URL, or a MySQL DSN such as
 is a `postgres://` or `postgresql://` URL under `engine: MySQL`. MariaDB is
 served under `engine: MySQL`, so a `mariadb://` URL, or a `mysql://` URL that
 reaches a MariaDB server, is accepted there. This is the rule a `PtahSchema`
-is held to by the dialect Ptah reports when it reads the target.
+is held to by the dialect Ptah reports when it reads the target. The check
+reads the engine's family, so `pgx` and `postgres` are held to PostgreSQL URLs
+and `mariadb` to MySQL ones, and the message names the family as `PostgreSQL`
+or `MySQL` whichever spelling the spec uses.
 
 The engine is part of the database's identity for the operator: it decides
 which `PtahRealm` may admit the resource and which Lease serializes its Applies
@@ -1216,8 +1219,12 @@ converged.
 ## Unsupported engines
 
 `spec.target.engine` accepts a bounded engine identifier so GitOps tools can
-store desired state before that engine is implemented. An unknown value does
-not cause database or registry access. After all previously dispatched Apply
+store desired state before that engine is implemented. The operator runs
+PostgreSQL, spelled `PostgreSQL`, `postgres`, `postgresql` or `pgx`, and MySQL,
+spelled `MySQL`, `mysql` or `mariadb`, in any letter case. These are the
+spellings the realm census and the database Lease already count as one engine,
+and `EngineSupported=True` names the family as `PostgreSQL` or `MySQL`. Any
+other value is unknown, and it does not cause database or registry access. After all previously dispatched Apply
 work and its mandatory read-only proof reach a safe boundary, the controller
 sets all of the following for the current generation:
 
@@ -1231,6 +1238,6 @@ prevents new operation Jobs. If an older plan exists, the controller first
 persists this non-authorizing status, then marks approvals for the schema stale
 in bounded passes and clears the current plan pointer. An approval CREATE that
 crossed the status fence is retired on its watch-triggered reconciliation even
-after that pointer is gone. Changing the spec back to `PostgreSQL` or `MySQL`
+after that pointer is gone. Changing the spec to an engine the operator runs
 sets `EngineSupported=True` with reason `SupportedEngine` and restarts the
 complete workflow at Resolve.

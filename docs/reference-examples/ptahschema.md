@@ -11,6 +11,11 @@ Nothing applies by itself: `spec.policy.apply` defaults to `OnApproval`, so
 this resource plans, reports the drift it found, and waits for a
 `PtahSchemaApproval` naming that plan.
 
+`engine` names the database family: `PostgreSQL`, which may also be spelled
+`postgres`, `postgresql` or `pgx`, or `MySQL`, which may also be spelled
+`mysql` or `mariadb`, in any letter case. Every spelling runs as its family,
+and `status.target.engine` reports the family as `PostgreSQL` or `MySQL`.
+
 ```yaml
 apiVersion: operator.ptah.run/v1alpha1
 kind: PtahSchema

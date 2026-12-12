@@ -5,7 +5,6 @@ package resultauthority
 import (
 	"context"
 	"errors"
-	"strings"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -13,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/jobclaim"
 	"github.com/stokaro/ptah-operator/internal/mutationlifecycle"
 	"github.com/stokaro/ptah-operator/internal/podintent"
@@ -127,7 +127,7 @@ func (a Authorizer) claim(ctx context.Context, identity resultdelivery.Identity)
 			return claim, resultdelivery.ErrAuthority
 		}
 		if op.Target != nil {
-			engine = strings.ToLower(string(op.Target.Engine))
+			engine = fingerprint.DatabaseEngineFamily(string(op.Target.Engine))
 		}
 		dispatched, continuityLost = op.DispatchStarted, op.LeaseContinuityLost
 	case "PtahMigration":
@@ -147,7 +147,7 @@ func (a Authorizer) claim(ctx context.Context, identity resultdelivery.Identity)
 			return claim, resultdelivery.ErrAuthority
 		}
 		if op.Target != nil {
-			engine = strings.ToLower(string(op.Target.Engine))
+			engine = fingerprint.DatabaseEngineFamily(string(op.Target.Engine))
 		}
 		dispatched, continuityLost = op.DispatchStarted, op.LeaseContinuityLost
 	default:
@@ -182,7 +182,7 @@ func retiringSchemaApply(schema *operatorv1alpha1.PtahSchema, identity resultdel
 		pending.Outcome != operatorv1alpha1.PendingObservationOutcomeUnknown ||
 		pending.ApplyOperationID != b.OperationID || pending.ApplyJobName != b.JobName || pending.ApplyJobUID != b.JobUID ||
 		pending.ApplyPodCount != 1 || len(pending.ApplyPodUIDs) != 1 || pending.ApplyPodUIDs[0] != b.PodUID ||
-		strings.ToLower(string(pending.Target.Engine)) != identity.Engine ||
+		fingerprint.DatabaseEngineFamily(string(pending.Target.Engine)) != identity.Engine ||
 		pending.Plan.ExecutionBindingID != b.ExecutionBindingID || retired.RetiredEpoch != b.ExecutionBindingID ||
 		schema.Status.ExecutionBinding.Epoch == "" || schema.Status.ExecutionBinding.Epoch == retired.RetiredEpoch ||
 		retired.Job.Operation != operatorv1alpha1.OperationApply || retired.Job.Name != b.JobName || retired.Job.UID != b.JobUID {

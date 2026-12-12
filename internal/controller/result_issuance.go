@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
@@ -14,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	api "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/podintent"
 	"github.com/stokaro/ptah-operator/internal/resultconsumer"
 	"github.com/stokaro/ptah-operator/internal/resultcredentials"
@@ -43,10 +43,13 @@ func issueResultCredential(ctx context.Context, reader client.Reader, issuer Res
 	if err != nil || config.Generation != subject.GetGeneration() || snapshot == nil {
 		return false, errors.New("result credential operation binding is invalid")
 	}
+	// The identity names the family the claim's engine folds to, the one the
+	// runner reads from the same spelling in the Job's environment.
+	engine = fingerprint.DatabaseEngineFamily(engine)
 	request := resultconsumer.Request{Namespace: subject.GetNamespace(), Kind: kind, Name: subject.GetName(),
 		UID: subject.GetUID(), Generation: config.Generation, ExecutionBindingID: executionBinding,
 		InputFingerprint: inputFingerprint, Operation: operation, OperationID: operationID,
-		JobName: job.Name, JobUID: job.UID, Engine: strings.ToLower(engine)}
+		JobName: job.Name, JobUID: job.UID, Engine: engine}
 	if config.PodToken && hints.known(request) {
 		err := ctx.Err()
 		return err == nil, err
@@ -65,7 +68,7 @@ func issueResultCredential(ctx context.Context, reader client.Reader, issuer Res
 	if pod.UID == "" || podintent.ValidateStoredPod(pod, job, snapshot) != nil {
 		return false, errors.New("result credential Pod differs from admission intent")
 	}
-	identity := resultdelivery.Identity{Binding: resultstore.Binding{Namespace: subject.GetNamespace(), Kind: kind, Name: subject.GetName(), UID: subject.GetUID(), Generation: config.Generation, ExecutionBindingID: executionBinding, InputFingerprint: inputFingerprint, Operation: operation, OperationID: operationID, JobName: job.Name, JobUID: job.UID, PodName: pod.Name, PodUID: pod.UID}, Engine: strings.ToLower(engine)}
+	identity := resultdelivery.Identity{Binding: resultstore.Binding{Namespace: subject.GetNamespace(), Kind: kind, Name: subject.GetName(), UID: subject.GetUID(), Generation: config.Generation, ExecutionBindingID: executionBinding, InputFingerprint: inputFingerprint, Operation: operation, OperationID: operationID, JobName: job.Name, JobUID: job.UID, PodName: pod.Name, PodUID: pod.UID}, Engine: engine}
 	if config.PodToken {
 		stored := &api.PtahResultRecord{}
 		err := reader.Get(ctx, client.ObjectKey{Namespace: subject.GetNamespace(), Name: config.SecretName}, stored)

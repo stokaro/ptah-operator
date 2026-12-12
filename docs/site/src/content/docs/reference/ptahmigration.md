@@ -19,6 +19,11 @@ An artifact holding the sequence, the policy it must satisfy, and the database
 to run it against. `spec.policy.apply` defaults to `OnApproval`: the resource
 reads the history, plans the versions that are missing, and waits.
 
+`engine` names the database family: `PostgreSQL`, which may also be spelled
+`postgres`, `postgresql` or `pgx`, or `MySQL`, which may also be spelled
+`mysql` or `mariadb`, in any letter case. Every spelling runs as its family,
+and the history read is held to that family's URLs.
+
 ```yaml
 apiVersion: operator.ptah.run/v1alpha1
 kind: PtahMigration
@@ -648,7 +653,7 @@ spec:
 | `spec.suspend` | `boolean`, default `false` | Suspend prevents new Jobs. A Job already applying is observed to a terminal result: a migration that is running is never abandoned, because the database would be left in a state nothing recorded. |
 | `spec.target` | `object`, required | This resource requires: where `target.urlFrom` is set, target.urlFrom must name a required Secret key; where `policy`, `policy.driftCheck`, `policy.driftCheck.shadow.urlFrom` and `target.urlFrom` are set, policy.driftCheck.shadow.urlFrom must name another Secret key than target.urlFrom; where `policy`, `policy.driftCheck`, `policy.driftCheck.shadow.urlFromSecretProviderClass` and `target.urlFromSecretProviderClass` are set, policy.driftCheck.shadow.urlFromSecretProviderClass must name another SecretProviderClass than target.urlFromSecretProviderClass; a URL from a SecretProviderClass needs execution.serviceAccountName to name an account other than default. Target is the database this sequence runs against, named through a Secret or a SecretProviderClass the manager never reads. |
 | `spec.target.coordinationKey` | `string` | CoordinationKey is a non-secret, stable identifier for the physical database, scoped to this resource's namespace. Every resource in the namespace that can reach the same database through an alias, proxy, or different credential must use exactly the same key. The same key in another namespace is another realm: a resource elsewhere can neither block this one nor take turns with it by choosing the same string. A database more than one namespace manages is named with realmRef instead, which an administrator has to grant. Exactly one of coordinationKey and realmRef is set. |
-| `spec.target.engine` | `string`, required | Engine is the database this target speaks. An engine outside the supported set is refused with a condition rather than attempted. |
+| `spec.target.engine` | `string`, required | Engine is the database this target speaks: PostgreSQL (also postgres, postgresql or pgx) or MySQL (also mysql or mariadb), in any letter case. A spelling runs as its family. An engine outside those is refused with a condition rather than attempted. |
 | `spec.target.realmRef` | `object` | RealmRef names the cluster-scoped PtahRealm this database belongs to. The realm, not this resource, decides whether the claim is allowed: a resource whose namespace the realm does not list, or whose engine it does not name, is refused with reason RealmNotAuthorized and runs nothing, and it is not counted against the resources the realm does admit. Exactly one of coordinationKey and realmRef is set. |
 | `spec.target.realmRef.name` | `string`, required | Name is the PtahRealm's name. |
 | `spec.target.sharedRealm` | `boolean`, default `false` | SharedRealm declares that this resource manages only part of the database its realm names, and that every other resource managing that database has declared the same. It defaults to false. A realm more than one resource claims is refused while any claimant leaves it false -- including the resource that did declare it. A PtahRealm with sharing Exclusive refuses a second claimant whatever this says. Deleting a resource leaves the realm, and so does suspending it; resuming puts it back, and the conflict is refused then, before any Job. What is verified is the declaration, never the disjointness: nothing can tell whether two sets of arbitrary SQL touch the same rows. The concurrency section of the architecture reference says why taking turns is not enough. |

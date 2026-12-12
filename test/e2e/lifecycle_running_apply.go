@@ -271,7 +271,7 @@ func predecessorApplyFixture(
 	if strings.TrimSpace(policyUID) == "" || len(policyData) == 0 {
 		return predecessorApplyBundle{}, errors.New("verification policy identity and bytes are required")
 	}
-	decoded, err := dataplane.DecodePlan(planData, string(schema.Spec.Target.Engine))
+	decoded, err := dataplane.DecodePlan(planData, fingerprint.DatabaseEngineFamily(string(schema.Spec.Target.Engine)))
 	if err != nil {
 		return predecessorApplyBundle{}, fmt.Errorf("validate plan: %w", err)
 	}

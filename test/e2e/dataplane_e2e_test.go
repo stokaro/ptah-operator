@@ -274,6 +274,7 @@ func newDataPlane(t *testing.T, run *harness.Run, in phases.DataPlaneInputs) *da
 		d.credentials.fourEyesPGURL, d.credentials.podMetadataPGURL, d.credentials.extensionPGURL, d.credentials.unreadableOCIPGURL,
 		d.credentials.loginVisibilityPGURL, d.credentials.podConfigurationPGURL,
 		d.credentials.secretStorePGURL, d.credentials.secretStoreRotatedPGURL, d.credentials.secretStoreDevPGURL,
+		d.credentials.secretStoreLedgerPGURL, d.credentials.secretStoreShadowPGURL,
 		d.credentials.mysqlPassword, d.credentials.mysqlRootPassword, d.credentials.mysqlURL,
 		d.external.Password, d.external.URL,
 	); err != nil {

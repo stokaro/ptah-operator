@@ -49,6 +49,7 @@ func run(ctx context.Context, arguments []string, stdin io.Reader, stdout, stder
 	validateOCISource := flags.String("validate-oci-source", "", "validate OCI source authority grants")
 	snapshotOCICATo := flags.String("snapshot-oci-ca-to", "", "copy a validated OCI CA here")
 	fetchGitSource := flags.String("fetch-git-source", "", "fetch the resolved commit of a Git source into this directory")
+	fetchHTTPSSource := flags.String("fetch-https-source", "", "fetch the resolved download of an HTTPS source into this directory")
 	fetchOCISource := flags.Bool("fetch-oci-source", false, "run the Ptah pull after -- with the registry credential the Job names by file")
 	prepareVolumes := flags.String("prepare-volumes", "", "unpack the volumes on standard input under this directory")
 	var appendArgs repeated
@@ -78,13 +79,16 @@ func run(ctx context.Context, arguments []string, stdin io.Reader, stdout, stder
 			transcript.Refusal = err.Error()
 			code = 2
 		}
-	case *fetchGitSource != "":
+	case *fetchGitSource != "", *fetchHTTPSSource != "":
 		// As cmd/ptah-runner does, the fetch is held to the protocol first.
 		err := runner.CheckProtocolBinding(environment)
-		if err != nil {
+		switch {
+		case err != nil:
 			err = fmt.Errorf("%s: %w", runner.CodeRunnerProtocolMismatch, err)
-		} else {
+		case *fetchGitSource != "":
 			err = runner.FetchGitSource(ctx, *ptahBinary, environment, *fetchGitSource, "", executor, stderr)
+		default:
+			err = runner.FetchHTTPSSource(ctx, *ptahBinary, environment, *fetchHTTPSSource, "", executor, stderr)
 		}
 		if err != nil {
 			transcript.Refusal = err.Error()
