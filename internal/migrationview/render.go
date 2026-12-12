@@ -97,7 +97,7 @@ func renderText(out io.Writer, view View) error {
 		}
 	}
 	renderLastRun(&text, view.LastRun)
-	renderUnresolvedRun(&text, view.UID, readingGate(view), view.UnresolvedRun, view.LastRun)
+	renderUnresolvedRun(&text, view, readingGate(view))
 	renderResolvedRun(&text, view.ResolvedRun)
 	renderPlan(&text, view.Plan, statusview.Find(view.Conditions, operatorv1alpha1.ConditionMigrationApprovalRequired))
 	if statusview.WriteListHeading(&text, "Approvals", "ptahmigrationapprovals", historyCommand(view),
@@ -220,16 +220,63 @@ func authorizationText(authorization *operatorv1alpha1.MigrationRunAuthorization
 // stands until a reading or a person settles it.
 //
 // gate is what stops the resource before the history read that would clear
-// the record, or empty when nothing the status shows does. last is the last run,
-// which says whether the hold's database was named or is its plan's.
-func renderUnresolvedRun(text *strings.Builder, migrationUID, gate string, run *UnresolvedRunView, last *RunView) {
+// the record, or empty when nothing the status shows does.
+func renderUnresolvedRun(text *strings.Builder, view View, gate string) {
+	run := view.UnresolvedRun
 	if run == nil {
 		return
 	}
 	text.WriteString("\n")
 	statusview.FieldWriter(text, "", statusview.LabelWidth)("Unresolved run",
 		run.Outcome+", recorded "+statusview.Time(run.RecordedAt))
-	field := subField(text)
+	writeUnresolvedRunFields(subField(text), run, view.LastRun)
+	paragraphs := func(paragraphs ...string) {
+		for _, paragraph := range paragraphs {
+			statusview.WriteWrapped(text, "  ", 78, paragraph)
+		}
+	}
+	paragraphs(
+		"While this record stands no plan is published and no Apply is dispatched; "+
+			"resolve, verify and the history read go on.",
+		"The database is the one the run named or, where it named none, "+
+			"the one its plan was computed against. The runner starts nothing against a database other than "+
+			"its plan's, so the run changed this one or none. A reader who inspects another database, such as "+
+			"a replica or a restored copy, finds nothing wrong and settles a record that was telling the truth.",
+		"Establish what the run did there first. A history read of that database that finds nothing "+
+			"of the artifact left to apply clears the record by itself. If the database is accounted "+
+			"for and still has work pending, acknowledge the operation above as yourself:",
+	)
+	// A command is printed whole, never wrapped: a line break inside it would
+	// run what comes before the break on its own. The operation is the one this
+	// view read, so the command writes that run or nothing.
+	fmt.Fprintf(text, "    %s \\\n      --operation %s\n", AcknowledgeCommand(view.Namespace, view.Migration), run.OperationID)
+	if gate != "" {
+		paragraphs("This resource is held before any reading: " + gate +
+			". No history read runs, so the record cannot clear by reading; an acknowledgment still settles it.")
+	}
+	paragraphs(`The operations guide has the procedure, under "A migration run nobody accounted for".`)
+}
+
+// AcknowledgeCommand is the kubectl ptah acknowledge command for one
+// migration, without the operation it binds.
+func AcknowledgeCommand(namespace, migration string) string {
+	return fmt.Sprintf("kubectl ptah acknowledge migration/%s -n %s", migration, namespace)
+}
+
+// WriteUnresolvedRunFields writes the lines that name the run a migration
+// records as unresolved -- the attempt, its Job, the plan it was carrying out
+// and the database it addressed -- as the view prints them under Unresolved
+// run. kubectl ptah acknowledge prints the same lines before it writes. A
+// status with no unresolved run writes nothing.
+func WriteUnresolvedRunFields(field func(name, value string), status operatorv1alpha1.PtahMigrationStatus) {
+	if run := unresolvedRunOf(status.UnresolvedRun); run != nil {
+		writeUnresolvedRunFields(field, run, runOf(status.LastRun))
+	}
+}
+
+// writeUnresolvedRunFields writes run's lines. last is the last run, which
+// says whether the hold's database was named or is its plan's.
+func writeUnresolvedRunFields(field func(name, value string), run *UnresolvedRunView, last *RunView) {
 	field("Operation", run.OperationID)
 	job := jobText(run.JobName, run.JobUID)
 	if job == "" {
@@ -239,30 +286,6 @@ func renderUnresolvedRun(text *strings.Builder, migrationUID, gate string, run *
 	field("Plan", jobText(run.PlanRef.Name, string(run.PlanRef.UID)))
 	if run.TargetIdentityDigest != "" {
 		field("Database", holdDatabaseText(run, last))
-	}
-	uid := migrationUID
-	if uid == "" {
-		uid = "<metadata.uid>"
-	}
-	guidance := []string{
-		"While this record stands no plan is published and no Apply is dispatched; " +
-			"resolve, verify and the history read go on.",
-		"The database is the one the run named or, where it named none, " +
-			"the one its plan was computed against. The runner starts nothing against a database other than " +
-			"its plan's, so the run changed this one or none. A reader who inspects another database, such as " +
-			"a replica or a restored copy, finds nothing wrong and settles a record that was telling the truth.",
-		"Establish what the run did there first. A history read of that database that finds nothing " +
-			"of the artifact left to apply clears the record by itself. If the database is accounted " +
-			"for and still has work pending, settle it with a PtahMigrationRunAcknowledgment naming " +
-			"migration UID " + uid + " and the operation above.",
-	}
-	if gate != "" {
-		guidance = append(guidance, "This resource is held before any reading: "+gate+
-			". No history read runs, so the record cannot clear by reading; an acknowledgment still settles it.")
-	}
-	guidance = append(guidance, `The operations guide has the procedure, under "A migration run nobody accounted for".`)
-	for _, paragraph := range guidance {
-		statusview.WriteWrapped(text, "  ", 78, paragraph)
 	}
 }
 
@@ -306,6 +329,20 @@ func renderResolvedRun(text *strings.Builder, run *ResolvedRunView) {
 	if run == nil {
 		return
 	}
+	text.WriteString("\n")
+	statusview.FieldWriter(text, "", statusview.LabelWidth)("Settled run", settledRunText(run))
+}
+
+// SettledRunText says how a run that was unresolved was settled, as the view
+// prints it on its Settled run line, or returns "" for none.
+func SettledRunText(run *operatorv1alpha1.ResolvedMigrationRunStatus) string {
+	if view := resolvedRunOf(run); view != nil {
+		return settledRunText(view)
+	}
+	return ""
+}
+
+func settledRunText(run *ResolvedRunView) string {
 	how := "by a history read"
 	if run.Resolution == string(operatorv1alpha1.MigrationRunResolvedByAcknowledgment) {
 		how = "by acknowledgment " + run.AcknowledgmentName
@@ -313,9 +350,7 @@ func renderResolvedRun(text *strings.Builder, run *ResolvedRunView) {
 			how += " from " + statusview.Clean(run.AcknowledgedBy)
 		}
 	}
-	text.WriteString("\n")
-	statusview.FieldWriter(text, "", statusview.LabelWidth)("Settled run",
-		run.Outcome+" run "+run.OperationID+", "+how+" at "+statusview.Time(run.ResolvedAt))
+	return run.Outcome + " run " + run.OperationID + ", " + how + " at " + statusview.Time(run.ResolvedAt)
 }
 
 // renderPlan writes the sequence the operator would run next and the

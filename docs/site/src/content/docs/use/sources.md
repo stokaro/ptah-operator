@@ -533,8 +533,10 @@ digit, and `key` is at most 1,024 bytes with no leading `/`, no empty, `.` or
 
 The fetch speaks path-style addressing only. A provider that serves a bucket
 only under its own host name, virtual-hosted style, cannot be read this way.
-It has been run against an in-process server that implements GetObject; no S3
-implementation is measured yet.
+MinIO is the only S3 implementation it is measured against: the acceptance
+suite builds MinIO from source and runs it in the cluster. MinIO authorizes a
+request for a version as `s3:GetObject`, so that run does not show what the
+next section says about `s3:GetObjectVersion`.
 
 ### Versions
 

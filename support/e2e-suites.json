@@ -36,6 +36,12 @@
     "reads. After that split lifecycle still came within fourteen minutes of",
     "the limit, so PostgreSQL reference data, which reads only the prepared",
     "namespace and a database of its own, moved from lifecycle to sources.",
+    "The S3 sources run in schema-runtime rather than sources: on master CI",
+    "run 48862627096 sources took 66 to 72 minutes and schema-runtime 32 to",
+    "35, and the S3 phase took 12 minutes alone on a local kind cluster. It",
+    "reads only the prepared namespace, databases of its own and MinIO from",
+    "the fixture image, and runs after the runtime rows have restored the",
+    "manager.",
     "",
     "The migration path runs one engine per suite. Reference-data acceptance",
     "uses the prepared namespace, registry and databases. Plan-store alerting",
@@ -120,8 +126,8 @@
     {
       "name": "schema-runtime",
       "slug": "schema-runtime",
-      "summary": "Schema executor and runtime bindings and refusals on both engines",
-      "phases": ["schema-runtime"],
+      "summary": "Schema executor and runtime bindings and refusals on both engines, and schemas and migration sequences read from S3 objects",
+      "phases": ["schema-runtime", "s3-sources"],
       "prepare": ["assert", "dataplane"]
     },
     {

@@ -416,7 +416,7 @@ var runbookAccess = map[string]string{
 	"repair-runtime":              "`cluster-admin`",
 	"uninstall":                   "`cluster-admin`",
 	"offline-singleton-migration": "maintenance window",
-	"clear-unresolved-run":        "`create` on `ptahmigrationrunacknowledgments`",
+	"clear-unresolved-run":        "`get` on `ptahmigrations` and `create` on `ptahmigrationrunacknowledgments`",
 	"prune-plans":                 "delete access",
 	"adopt":                       "write access to the target database",
 	"retry-failed-migration":      "write access to the target database",

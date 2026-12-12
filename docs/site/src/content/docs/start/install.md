@@ -216,6 +216,7 @@ Every value the chart takes is in [configuration](../../use/configuration/).
 The plugin that installed the operator is also how you read what it planned or
 applied. Its read commands only read; `kubectl ptah approve` creates the
 approval of a plan you reviewed, as you, `suspend`, `resume`, `refresh` and
-`set-source` patch a schema or a migration, as you, and `settle` patches a
-schema. [Read a plan](../../use/read-a-plan/#install)
+`set-source` patch a schema or a migration, as you, `settle` patches a
+schema, and `acknowledge` creates the acknowledgment of a migration run nobody
+accounted for, as you. [Read a plan](../../use/read-a-plan/#install)
 carries the download, the checksum check and the RBAC each command needs.

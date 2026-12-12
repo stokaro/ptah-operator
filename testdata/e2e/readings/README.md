@@ -490,3 +490,34 @@ databases and of none, no row of statement text, never the statement field that
 holds the password literal, and the rows withheld when the scanner finds a
 protected pattern in them. The literal and the role are the capture's own and
 name nothing in a cluster.
+
+The `s3-*.json` files are what the `s3-sources` phase printed on a local kind
+run on December 12, 2026, with Kubernetes 1.36.4 on arm64, operator `a9143a31`
+(a local build of this change whose suite catalog ran that phase alone), the
+Ptah v0.35.2 release image
+`ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
+and MinIO built from commit `9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a`. They
+are stored as the phase printed them, one line each, under its test namespace.
+The ten `-schema.json` files are the statuses the rows' waits matched: the
+refusal of an object written over a key with no versions at generation 2, of
+an object one byte past the bound at its Resolve, of a key pair granted for
+another bucket, of a key pair whose Secret pins `caSHA256` under a source that
+selects no CA and the plan at generation 2 once it selected the CA, of a key
+pair MinIO does not hold, and of a bucket the source policy does not name, under
+`ConfigurationError`; and the refusals at an Observe's fetch, of an object grown
+past the bound, which the status names by the step's exit status, and of a key
+pair granted for another endpoint after its Resolve, with the next Resolve's
+refusal of it at generation 2. `s3-grown-fetch-step.json` is the fetch step's
+terminated state, with the runner's refusal of the size. `s3-minio-trace.json`
+is every request MinIO traced in the phase. The run logged the versions the
+applied schema and migration were read at,
+`d70ce7fe-65b7-4e8d-aeed-c266aaa36805` and
+`5cafd18f-195e-47f4-ab63-275167cecfed`, and the version written over the schema
+in review, `291eebcb-cfc6-40d7-84ea-fb7035975096`.
+`TestS3RefusedAtTellsTheRowsReadingsApart` holds each refusal row's predicate
+to accepting its own status and refusing the other nine;
+`TestS3FetchReadingsNameTheStepAndItsCause`,
+`TestS3CAPinRecoveredReadingNamesTheTracedVersion` and
+`TestS3TraceReadingHoldsWhatTheRowsRead` hold the fetch, recovery and trace
+predicates to these documents. They name the test namespace, Jobs, plans,
+buckets, keys and Secrets by name, and hold no credentials or SQL.

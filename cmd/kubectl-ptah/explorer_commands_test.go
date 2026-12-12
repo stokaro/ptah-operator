@@ -72,7 +72,7 @@ func TestExplorerCommandsParse(t *testing.T) {
 func TestExplorerCommandCheckRefuses(t *testing.T) {
 	t.Parallel()
 	for name, command := range map[string]string{
-		"a verb the plugin does not have": "kubectl ptah acknowledge migration/orders -n application",
+		"a verb the plugin does not have": "kubectl ptah retry migration/orders -n application",
 		"a flag no verb defines":          "kubectl ptah schema application -n application --detail",
 		"another verb's flag":             "kubectl ptah history schema/application --applied -n application",
 	} {

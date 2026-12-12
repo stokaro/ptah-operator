@@ -58,6 +58,7 @@ func TestRunUsagePath(t *testing.T) {
 		{name: "a flag migration does not take", arguments: []string{"migration", "orders", "--bogus"}, status: exitUsage, says: "unknown flag: --bogus"},
 		{name: "a flag approve does not take", arguments: []string{"approve", "schema/storefront", "--bogus"}, status: exitUsage, says: "unknown flag: --bogus"},
 		{name: "a flag wait does not take", arguments: []string{"wait", "schema/storefront", "--bogus"}, status: exitUsage, says: "unknown flag: --bogus"},
+		{name: "a flag acknowledge does not take", arguments: []string{"acknowledge", "migration/orders", "--bogus"}, status: exitUsage, says: "unknown flag: --bogus"},
 		{name: "a flag value that is not one", arguments: []string{"plan", "storefront", "--timeout", "soon"}, status: exitUsage, says: `invalid argument "soon"`},
 	}
 
@@ -205,7 +206,8 @@ func TestUsageNamesEveryCommand(t *testing.T) {
 	if status := run(context.Background(), []string{"help"}, &stdout, &stderr); status != exitOK {
 		t.Fatalf("status = %d", status)
 	}
-	for _, want := range []string{"kubectl ptah plan", "kubectl ptah schema", "kubectl ptah migration", "kubectl ptah settle"} {
+	for _, want := range []string{"kubectl ptah plan", "kubectl ptah schema", "kubectl ptah migration", "kubectl ptah settle",
+		"kubectl ptah acknowledge"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Fatalf("usage does not name %q:\n%s", want, stdout.String())
 		}
