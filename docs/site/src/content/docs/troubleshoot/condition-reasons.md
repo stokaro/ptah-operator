@@ -107,6 +107,7 @@ decision.
 | `SupersededApproval` | A duplicate approval lost to another approval for the same plan. |
 | `SupportedEngine` | The selected database engine has an implemented operator lifecycle. |
 | `Suspended` | Reconciliation is suspended and no new operation may start. |
+| `TargetEngineMismatch` | A migration's history read refused the database URL before Ptah ran, because it is a URL of another engine than `spec.target.engine` names: a MySQL or MariaDB URL under `PostgreSQL`, or a PostgreSQL URL under `MySQL`. A MariaDB URL is accepted under `MySQL`. The resource is `Blocked`, publishes no plan, and reads again at `spec.interval`, at once after a spec edit or on a read request. See [A database URL of another engine](#a-database-url-of-another-engine). |
 | `TargetIdentityChanged` | The Secret the post-Apply proof reads holds another login, host, port, database or URL parameter than the plan the Apply ran from, so the proof cannot be read. The resource is `Blocked` and keeps its proof and its database realm. It tries the read again every `failureRetryInterval`, and the runner refuses each attempt before it connects to the new target, with `target_binding_mismatch` in the Pod's log. Put the first URL back, or [settle it](../../use/recovery/#a-schema-whose-target-moved), after which `apply: Always` applies the next plan with no approval unless it is destructive or changes privileges. |
 | `TLSFailed` | `DatabaseReachable` is false because the TLS handshake with the target database did not complete. |
 | `UnsupportedEngine` | The selected engine has no implemented operator lifecycle. |
@@ -583,6 +584,44 @@ or the class writes no such object, and the resource reports
 `ReconciliationFailed=True` with reason `OperationFailed` and tries again after
 `spec.execution.failureRetryInterval`. The message names the Secret and key, or
 the class and object, to fix.
+
+## A database URL of another engine
+
+A `PtahMigration` history read is held to `spec.target.engine` before Ptah
+starts. The runner reads the scheme of the URL the target names, which decides
+the protocol Ptah connects with, and refuses a URL of another engine:
+
+```
+target_engine_mismatch: the database URL is a MySQL or MariaDB URL, and the target's engine is "PostgreSQL"
+target_engine_mismatch: the database URL is a PostgreSQL URL, and the target's engine is "MySQL"
+```
+
+The first is a `mysql://` or `mariadb://` URL, or a MySQL DSN such as
+`user:password@tcp(host:3306)/database`, under `engine: PostgreSQL`. The second
+is a `postgres://` or `postgresql://` URL under `engine: MySQL`. MariaDB is
+served under `engine: MySQL`, so a `mariadb://` URL, or a `mysql://` URL that
+reaches a MariaDB server, is accepted there. This is the rule a `PtahSchema`
+is held to by the dialect Ptah reports when it reads the target.
+
+The engine is part of the database's identity for the operator: it decides
+which `PtahRealm` may admit the resource and which Lease serializes its Applies
+with the other resources on the same database. A history read under the wrong
+engine would plan, and ask for approval, under another engine's realm.
+
+`Blocked=True` carries the sentence with reason `TargetEngineMismatch`, `Ready`
+and `Progressing` are false with the same reason, the phase is `Blocked`, and a
+`TargetEngineMismatch` Warning Event carries the sentence. No plan is
+published, and any approval is marked stale. Nothing logged in, so
+`DatabaseReachable` keeps what the last read that opened the target said.
+Another read of the same URL gives the same answer, so the resource reads
+again at `spec.interval` rather than after the failure interval. Set
+`spec.target.engine` to the engine of the server, which reads again at once,
+or point the Secret at a database of the engine it names.
+
+The check reads the URL, not the server. A server of another product behind a
+URL of the right scheme, such as CockroachDB behind a `postgres://` URL, is not
+refused here: as of Ptah v0.35.2 the documents a migration read returns name no
+dialect.
 
 ## A desired file Ptah could not read
 

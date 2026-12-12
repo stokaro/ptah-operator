@@ -1365,6 +1365,8 @@ var blockedEnds = func() func(string) string {
 		operatorv1alpha1.ReasonPolicyBlocked:  "A desired schema whose plan destroys nothing, or spec.policy.allowDestructive, ends it",
 		operatorv1alpha1.ReasonDestructiveChangesDisabled: "A desired schema whose plan destroys nothing, or " +
 			"spec.policy.allowDestructive, ends it",
+		operatorv1alpha1.ReasonTargetEngineMismatch: "A spec.target.engine that names the engine of the server " +
+			"the database URL reaches, or a URL of the engine it names, ends it",
 	}
 	return func(reason string) string {
 		if reason == string(operatorv1alpha1.ReasonUnsupportedEngine) {

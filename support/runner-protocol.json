@@ -567,6 +567,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:3e6b787ed023fa87beedad797eba9845e061832bc4bd69c3ba73ed7c3920d0bc",
       "reason": "Dependency updates the runner links, with no change to its own source: golang.org/x/net v0.64.0 and golang.org/x/crypto v0.60.0. In x/net the linked changes are in http2 and in idna, which the HTTP client uses. In x/crypto nacl/box now refuses a low-order public key: the runner seals a plan to the key the manager generated and already reports a seal that failed. What the runner accepts, enforces and returns is written in this repository and did not change, so a controller of either side reads what this runner writes. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:023d1a0aaf30334ca0937a6ac9f828af5e32f6b2a9d257ad008cfc0436ff6cbb",
+      "reason": "A migration history read is refused before the child, with target_engine_mismatch, when the scheme of its database URL is of another engine than the one PTAH_EXPECTED_DATABASE_ENGINE names, which every migration Job already carried: a mysql or mariadb URL or a MySQL DSN under PostgreSQL, a postgres or postgresql URL under MySQL (#784). The rule is dataplane.DialectMatches, the one a schema's Observe is held to, so a MariaDB URL stays accepted under MySQL. A history read with no expected engine is refused as invalid_configuration. The API types the runner links gained the TargetEngineMismatch condition reason. The refusal is an error code and message in the frame every release reads, and no variable was added. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }
   ]
 }
