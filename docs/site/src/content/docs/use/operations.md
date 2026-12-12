@@ -689,12 +689,45 @@ author, approver or diagnostic examples reaches realms.
 
 A realm lists namespaces, so it is an administrator's object: the operator
 writes no status to it, and nothing a tenant reads names another namespace. An
-administrator finds the claimants of one realm with a cluster-wide read:
+administrator reads the census of one realm with the plugin:
 
 ```sh
-kubectl get ptahschemas,ptahmigrations -A -o json |
-  jq -r '.items[] | select(.spec.target.realmRef.name == "production-orders-primary")
-    | "\(.kind) \(.metadata.namespace)/\(.metadata.name) \(.status.phase)"'
+kubectl ptah realm production-orders-primary
+```
+
+```text
+Realm:                PtahRealm production-orders-primary
+Engine:               PostgreSQL
+Namespaces:           application, reporting
+Sharing:              Shared, by claimants that each set spec.target.sharedRealm
+Claimants:            2 (1 PtahSchema, 1 PtahMigration), 1 of them without spec.target.sharedRealm
+Contested:            yes: each claimant is refused with RealmConflict until every one sets spec.target.sharedRealm, or the others stop claiming it
+
+KIND           NAMESPACE    NAME        PHASE    CENSUS                         SHARED  BLOCKED
+PtahSchema     application  storefront  Blocked  claimant                       yes     RealmConflict
+PtahMigration  reporting    orders      Blocked  claimant                       no      RealmConflict
+PtahSchema     sandbox      rival       Blocked  refused: namespace not listed  yes     RealmNotAuthorized
+```
+
+The census is the one the operator takes, from the same rules. Each resource
+that names the realm is either counted or not, and the CENSUS column says why
+not: the realm refuses it because it does not list the namespace, the resource
+names another engine, or no such realm exists; or the resource is suspended or
+being deleted and claims nothing. SHARED is the resource's
+`spec.target.sharedRealm`. BLOCKED is the reason its status reports it
+`Blocked` with, as the operator last wrote it. `-o json` prints the same fields
+for a script.
+
+The command reads with your permissions: `get` on `ptahrealms`, and `list` on
+`ptahschemas` and `ptahmigrations` across all namespaces. Without that list it
+reads each namespace the realm lists, which holds the whole census, and says
+that a refused resource elsewhere may be missing. A namespace it cannot list is
+named, and the census is marked incomplete rather than printed as whole.
+
+The census of a coordination key covers one namespace:
+
+```sh
+kubectl ptah realm --key prod/application/orders-primary --engine PostgreSQL -n application
 ```
 
 The manager has exact `get`, `create`, and `update` access to Leases through

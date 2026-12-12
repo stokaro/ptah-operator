@@ -475,6 +475,16 @@ for itself, so there is one build path rather than a CI-only one, and
 `hack/e2e-shared-images-selftest.sh` measures
 every refusal.
 
+A change that only has to see a cluster created needs none of them:
+
+```bash
+E2E_STOP_AFTER=cluster E2E_SUITE=data-plane make e2e
+```
+
+creates the suite's cluster, runs the bootstrap's checks of it, removes it and
+exits 0. It builds no task image, because the images reach the cluster only in
+the registry stage after the stop, and no Go phase binary.
+
 The executor is not built at all. It is Ptah's own release image, which
 [`support/ptah.json`](support/ptah.json) pins by digest beside its commit and
 version, and every run copies it into the task registry unchanged.

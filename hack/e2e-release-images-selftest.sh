@@ -204,6 +204,8 @@ expect_refused 'a second executor' 'would name others' \
 	'E2E_EXECUTOR_IMAGE=example.invalid/ptah@$EXECUTOR_DIGEST; read_release_manifest'
 expect_refused 'an image export' 'exports this run' \
 	'E2E_STOP_AFTER=images; read_release_manifest'
+expect_refused 'a stop at the cluster' 'installs nothing' \
+	'E2E_STOP_AFTER=cluster; read_release_manifest'
 
 expect_admitted 'the release chart' \
 	'RELEASE_CHART_SHA256=$CHART_DIGEST; verify_release_chart $CHART_DIGEST' >/dev/null

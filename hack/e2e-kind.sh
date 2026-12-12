@@ -98,6 +98,14 @@ E2E_PTAH_REVISION=${E2E_PTAH_REVISION:-}
 # E2E_STOP_AFTER=bootstrap brings the environment up, keeps it, and runs no
 # phase. The demonstration lab uses it, so that one bootstrap serves both the
 # suite and the recorded scenarios.
+#
+# E2E_STOP_AFTER=cluster checks cluster creation and nothing after it: the node
+# image, the kind configuration, the topology and the checks the bootstrap makes
+# of a new cluster. It creates the cluster E2E_SUITE would get, runs those
+# checks, removes everything with the ordinary cleanup and exits 0. It builds
+# neither the Go phase binary nor the three task images: the images reach the
+# cluster only in the registry stage, after the stop, so building them would
+# spend minutes on bytes the run never uses.
 E2E_STOP_AFTER=${E2E_STOP_AFTER:-}
 # Which acceptance suite this run is. The suites and their phases live in
 # support/e2e-suites.json, which hack/verify-kubernetes-support.go builds the CI
@@ -182,8 +190,8 @@ fail() {
 . "$ROOT_DIR/hack/e2e-timing.sh"
 
 case "$E2E_STOP_AFTER" in
-	'' | bootstrap | images) ;;
-	*) fail "E2E_STOP_AFTER accepts bootstrap or images, got $E2E_STOP_AFTER" ;;
+	'' | bootstrap | cluster | images) ;;
+	*) fail "E2E_STOP_AFTER accepts bootstrap, cluster or images, got $E2E_STOP_AFTER" ;;
 esac
 
 # The controller-state version every phase asserts against is the one the chart
@@ -536,6 +544,9 @@ fi
 if [ -n "$E2E_PREBUILT_IMAGE_DIR" ] && [ ! -f "$E2E_PREBUILT_IMAGE_DIR/images.json" ]; then
 	fail "E2E_PREBUILT_IMAGE_DIR must hold the images.json an E2E_STOP_AFTER=images run wrote"
 fi
+if [ -n "$E2E_PREBUILT_IMAGE_DIR" ] && [ "$E2E_STOP_AFTER" = cluster ]; then
+	fail "E2E_STOP_AFTER=cluster loads no task image, so the images E2E_PREBUILT_IMAGE_DIR names would go unread"
+fi
 if [ -n "$E2E_EXECUTOR_IMAGE" ]; then
 	is_pinned_image "$E2E_EXECUTOR_IMAGE" ||
 		fail "E2E_EXECUTOR_IMAGE must be pinned with @sha256:<64 lowercase hex> when provided"
@@ -597,6 +608,8 @@ read_release_manifest() {
 		fail "E2E_RELEASE_MANIFEST names the executor and runner; E2E_EXECUTOR_IMAGE and E2E_RUNNER_IMAGE would name others"
 	[ "$E2E_STOP_AFTER" != images ] ||
 		fail "E2E_STOP_AFTER=images exports this run's own builds, which a release manifest replaces"
+	[ "$E2E_STOP_AFTER" != cluster ] ||
+		fail "E2E_STOP_AFTER=cluster installs nothing, so the images and the chart a release manifest names would go unread"
 	RELEASE_SOURCE_SHA=$(release_manifest_field source-sha) ||
 		fail "the release manifest must carry exactly one source-sha"
 	RELEASE_OPERATOR_IMAGE=$(release_manifest_field image) ||
@@ -2546,7 +2559,9 @@ else
 fi
 
 timing_next bootstrap operator-image
-if [ -z "$E2E_PREBUILT_IMAGE_DIR" ]; then
+# A run that stops at the cluster builds and audits no image: the images reach
+# the cluster in the registry stage, which that run never starts.
+if [ -z "$E2E_PREBUILT_IMAGE_DIR" ] && [ "$E2E_STOP_AFTER" != cluster ]; then
 	printf 'e2e: building %s with Docker context %s\n' "$OPERATOR_IMAGE" "$SELECTED_DOCKER_CONTEXT"
 	IMAGE_CREATED=1
 	add_created_image "$OPERATOR_IMAGE"
@@ -2626,30 +2641,32 @@ audit_candidate_images() {
 		audit_controller_image "$RELEASE_OPERATOR_IMAGE"
 	fi
 }
-audit_candidate_images
+if [ "$E2E_STOP_AFTER" != cluster ]; then
+	audit_candidate_images
 
-create_image_audit_container "$FIXTURE_BUILD_IMAGE"
-docker --context "$DOCKER_CONTEXT" export "$IMAGE_AUDIT_CONTAINER_ID" >"$IMAGE_AUDIT_ARCHIVE"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-handcraft-oci$' ||
-	fail "the isolated fixture image does not contain /e2e-handcraft-oci"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-alert-sink$' ||
-	fail "the isolated fixture image does not contain /e2e-alert-sink"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-upgrade-observer$' ||
-	fail "the isolated fixture image does not contain /e2e-upgrade-observer"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-git-server$' ||
-	fail "the isolated fixture image does not contain /e2e-git-server"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-https-server$' ||
-	fail "the isolated fixture image does not contain /e2e-https-server"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-minio$' ||
-	fail "the isolated fixture image does not contain /e2e-minio"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner$' ||
-	fail "the isolated fixture image does not contain the unsupported runner"
-tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner\.json$' ||
-	fail "the isolated fixture image does not contain unsupported-runner provenance"
-if tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)(manager|ptah-runner)$'; then
-	fail "the isolated fixture image contains an operator binary"
+	create_image_audit_container "$FIXTURE_BUILD_IMAGE"
+	docker --context "$DOCKER_CONTEXT" export "$IMAGE_AUDIT_CONTAINER_ID" >"$IMAGE_AUDIT_ARCHIVE"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-handcraft-oci$' ||
+		fail "the isolated fixture image does not contain /e2e-handcraft-oci"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-alert-sink$' ||
+		fail "the isolated fixture image does not contain /e2e-alert-sink"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-upgrade-observer$' ||
+		fail "the isolated fixture image does not contain /e2e-upgrade-observer"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-git-server$' ||
+		fail "the isolated fixture image does not contain /e2e-git-server"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-https-server$' ||
+		fail "the isolated fixture image does not contain /e2e-https-server"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-minio$' ||
+		fail "the isolated fixture image does not contain /e2e-minio"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner$' ||
+		fail "the isolated fixture image does not contain the unsupported runner"
+	tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)e2e-protocol-runner\.json$' ||
+		fail "the isolated fixture image does not contain unsupported-runner provenance"
+	if tar -tf "$IMAGE_AUDIT_ARCHIVE" | grep -Eq '(^|/)(manager|ptah-runner)$'; then
+		fail "the isolated fixture image contains an operator binary"
+	fi
+	remove_image_audit_container
 fi
-remove_image_audit_container
 
 # The images are built and audited, and no cluster exists yet, which is what
 # makes this the boundary a matrix can share: one runner writes the four images
@@ -2665,10 +2682,10 @@ fi
 # The phases the Go harness carries run from one test binary, built from the
 # snapshot before any cluster exists: a phase that does not compile costs a
 # build rather than a cluster. A bootstrap that stops before its phases runs
-# none of them and builds nothing.
+# none of them and builds nothing, and neither does a stop at the cluster.
 timing_next bootstrap go-phases
 GO_PHASE_BINARY=$WORK_DIR/ptah-e2e.test
-if [ "$E2E_STOP_AFTER" != bootstrap ]; then
+if [ "$E2E_STOP_AFTER" != bootstrap ] && [ "$E2E_STOP_AFTER" != cluster ]; then
 	go -C "$ROOT_DIR" test -tags e2e -c -o "$GO_PHASE_BINARY" ./test/e2e ||
 		fail "the Go acceptance phases do not compile"
 fi
@@ -2888,6 +2905,19 @@ jq -e \
 	-f "$ROOT_DIR/hack/controller-object-schema-contract.jq" \
 	"$CONTROLLER_BATCH_OPENAPI_FILE" >/dev/null ||
 	fail "Kubernetes $K8S_VERSION Job/Pod API exceeds the reviewed controller write boundary"
+
+# A run that checks cluster creation stops here: the cluster exists and has
+# passed every check above, and nothing has been put on it yet. The stage
+# closes as passed, and the exit leaves the cleanup trap armed, so the cluster
+# and everything this run pulled are removed as after any run.
+if [ "$E2E_STOP_AFTER" = cluster ]; then
+	timing_end pass
+	write_timing_context
+	PHASE_COMPLETED=1
+	printf 'e2e: cluster %s runs Kubernetes %s and passed its checks; E2E_STOP_AFTER=cluster stops before the registry\n' \
+		"$CLUSTER_NAME" "$server_version"
+	exit 0
+fi
 
 ensure_source_image "$E2E_REGISTRY_IMAGE"
 timing_next bootstrap registry

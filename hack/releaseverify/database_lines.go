@@ -58,12 +58,14 @@ type databaseCatalogLine struct {
 }
 
 // databaseLineEvidence is what the API says about one run: the run, its jobs on
-// the attempt that last ran each, and the catalog at the commit it ran.
+// the attempt that last ran each, and the catalog and the executor at the commit
+// it ran.
 type databaseLineEvidence struct {
 	run       workflowRunRecord
 	jobs      []workflowJobRecord
 	totalJobs int
 	catalog   []databaseCatalogLine
+	executor  ptahPin
 }
 
 func parseDatabaseCatalogLines(document []byte) ([]databaseCatalogLine, error) {
@@ -104,6 +106,10 @@ func verifySupportedDatabaseLines(ctx context.Context, client *http.Client, apiU
 	if err != nil {
 		return err
 	}
+	executor, err := repositoryPtahPin(root)
+	if err != nil {
+		return err
+	}
 	fetched := map[string]databaseLineEvidence{}
 	for _, line := range supported {
 		if !databaseEvidenceRunPattern.MatchString(line.EvidenceRun) {
@@ -121,7 +127,7 @@ func verifySupportedDatabaseLines(ctx context.Context, client *http.Client, apiU
 			}
 			fetched[line.EvidenceRun] = evidence
 		}
-		if err := checkDatabaseLineEvidence(evidence, line, required); err != nil {
+		if err := checkDatabaseLineEvidence(evidence, line, required, executor); err != nil {
 			return fmt.Errorf("%s %s names run %s, which cannot be its evidence: %w", line.Engine, line.Line, line.EvidenceRun, err)
 		}
 	}
@@ -211,25 +217,44 @@ func fetchDatabaseLineEvidence(ctx context.Context, client *http.Client, base *u
 			break
 		}
 	}
-	var file struct {
-		Encoding string `json:"encoding"`
-		Content  string `json:"content"`
+	readAtRun := func(path string) ([]byte, error) {
+		var file struct {
+			Encoding string `json:"encoding"`
+			Content  string `json:"content"`
+		}
+		if err := read(prefix+"/contents/"+path+"?ref="+evidence.run.HeadSHA, &file); err != nil {
+			return nil, err
+		}
+		if file.Encoding != "base64" {
+			return nil, fmt.Errorf("%s at %s came in encoding %q", path, evidence.run.HeadSHA, file.Encoding)
+		}
+		document, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(file.Content, "\n", ""))
+		if err != nil {
+			return nil, fmt.Errorf("decode %s at %s: %w", path, evidence.run.HeadSHA, err)
+		}
+		return document, nil
 	}
-	if err := read(prefix+"/contents/"+databaseCatalogPath+"?ref="+evidence.run.HeadSHA, &file); err != nil {
+	document, err := readAtRun(databaseCatalogPath)
+	if err != nil {
 		return evidence, err
 	}
-	if file.Encoding != "base64" {
-		return evidence, fmt.Errorf("%s at %s came in encoding %q", databaseCatalogPath, evidence.run.HeadSHA, file.Encoding)
+	if evidence.catalog, err = parseDatabaseCatalogLines(document); err != nil {
+		return evidence, err
 	}
-	document, err := base64.StdEncoding.DecodeString(strings.ReplaceAll(file.Content, "\n", ""))
-	if err != nil {
-		return evidence, fmt.Errorf("decode %s at %s: %w", databaseCatalogPath, evidence.run.HeadSHA, err)
+	// The run's lifecycles took their executor from the catalog at its commit, by
+	// the rule the release names its own by, so the same parser reads both.
+	if document, err = readAtRun(ptahCatalogPath); err != nil {
+		return evidence, err
 	}
-	evidence.catalog, err = parseDatabaseCatalogLines(document)
-	return evidence, err
+	if evidence.executor, err = parsePtahPin(document); err != nil {
+		return evidence, fmt.Errorf("read the executor commit %s pins: %w", evidence.run.HeadSHA, err)
+	}
+	return evidence, nil
 }
 
-func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatalogLine, required []string) error {
+// checkDatabaseLineEvidence holds one line to the run it names. executor is the
+// Ptah build this commit pins, which the release ships.
+func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatalogLine, required []string, executor ptahPin) error {
 	run := evidence.run
 	if strconv.FormatInt(run.ID, 10) != line.EvidenceRun {
 		return fmt.Errorf("the record read is of run %d", run.ID)
@@ -265,6 +290,14 @@ func checkDatabaseLineEvidence(evidence databaseLineEvidence, line databaseCatal
 	}
 	if image != line.Image {
 		return fmt.Errorf("commit %s runs %q for this line, and this commit pins %s", run.HeadSHA, image, line.Image)
+	}
+	// A run at another Ptah build proves this line with an executor the release
+	// does not ship. The build is the image's digest; its commit and version only
+	// describe it.
+	_, ran, _ := strings.Cut(evidence.executor.Image, "@")
+	_, pinned, _ := strings.Cut(executor.Image, "@")
+	if ran != pinned {
+		return fmt.Errorf("commit %s pins the Ptah executor %s, and this commit pins %s; a repin needs a new run", run.HeadSHA, ran, pinned)
 	}
 	if len(evidence.jobs) != evidence.totalJobs {
 		return fmt.Errorf("the job listing holds %d of %d jobs, so it is a partial page", len(evidence.jobs), evidence.totalJobs)

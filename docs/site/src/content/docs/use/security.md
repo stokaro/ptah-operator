@@ -461,7 +461,9 @@ resource's own status names the realm it asked for, its own namespace and
 counts of claimants, never another namespace or resource. A refused resource
 reads the same message whether the realm is missing, does not list its
 namespace or names another engine, so a tenant cannot probe for realms it may
-not use.
+not use. `kubectl ptah realm` names the claimants, and reads them with the
+caller's own permissions, so it shows nobody a resource their RBAC does not
+already let them list.
 
 Listing a namespace in a realm is trusting it with the database. A listed
 namespace can still contest the realm by creating a second claimant, as any

@@ -79,14 +79,16 @@ spec:
 ### Who claims a realm
 
 The realm carries no status, and a refused resource names only counts. An
-administrator, who can read every namespace, finds the claimants of a realm by
-its name:
+administrator, who can read every namespace, reads the census of a realm by its
+name:
 
 ```sh
-kubectl get ptahschemas,ptahmigrations -A -o json |
-  jq -r '.items[] | select(.spec.target.realmRef.name == "production-application-primary")
-    | "\(.kind) \(.metadata.namespace)/\(.metadata.name) \(.status.phase)"'
+kubectl ptah realm production-application-primary
 ```
+
+It prints every PtahSchema and PtahMigration that names the realm: whether the
+census counts it, or why the realm refuses it, its `sharedRealm`, and the
+reason it is `Blocked`, if it is.
 
 ## spec
 

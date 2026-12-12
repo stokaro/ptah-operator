@@ -3522,8 +3522,13 @@ const objectMapNodes = [
     },
     deletion:
       'A resource that names a realm that does not exist is refused with RealmNotAuthorized at its next claim, and runs no Job. As with a namespace removed from it, an operation already running is not stopped.',
-    inspect: [{ command: 'kubectl get ptahrealm <name>', says: 'Its engine, its sharing and the namespaces it lists.' }],
-    gap: 'No kubectl ptah command prints the realm a resource claims or the realms that list a namespace, and none of the example roles for authors, approvers or diagnostics reaches realms.',
+    inspect: [
+      {
+        command: 'kubectl ptah realm production-orders-primary',
+        says: 'Its engine, its namespaces and its sharing; how many resources claim it and whether they contest it; and every resource that names it, counted, refused for its namespace or its engine, or suspended, with its sharedRealm and the reason it is Blocked. A list RBAC refuses you is named.',
+      },
+    ],
+    gap: 'No kubectl ptah command prints the realms that list a namespace, the schema and migration views do not name the realm a resource claims, and none of the example roles for authors, approvers or diagnostics reaches realms.',
     links: [
       { label: 'A database more than one namespace manages', href: '../../use/operations/#a-database-more-than-one-namespace-manages' },
       { label: 'PtahRealm fields', href: '../ptahrealm/' },

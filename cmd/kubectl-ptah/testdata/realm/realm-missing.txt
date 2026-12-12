@@ -1,0 +1,11 @@
+Realm:                PtahRealm production-orders-primary, which does not exist
+Claimants:            none: a PtahRealm that does not exist admits no resource
+Contested:            no
+
+KIND           NAMESPACE    NAME        PHASE      CENSUS                      SHARED  BLOCKED
+PtahMigration  application  legacy      Blocked    refused: no such PtahRealm  yes     RealmNotAuthorized
+PtahSchema     application  storefront  Blocked    refused: no such PtahRealm  yes     RealmConflict
+PtahMigration  reporting    orders      Blocked    refused: no such PtahRealm  no      RealmConflict
+PtahMigration  reporting    retiring    InSync     not counted: being deleted  yes     -
+PtahSchema     sandbox      paused      Suspended  not counted: suspended      no      -
+PtahSchema     sandbox      rival       Blocked    refused: no such PtahRealm  yes     RealmNotAuthorized

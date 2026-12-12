@@ -15,6 +15,8 @@ import (
 	utilyaml "k8s.io/apimachinery/pkg/util/yaml"
 
 	ptahv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/realmcensus"
+	"github.com/stokaro/ptah-operator/internal/realmview"
 )
 
 // The readings the realm, partial-run, older-artifact, modified-file and
@@ -110,6 +112,41 @@ func rivalRefusedWhole(status ptahv1alpha1.PtahSchemaStatus, namespace, name str
 	return status.Phase == ptahv1alpha1.PhaseBlocked && status.ActiveOperation == nil &&
 		conditionIs(status.Conditions, ptahv1alpha1.ConditionApprovalRequired, metav1.ConditionFalse, "RealmNotAuthorized") &&
 		conditionMessagesAvoid(status.Conditions, namespace, name)
+}
+
+// realmCensusSeparatesTheRival is what kubectl ptah realm prints for the
+// migration's realm while the realm lists the test namespace alone: a census
+// read whole, the migration counted and refused nothing, the rival listed
+// beside it as refused for its namespace and counted nowhere, and a claimant
+// count that is the members it counted. Any other resource naming the realm is
+// another row's business, so it is not asserted.
+func realmCensusSeparatesTheRival(view realmview.View, namespace, migration, rivalNamespace, rival string) error {
+	if !view.Complete || !view.Census.Complete {
+		return fmt.Errorf("it read the census in part: %+v", view.Unread)
+	}
+	var counted int
+	var claimant, refused bool
+	for _, member := range view.Members {
+		if member.Counted {
+			counted++
+		}
+		switch {
+		case member.Kind == "PtahMigration" && member.Namespace == namespace && member.Name == migration:
+			claimant = member.Standing == string(realmcensus.Claimant) && member.Counted && member.Refusal == ""
+		case member.Kind == "PtahSchema" && member.Namespace == rivalNamespace && member.Name == rival:
+			refused = member.Standing == string(realmcensus.NamespaceNotListed) && !member.Counted &&
+				member.Refusal == string(ptahv1alpha1.ReasonRealmNotAuthorized)
+		}
+	}
+	switch {
+	case !claimant:
+		return fmt.Errorf("it does not show %s/%s as a counted claimant nothing refuses", namespace, migration)
+	case !refused:
+		return fmt.Errorf("it does not show %s/%s as refused for its namespace and counted nowhere", rivalNamespace, rival)
+	case view.Census.Claimants != counted:
+		return fmt.Errorf("it counts %d claimants and marks %d members counted", view.Census.Claimants, counted)
+	}
+	return nil
 }
 
 // readyTransition is the transition time of the first Ready condition, which
