@@ -63,7 +63,7 @@ type blockedReading struct {
 	stored bool
 }
 
-// blockedReadings is every Blocked the rows hold a wait to: five from the
+// blockedReadings is every Blocked the rows hold a wait to: six from the
 // reconciler's documents, and the rest as the reconciler writes them
 // (recordMigrationHistory, the end of a Plan with nothing to publish,
 // setPlanPolicyStatus, schemaRealmBlocked, migrationRealmBlocked and the engine
@@ -82,6 +82,8 @@ func blockedReadings(t *testing.T) []blockedReading {
 		{operate.FamilySchema, operatorv1alpha1.ReasonSchemaInvalid, "schema-invalid.json", "A schema Ptah accepts ends it"},
 		{operate.FamilySchema, operatorv1alpha1.ReasonPlanRefused, "schema-plan-refused.json", "A desired schema that states what the refusal names"},
 		{operate.FamilyMigration, operatorv1alpha1.ReasonMigrationDirectoryUnreadable, "migration-directory-unreadable.json", "A directory Ptah can read ends it"},
+		{operate.FamilyMigration, operatorv1alpha1.ReasonTargetEngineMismatch, "migration-target-engine-mismatch.json",
+			"A spec.target.engine that names the engine of the server the database URL reaches"},
 		{operate.FamilyMigration, operatorv1alpha1.ReasonRepeatableMigrationUnfinished, "migration-repeatable-unfinished.json", "Removing the record with the repair command ends it"},
 	} {
 		data, err := os.ReadFile(filepath.Join("..", "controller", "testdata", file.name))

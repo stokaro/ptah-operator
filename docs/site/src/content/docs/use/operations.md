@@ -2314,7 +2314,8 @@ Any other `Blocked` a person ends stops a wait as well, with exit status 8 and
 the reason `Blocked`, whatever the operator's reason for it: a schema file Ptah
 cannot read (`SchemaSourceUnreadable`), a schema Ptah refuses as a whole
 (`SchemaInvalid`), a change Ptah cannot plan (`DifferenceNotPlannable`), a
-plan Ptah refuses with a code (`PlanRefused`), a migration directory it cannot read (`MigrationDirectoryUnreadable`), a revision
+plan Ptah refuses with a code (`PlanRefused`), a migration directory it cannot read (`MigrationDirectoryUnreadable`),
+a database URL of another engine than the migration's target names (`TargetEngineMismatch`), a revision
 the history reports dirty, modified, out of order or ahead of the artifact
 (`HistoryDirty`, `HistoryModified`, `HistoryOutOfOrder`, `HistoryAhead`), a run
 nobody accounted for (`ApplyOutcomeUnknown`) once a reading after the run has

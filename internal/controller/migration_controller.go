@@ -1153,6 +1153,9 @@ func (r *MigrationReconciler) reconcileActiveMigration(
 		if operation.Type == operatorv1alpha1.MigrationOperationHistory && result.Error.Code == runner.CodeDesiredSourceUnreadable {
 			return r.refuseMigrationDirectory(ctx, migration, job, result)
 		}
+		if operation.Type == operatorv1alpha1.MigrationOperationHistory && result.Error.Code == runner.CodeTargetEngineMismatch {
+			return r.refuseMigrationTargetEngine(ctx, migration, job, result)
+		}
 		if operation.Type == operatorv1alpha1.MigrationOperationHistory && migration.Spec.Policy.DriftCheck != nil &&
 			slices.Contains(historyShadowRefusalCodes, result.Error.Code) {
 			return r.retryMigrationOperationAs(ctx, migration, job, operatorv1alpha1.ReasonShadowDatabaseUnavailable,
@@ -1827,11 +1830,58 @@ func (r *MigrationReconciler) refuseMigrationDirectory(
 	job *batchv1.Job,
 	result runner.Result,
 ) (ctrl.Result, error) {
-	if err := r.harvestMigrationJob(ctx, migration, job); err != nil {
+	message, err := r.stopMigrationRead(ctx, migration, job, result, operatorv1alpha1.ReasonMigrationDirectoryUnreadable,
+		"Ptah could not read the migration directory", "Nothing runs until the migration directory can be read")
+	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if err := r.markMigrationApprovalsStale(ctx, migration, nil, operatorv1alpha1.ReasonPlanNoLongerCurrent, migrationPlanLeftMessage); err != nil {
+	r.event(migration, corev1.EventTypeWarning, "MigrationDirectoryUnreadable", "%s", message)
+	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
+}
+
+// refuseMigrationTargetEngine records a history read the runner refused before
+// Ptah ran, because the database URL reaches a server of another engine than
+// the target names. A migration document names no dialect, so this is where
+// the migration family is held to the engine, as a schema's Observe is held to
+// the dialect Ptah reports. The same URL gives the same answer, so the
+// resource stops Blocked rather than dispatching a Job at every failure retry,
+// and reads again at the interval, at once after a spec edit. Nothing logged
+// in, so DatabaseReachable keeps what the last read that opened the target
+// said.
+func (r *MigrationReconciler) refuseMigrationTargetEngine(
+	ctx context.Context,
+	migration *operatorv1alpha1.PtahMigration,
+	job *batchv1.Job,
+	result runner.Result,
+) (ctrl.Result, error) {
+	message, err := r.stopMigrationRead(ctx, migration, job, result, operatorv1alpha1.ReasonTargetEngineMismatch,
+		"The database URL reaches a server of another engine than spec.target.engine names",
+		"Nothing runs until spec.target.engine names the engine of the server the database URL reaches")
+	if err != nil {
 		return ctrl.Result{}, err
+	}
+	r.event(migration, corev1.EventTypeWarning, "TargetEngineMismatch", "%s", message)
+	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
+}
+
+// stopMigrationRead stops a history read whose result the next read would
+// repeat: Blocked with the runner's code and words, Ready and Progressing
+// False with the same reason, no plan, every approval stale, and the next read
+// one interval away. It returns what Blocked says, bounded for the Warning
+// Event the caller records once the status is written.
+func (r *MigrationReconciler) stopMigrationRead(
+	ctx context.Context,
+	migration *operatorv1alpha1.PtahMigration,
+	job *batchv1.Job,
+	result runner.Result,
+	reason operatorv1alpha1.ConditionReason,
+	ready, progressing string,
+) (string, error) {
+	if err := r.harvestMigrationJob(ctx, migration, job); err != nil {
+		return "", err
+	}
+	if err := r.markMigrationApprovalsStale(ctx, migration, nil, operatorv1alpha1.ReasonPlanNoLongerCurrent, migrationPlanLeftMessage); err != nil {
+		return "", err
 	}
 	operation := migration.Status.ActiveOperation
 	before := migration.DeepCopy()
@@ -1841,19 +1891,15 @@ func (r *MigrationReconciler) refuseMigrationDirectory(
 	migration.Status.Plan = nil
 	migration.Status.Phase = operatorv1alpha1.MigrationPhaseBlocked
 	message := resultCodeMessage(result.Error.Code, result.Error.Message)
-	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationBlocked, metav1.ConditionTrue,
-		operatorv1alpha1.ReasonMigrationDirectoryUnreadable, message)
-	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationReady, metav1.ConditionFalse,
-		operatorv1alpha1.ReasonMigrationDirectoryUnreadable, "Ptah could not read the migration directory")
-	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationProgressing, metav1.ConditionFalse,
-		operatorv1alpha1.ReasonMigrationDirectoryUnreadable, "Nothing runs until the migration directory can be read")
+	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationBlocked, metav1.ConditionTrue, reason, message)
+	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationReady, metav1.ConditionFalse, reason, ready)
+	setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationProgressing, metav1.ConditionFalse, reason, progressing)
 	endMigrationApprovalRequirement(migration)
 	if err := r.retireMigrationClaim(ctx, before, migration, mutationlifecycle.DispositionAccounted, false); err != nil {
-		return ctrl.Result{}, err
+		return "", err
 	}
 	r.observeMigrationOperation(operation, telemetry.OperationSucceeded)
-	r.event(migration, corev1.EventTypeWarning, "MigrationDirectoryUnreadable", "%s", bounded(message, 512))
-	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
+	return bounded(message, 512), nil
 }
 
 // migrationPlanLeftMessage is what an approval says once a reading ended somewhere

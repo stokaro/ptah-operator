@@ -336,9 +336,18 @@ built from.
 [A desired file Ptah could not read](../../troubleshoot/condition-reasons/#a-desired-file-ptah-could-not-read)
 lists what Ptah says.
 
+**A URL of another engine.** The database URL is of another engine than
+`spec.target.engine` names: a MySQL or MariaDB URL under `PostgreSQL`, or a
+PostgreSQL URL under `MySQL`. The runner refuses it before Ptah connects, and
+the resource is `Blocked` with `TargetEngineMismatch` and publishes no plan. A
+MariaDB URL is accepted under `MySQL`. Set the engine to the server's, which
+reads again at once, or point the Secret at a database of that engine.
+[A database URL of another engine](../../troubleshoot/condition-reasons/#a-database-url-of-another-engine)
+says what the check reads.
+
 None of these resolves by waiting. The operator keeps reading the history at
-`spec.interval`, so fixing the database or the artifact is enough to unblock it;
-nothing else is required. Each of them stops [a wait](../operations/#wait) with
+`spec.interval`, so fixing the database or the artifact, or the target for a URL
+of another engine, is enough to unblock it; nothing else is required. Each of them stops [a wait](../operations/#wait) with
 exit status 8 and the reason `Blocked`, after two polls, since no read gives
 another answer until somebody fixes it. A fix in the database or the registry
 does not end the `Blocked` that stood before it, so a plain `kubectl ptah wait`

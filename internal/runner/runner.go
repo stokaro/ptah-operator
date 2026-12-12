@@ -142,6 +142,14 @@ func Run(ctx context.Context, config Config) Result {
 			return result
 		}
 		result.TargetIdentityDigest = targetDigest
+		// A migration history read whose URL reaches a server of another
+		// engine than its target names is refused here, before Ptah logs in:
+		// its history would be recorded, planned and approved under that
+		// engine's realm.
+		if code, err := targetEngineRefusal(config.Operation, databaseURL, inputs.ExpectedDatabaseEngine); err != nil {
+			setResultError(&result, code, err, redactor, config.Diagnostics)
+			return result
+		}
 	} else if operationNeedsDatabase(config.Operation) {
 		setResultError(&result, "missing_target", errors.New("PTAH_DB_URL is required"), redactor, config.Diagnostics)
 		return result

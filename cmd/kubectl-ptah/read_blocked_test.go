@@ -37,6 +37,7 @@ func readRefusals(t *testing.T) []readRefusal {
 		{"schema", "SchemaSourceUnreadable", "schema-source-unreadable.json"},
 		{"schema", "SchemaInvalid", "schema-invalid.json"},
 		{"migration", "MigrationDirectoryUnreadable", "migration-directory-unreadable.json"},
+		{"migration", "TargetEngineMismatch", "migration-target-engine-mismatch.json"},
 		{"migration", "RepeatableMigrationUnfinished", "migration-repeatable-unfinished.json"},
 	} {
 		data, err := os.ReadFile(filepath.Join("..", "..", "internal", "controller", "testdata", file.name))
