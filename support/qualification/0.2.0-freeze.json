@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T08:18:55.673156+00:00",
+  "frozenAt": "2026-12-12T08:34:00.599203+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "898d06ea3c1197ee49a0701c970f9ebf424664b816d4eccaeec5dcb5d52d59a6"
+      "sha256": "a6a3a9db41829b1d10a427fd10ecfa625233116e195ef08cf70813e2d2680003"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "a262f64e98fe2e3efbce99cf87cb869f59afc4aa04b5dfa5a116d073572f6aeb"
+      "sha256": "04f7ac5eb4e3671f65e70f01bb063c7bc47e9db2ca686c09ec77d5b4ad3a7c3d"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -87,5 +87,5 @@
     "freezeCommit": "5ad661eb227870aac80daefb79e18985c8e772ee",
     "sha256": "2626f0e4f67acc04bb1bdc6958dccde2c143debab2102b037920232ea006d994"
   },
-  "revisionReason": "Name run 48820110015, taken at the pinned Ptah v0.35.2, as the evidence of every supported added database line in support/ptah.json's development row, now that the release preflight refuses a run taken at another executor. The profile, its targets and every other input are unchanged."
+  "revisionReason": "Name run 48820110015, taken at the pinned Ptah v0.35.2, as the evidence of every supported added database line, now that the release preflight refuses a run taken at another executor; promote MariaDB 12.3.x to the support table on that run; and say on the databases page that a line outside the table, such as the MySQL 26.10 innovation release that leaves the catalog, is best effort. The profile, its targets and every other input are unchanged."
 }
