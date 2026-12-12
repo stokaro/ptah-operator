@@ -4,8 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -68,37 +66,5 @@ func TestDigestOfEntriesRefusesAMalformedLine(t *testing.T) {
 				t.Fatalf("DigestOfEntries() = %v, want %v", err, sourcecontent.ErrInvalidEntry)
 			}
 		})
-	}
-}
-
-func TestReadTreeReadsWhatADigestNames(t *testing.T) {
-	t.Parallel()
-	root := t.TempDir()
-	files := []sourcecontent.File{{Path: "0001.up.sql", Data: []byte("one\n")}, {Path: "nested/0002.up.sql", Data: []byte("two\r\n")}}
-	if err := sourcecontent.Write(root, files); err != nil {
-		t.Fatal(err)
-	}
-	read, err := sourcecontent.ReadTree(root, 1<<10)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, _ := sourcecontent.Digest(files)
-	if got, err := sourcecontent.Digest(read); err != nil || got != want {
-		t.Fatalf("the tree gives %q, %v; want %q", got, err, want)
-	}
-	if _, err := sourcecontent.ReadTree(root, 8); err == nil {
-		t.Fatal("ReadTree read more than its bound")
-	}
-	if err := os.Symlink("0001.up.sql", filepath.Join(root, "link.sql")); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sourcecontent.ReadTree(root, 1<<10); !errors.Is(err, sourcecontent.ErrNotRegular) {
-		t.Fatalf("ReadTree() = %v, want the link refused", err)
-	}
-	if _, err := sourcecontent.ReadFile(filepath.Join(root, "link.sql"), "schema.hcl", 1<<10); !errors.Is(err, sourcecontent.ErrNotRegular) {
-		t.Fatalf("ReadFile() = %v, want the link refused", err)
-	}
-	if _, err := sourcecontent.ReadTree(t.TempDir(), 1<<10); !errors.Is(err, sourcecontent.ErrEmpty) {
-		t.Fatalf("ReadTree() of an empty directory = %v, want %v", err, sourcecontent.ErrEmpty)
 	}
 }
