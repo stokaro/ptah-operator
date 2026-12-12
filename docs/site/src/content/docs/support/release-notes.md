@@ -28,7 +28,39 @@ rollback below 0.2.21 stops such a resource `Blocked` with `UnsupportedEngine`
 again, so suspend it before rolling back: an Apply of it that is running at
 that moment cannot deliver its result to the older release and ends
 `ApplyOutcomeUnknown`.
+A migration Apply from a Git source that is running when the manager is
+upgraded settles as outcome unknown, and the migration reads its history
+again: the Git fetch volumes changed size, so the new manager cannot confirm a
+Job the older one dispatched. Let such an Apply finish first.
 
+- **`kubectl ptah acknowledge` settles a migration's unresolved run.** It
+  reads the migration, prints the run and what an acknowledgment does not
+  mean, and creates the `PtahMigrationRunAcknowledgment` from the status it
+  read, so nobody copies a UID or an operation ID by hand. `--operation` binds
+  the write to the run the person investigated, and `--wait` waits until the
+  operator consumes the acknowledgment or finds it stale. The migration view
+  ends its unresolved-run block with the command. See
+  [Settling it by hand](../../use/operations/#clear-unresolved-run).
+- **`kubectl ptah realm` reads a database realm's census.** It prints the
+  realm's engine, namespaces and sharing, whether it is contested, and every
+  resource that names it, counted or refused with the reason. The census is the
+  one the operator takes. A census that could not read a namespace the realm
+  lists says `Contested: unknown`, unless what it read already contests the
+  realm.
+  `examples/realm-census-reader-role.yaml` grants what the whole census needs
+  in each listed namespace. See
+  [Who claims a realm](../../reference/ptahrealm/#who-claims-a-realm).
+- **A Git fetch has room for everything Ptah's pull admits.** The fetch
+  volumes are sized from Ptah's bounds, 64 MiB of selected files in up to
+  1,000 files, plus the trust files. A Git source of many small files inside
+  both bounds could fail its fetch for lack of space before.
+- **A fetch holds less in memory.** The runner writes each selected file to
+  the source volume as it reads it, instead of holding the whole selection.
+  The smallest memory limit a fetch at the 64 MiB bound passes under fell for
+  S3 and HTTPS. `spec.execution.resources` bounds the fetch steps as it bounds
+  the step that runs SQL, and the operations guide gives the measured minimums.
+  See
+  [Fetching a Git, HTTPS or S3 source](../../use/operations/#fetch-memory).
 - **A migration's history read is held to its engine.** The runner refuses a
   database URL of another engine than `spec.target.engine` names before Ptah
   connects: a MySQL or MariaDB URL under `PostgreSQL`, or a PostgreSQL URL
