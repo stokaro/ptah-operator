@@ -3,9 +3,11 @@
 package e2e
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	ptahv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/realmview"
 	"github.com/stokaro/ptah-operator/test/e2e/harness"
 )
 
@@ -52,6 +55,27 @@ func (m *migrationRun) rivalSchema() *ptahv1alpha1.PtahSchema {
 		m.fatalf("%s could not be read: %v", m.rivalSchemaName(), err)
 	}
 	return schema
+}
+
+// kubectlPtahRealm runs the plugin an administrator reads the migration's
+// realm with, as the harness's administrator, and decodes its census.
+func (m *migrationRun) kubectlPtahRealm() realmview.View {
+	m.t.Helper()
+	command := exec.CommandContext(m.ctx, m.kubectlPtah, "realm", m.migrationRealm(), //nolint:gosec // The phase's own build.
+		"-o", "json", "--kubeconfig", m.in.Kubeconfig)
+	var stdout, stderr bytes.Buffer
+	command.Stdout, command.Stderr = &stdout, &stderr
+	err := command.Run()
+	m.scan(stdout.Bytes(), "the kubectl ptah realm census")
+	m.scan(stderr.Bytes(), "kubectl ptah realm's standard error")
+	if err != nil {
+		m.fatalf("kubectl ptah realm could not read %s: %v: %s", m.migrationRealm(), err, stderr.String())
+	}
+	var view realmview.View
+	if err := json.Unmarshal(stdout.Bytes(), &view); err != nil {
+		m.fatalf("kubectl ptah realm printed a census that does not decode: %v", err)
+	}
+	return view
 }
 
 // realmNamespaces patches the migration's realm to list the namespaces given.
@@ -221,6 +245,15 @@ func (m *migrationRun) realmAdmitsOnlyListedClaimants() {
 	// its claim on a bounded cadence, and nothing it saw since admitted it.
 	if !rivalStillRefused(m.rivalSchema().Status) {
 		m.fatalf("%s was admitted to a realm that still does not list its namespace", rivalName)
+	}
+	// The census an administrator reads says so by name: the rival is listed
+	// beside the migration, refused for its namespace, and counted nowhere.
+	// It is computed from the two specs and the realm, which nothing changes
+	// until the realm is widened below, so one reading is the whole proof.
+	census := m.kubectlPtahRealm()
+	if err := realmCensusSeparatesTheRival(census, m.in.TestNamespace, migration, rivalNamespace, rivalName); err != nil {
+		m.printRealmDiagnostic("the kubectl ptah realm census", census)
+		m.fatalf("kubectl ptah realm %s: %v", m.migrationRealm(), err)
 	}
 	m.logf("PASS %s refused a claim the realm does not grant, and kept the granted one running", m.engine.kind)
 

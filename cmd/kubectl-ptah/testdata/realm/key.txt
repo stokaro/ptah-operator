@@ -1,0 +1,8 @@
+Realm:                coordination key prod/application/orders-primary in namespace application
+Engine:               PostgreSQL
+Claimants:            2 (1 PtahSchema, 1 PtahMigration)
+Contested:            no
+
+KIND           NAMESPACE    NAME        PHASE   CENSUS    SHARED  BLOCKED
+PtahMigration  application  orders      InSync  claimant  yes     -
+PtahSchema     application  storefront  InSync  claimant  yes     -
