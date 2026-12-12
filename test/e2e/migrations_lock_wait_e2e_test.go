@@ -23,12 +23,15 @@ import (
 // what lets it say when the Lease came free: a sibling's Plan frees it at a moment
 // nothing outside can date. The resource names the Lease it waits for and no Job
 // exists, and the Job appears within seconds of the Lease coming free, with
-// minutes still on the clock the Lease had.
+// minutes still on the clock the Lease had. The MySQL row spells the engine
+// mysql, so it also carries a MySQL-family synonym through every operation to
+// InSync.
 func (m *migrationRun) applyAsksForTheRealmLease() {
 	m.t.Helper()
 	name := "e2e-lock-wait-" + m.engine.name
 	database := "ptah_e2e_lock_wait"
 	secret := name + "-db"
+	spelling := lockWaitEngineSpelling(m.engine)
 	if m.engine.name == "mysql" {
 		m.isolatedMySQLAuditDatabase(database, secret)
 	} else {
@@ -38,6 +41,7 @@ func (m *migrationRun) applyAsksForTheRealmLease() {
 		name: name, secret: secret, reference: m.reference(""),
 		coordinationKey: "e2e/lock-wait/" + m.engine.name,
 		apply:           "OnApproval", interval: "1h",
+		edit: spellTargetEngine(spelling),
 	}))
 	waiting := m.waitForMigration(name, "a plan awaiting approval", migrationPoll, func(resource *ptahv1alpha1.PtahMigration) bool {
 		return resource.Status.Phase == ptahv1alpha1.MigrationPhaseAwaitingApproval &&
@@ -102,12 +106,16 @@ func (m *migrationRun) applyAsksForTheRealmLease() {
 	settled := m.waitForMigration(name, "the Apply to run once the Lease came free", migrationPoll, func(resource *ptahv1alpha1.PtahMigration) bool {
 		return resource.Status.Phase == ptahv1alpha1.MigrationPhaseInSync && resource.Status.ActiveOperation == nil
 	})
+	m.printReading("lock-wait settled", map[string]any{
+		"metadata": readingMetadata(settled), "spec": map[string]any{"target": settled.Spec.Target}, "status": settled.Status,
+	})
 	job := &batchv1.Job{}
 	m.check(m.get(jobName, job), "read Job %s", jobName)
 	m.check(jobCreatedPromptlyAfter(job, free, lockWaitBound), "date Job %s against Lease %s", jobName, leaseName)
+	m.check(spelledMigrationApplied(settled, spelling, job.UID), "hold %s, spelled %s, to the Apply that settled it", name, spelling)
 	if conditionIs(settled.Status.Conditions, ptahv1alpha1.ConditionMigrationProgressing, metav1.ConditionTrue, "WaitingForDatabaseLock") {
 		m.fatalf("%s still says it is waiting for the Lease after the Apply ran", name)
 	}
-	m.logf("PASS %s: an Apply that lost the Lease named it, and its Job was created %s after it came free",
-		m.engine.name, job.CreationTimestamp.Sub(free).Round(time.Second))
+	m.logf("PASS %s, spelled %s: an Apply that lost the Lease named it, and its Job was created %s after it came free",
+		m.engine.name, spelling, job.CreationTimestamp.Sub(free).Round(time.Second))
 }

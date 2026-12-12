@@ -576,3 +576,18 @@ row's predicates to accepting them, to refusing the row's other readings, and
 to refusing copies with the one field each mistake would change. They name the
 test namespace, the registry, the Jobs and the plan, and hold no credentials or
 SQL.
+
+`lock-wait-settled-mysql.json` is what the MySQL row
+`apply-asks-for-the-realm-lease` printed once its InSync wait matched, on a
+local kind run on December 12, 2026, with Kubernetes 1.36.4 on arm64, the Ptah
+v0.35.2 executor and operator `787046ea`: the change that spells the row's
+migration `mysql`, with a local commit that ran only `runtime-artifact` and this
+row in `migration-runtime-mysql`. It keeps the migration's identity, its
+`spec.target` and its status, stored as the row printed it, one line, after the
+row's scan for protected credentials. The migration is spelled `mysql`, is
+`InSync` at generation 1, and its run is the approved Apply the row dated,
+`Applied` with versions 1, 2 and 3. A PtahMigration's status names no engine,
+so the run is what shows the spelling ran. `TestSpelledMigrationAppliedRefusesEachClause`
+accepts it and refuses copies with the one field each mistake would change. It
+names the test namespace, the registry, the images, the Jobs and the Secret by
+name and key, and holds no credentials or SQL.
