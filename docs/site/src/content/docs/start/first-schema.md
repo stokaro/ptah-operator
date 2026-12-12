@@ -94,8 +94,9 @@ YAML
 kubectl ptah wait schema/application --for approval -n application
 ```
 
-For MySQL, use a MySQL database URL in the Secret and set `engine` to `MySQL`.
-Everything else on this page is the same. Choose one engine for this resource;
+For MySQL, use a MySQL database URL in the Secret and set `engine` to `MySQL`;
+`mysql` and `mariadb` mean the same engine, as `postgres` and `pgx` mean
+`PostgreSQL`. Everything else on this page is the same. Choose one engine for this resource;
 [shared realms](../../reference/ptahrealm/) cover more than one resource writing
 to the same database.
 

@@ -23,6 +23,46 @@ func TestNormalizeSet(t *testing.T) {
 	}
 }
 
+// Every spelling the digests fold reads as its family, and the API names that
+// family PostgreSQL or MySQL. A spelling of no family comes back as it was
+// given, so whatever compares it still refuses it.
+func TestDatabaseEngineFamilyFoldsEverySpellingTheDigestsFold(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		engine, family, name string
+		runs                 bool
+	}{
+		{"PostgreSQL", "postgresql", "PostgreSQL", true},
+		{"postgres", "postgresql", "PostgreSQL", true},
+		{"postgresql", "postgresql", "PostgreSQL", true},
+		{"pgx", "postgresql", "PostgreSQL", true},
+		{"PGX", "postgresql", "PostgreSQL", true},
+		{"MySQL", "mysql", "MySQL", true},
+		{"mysql", "mysql", "MySQL", true},
+		{"mariadb", "mysql", "MySQL", true},
+		{"MariaDB", "mysql", "MySQL", true},
+		{"Oracle", "Oracle", "Oracle", false},
+		{"sqlite", "sqlite", "sqlite", false},
+		{"", "", "", false},
+	} {
+		t.Run(test.engine, func(t *testing.T) {
+			t.Parallel()
+			if got := fingerprint.DatabaseEngineFamily(test.engine); got != test.family {
+				t.Errorf("DatabaseEngineFamily(%q) = %q, want %q", test.engine, got, test.family)
+			}
+			if got := fingerprint.DatabaseEngineName(test.engine); got != test.name {
+				t.Errorf("DatabaseEngineName(%q) = %q, want %q", test.engine, got, test.name)
+			}
+			canonical, err := fingerprint.CanonicalDatabaseEngine(test.engine)
+			if (err == nil) != test.runs || test.runs && canonical != test.family {
+				t.Errorf("CanonicalDatabaseEngine(%q) = %q, %v; want the family %q when the spelling runs (%t)",
+					test.engine, canonical, err, test.family, test.runs)
+			}
+		})
+	}
+}
+
 func TestDatabaseCoordinationDigestBindsEngineNamespaceAndExactKey(t *testing.T) {
 	t.Parallel()
 

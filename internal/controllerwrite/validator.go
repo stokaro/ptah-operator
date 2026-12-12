@@ -697,7 +697,7 @@ func validatePlanShape(plan *operatorv1alpha1.PtahSchemaPlan, schema *operatorv1
 	if plan.Spec.StatementCount < 1 {
 		return errors.New("plan statement count must be positive")
 	}
-	if !dataplane.DialectMatches(string(schema.Spec.Target.Engine), plan.Spec.Dialect) {
+	if !dataplane.DialectMatches(fingerprint.DatabaseEngineFamily(string(schema.Spec.Target.Engine)), plan.Spec.Dialect) {
 		return errors.New("plan dialect does not match the schema target engine")
 	}
 	policyDigest, err := schemaPolicyFingerprint(schema)

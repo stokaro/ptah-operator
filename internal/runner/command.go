@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/schemaselector"
 )
 
@@ -89,7 +90,9 @@ const (
 	// EnvSchemaFile supplies the desired schema to drift and plan operations.
 	EnvSchemaFile = "PTAH_SCHEMA_FILE"
 	// EnvExpectedDatabaseEngine selects the supported fingerprint-probe dialect
-	// without deriving it from a credential-bearing database URL.
+	// without deriving it from a credential-bearing database URL. It carries
+	// spec.target.engine as written, and the runner reads the family it folds
+	// to, so postgres and pgx run as postgresql and mariadb as mysql.
 	EnvExpectedDatabaseEngine = "PTAH_EXPECTED_DATABASE_ENGINE"
 	// EnvMigrationsDir is the already-materialized migration directory a
 	// migration operation reads.
@@ -216,7 +219,7 @@ func InputsFromEnvironment(environment []string) Inputs {
 		ExpectedHistoryFingerprint: values[envExpectedHistory],
 		DispatchNotAfter:           values[envDispatchNotAfter],
 		ExecutionNotAfter:          values[envExecutionNotAfter],
-		ExpectedDatabaseEngine:     values[envExpectedDatabaseEngine],
+		ExpectedDatabaseEngine:     fingerprint.DatabaseEngineFamily(values[envExpectedDatabaseEngine]),
 		MigrationsDir:              values[envMigrationsDir],
 		TransactionMode:            values[envTransactionMode],
 		DriftExclude:               values[envDriftExclude],

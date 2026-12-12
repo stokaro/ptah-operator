@@ -550,7 +550,7 @@ func (r *referenceRun) publishedDigest(job *batchv1.Job) string {
 // createReferenceResource creates the reference schema.
 func (r *referenceRun) createReferenceResource() {
 	r.t.Helper()
-	r.check(r.create(referenceSchemaDocument(r.in.TestNamespace, r.engine.kind, r.names)),
+	r.check(r.create(referenceSchemaDocument(r.in.TestNamespace, referenceEngineSpelling(r.engine), r.names)),
 		"create PtahSchema %s", r.names.schema)
 }
 
@@ -565,9 +565,10 @@ func (r *referenceRun) status() *ptahv1alpha1.PtahSchema {
 	return schema
 }
 
-// waitForPhase waits for the schema to reach a phase. A schema that fails is
-// not waited out unless Failed is what the wait is for.
-func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) {
+// waitForPhase waits for the schema to reach a phase, and returns the reading
+// that matched. A schema that fails is not waited out unless Failed is what
+// the wait is for.
+func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) *ptahv1alpha1.PtahSchema {
 	r.t.Helper()
 	var observed ptahv1alpha1.ReconciliationPhase
 	deadline := time.Now().Add(waitTimeout)
@@ -581,7 +582,7 @@ func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) {
 			observed = schema.Status.Phase
 		}
 		if observed == want {
-			return
+			return schema
 		}
 		if observed == ptahv1alpha1.PhaseFailed && want != ptahv1alpha1.PhaseFailed {
 			r.fatalf("%s failed while waiting for %s; %s", r.names.schema, want, failedConditions(r.scanner, schema.Status.Conditions))
@@ -589,6 +590,7 @@ func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) {
 		r.sleep(referencePoll)
 	}
 	r.fatalf("%s did not reach %s within %s; it is in %s", r.names.schema, want, referenceWithin(), cmp.Or(string(observed), "<none>"))
+	return nil
 }
 
 // waitForRefusal waits for one reading that carries the whole protected-table
@@ -1071,7 +1073,12 @@ func (r *referenceRun) engineReferenceData() {
 	if err := r.approve(r.names.approval, r.plan); err != nil {
 		r.fatalf("the first plan could not be approved: %v", err)
 	}
-	r.waitForPhase(ptahv1alpha1.PhaseInSync)
+	converged := r.waitForPhase(ptahv1alpha1.PhaseInSync)
+	if spelled := referenceEngineSpelling(r.engine); converged.Spec.Target.Engine != ptahv1alpha1.DatabaseEngine(spelled) ||
+		string(converged.Status.Target.Engine) != r.engine.kind {
+		r.fatalf("%s spelled %q reached InSync reporting engine %q, want the family %s",
+			r.names.schema, converged.Spec.Target.Engine, converged.Status.Target.Engine, r.engine.kind)
+	}
 	r.assertDeclaredRows("2", "0", "")
 	r.assertRepeatedReconciliationChangesNothing()
 	r.assertDataOnlyChangeReconciles()
@@ -1080,8 +1087,8 @@ func (r *referenceRun) engineReferenceData() {
 	r.assertDeclaredEmptySetClearsTheRows()
 	r.assertAProtectedTableRefusesTheChange()
 	r.assertRowsNeverLeftTheDatabase()
-	r.logf("PASS %s declared rows, data-only change, stale approval, ended management, an emptied set, and a protected table",
-		r.engine.kind)
+	r.logf("PASS %s, spelled %s, declared rows, data-only change, stale approval, ended management, an emptied set, and a protected table",
+		r.engine.kind, referenceEngineSpelling(r.engine))
 }
 
 // cleanup prints, on a failure, what the controller decided and what the

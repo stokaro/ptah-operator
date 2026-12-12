@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery"
 	"github.com/stokaro/ptah-operator/internal/resultstore"
 	"github.com/stokaro/ptah-operator/internal/runner"
@@ -89,7 +90,7 @@ func tokenTemplate(job *batchv1.Job, ownerUID types.UID, generation int64, opera
 			if engineSeen || env.ValueFrom != nil {
 				return resultdelivery.Identity{}, invalid
 			}
-			engine, engineSeen = strings.ToLower(env.Value), true
+			engine, engineSeen = fingerprint.DatabaseEngineFamily(env.Value), true
 		}
 	}
 	identity := resultdelivery.Identity{Binding: resultstore.Binding{Namespace: job.Namespace, Kind: owner.Kind, Name: owner.Name,

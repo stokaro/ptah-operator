@@ -34,8 +34,9 @@ var (
 )
 
 // Identity is carried in the client certificate's sole URI SAN. Engine is the
-// target engine fixed by the claim; it is empty only for operations that have
-// no database target. The issuer and live authorizer must derive it from the
+// family of the target engine fixed by the claim, postgresql or mysql, as
+// fingerprint.DatabaseEngineFamily folds the spelling; it is empty only for
+// operations that have no database target. The issuer and live authorizer must derive it from the
 // claim, never from an upload body or an unverified certificate request.
 type Identity struct {
 	Binding resultstore.Binding `json:"binding"`

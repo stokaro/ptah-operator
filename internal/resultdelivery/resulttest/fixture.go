@@ -153,7 +153,7 @@ func newFixture(t *testing.T, name string, serverTrust []byte) *Fixture {
 	}
 	f.Identity = resultdelivery.Identity{Binding: b}
 	if target != nil {
-		f.Identity.Engine = strings.ToLower(string(target.Engine))
+		f.Identity.Engine = fingerprint.DatabaseEngineFamily(string(target.Engine))
 	}
 	claim.Binding = binding
 	claim.Stored = true

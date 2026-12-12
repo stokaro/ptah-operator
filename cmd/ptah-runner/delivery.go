@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stokaro/ptah-operator/internal/fingerprint"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery"
 	"github.com/stokaro/ptah-operator/internal/resultdelivery/jobconfig"
 	"github.com/stokaro/ptah-operator/internal/runner"
@@ -94,7 +95,7 @@ func prepareDelivery(endpoint, directory string, operation runner.Operation, env
 			continue
 		}
 		if key == runner.EnvExpectedDatabaseEngine {
-			value = strings.ToLower(value)
+			value = fingerprint.DatabaseEngineFamily(value)
 		}
 		if seen[key] || value != expected {
 			return nil, invalid
