@@ -203,18 +203,36 @@ func TestRead_HappyPath(t *testing.T) {
 	}
 }
 
+// failureCase is an object a read refuses, the sentinel the refusal wraps and
+// the whole of what it says.
+type failureCase struct {
+	name    string
+	object  []byte
+	options sourcearchive.Options
+	is      error
+	says    string
+}
+
 func TestRead_FailurePath(t *testing.T) {
+	for _, test := range failureCases(t) {
+		t.Run(test.name, func(t *testing.T) {
+
+			files, err := read(test.object, test.options)
+
+			refusedAs(t, err, test.is, test.says)
+			if files != nil {
+				t.Fatalf("a refused read gave %+v", files)
+			}
+		})
+	}
+}
+
+func failureCases(t testing.TB) []failureCase {
 	tarMigrations := withFormat(migrations, sourcearchive.FormatTarGzip)
 	zipMigrations := withFormat(migrations, sourcearchive.FormatZip)
 	schemaInTar := sourcearchive.Options{Format: sourcearchive.FormatTarGzip, Path: "db/schema.hcl", Kind: sourcearchive.File}
 	good := entry{name: "db/migrations/0001_a.sql", data: "a"}
-	tests := []struct {
-		name    string
-		object  []byte
-		options sourcearchive.Options
-		is      error
-		says    string
-	}{
+	return []failureCase{
 		// Names are checked on every entry, inside the selection or not.
 		{name: "an absolute name", object: tarGzip(t, good, entry{name: "/etc/cron.d/x", data: "x"}), options: tarMigrations,
 			is: sourcearchive.ErrEntryName, says: `.*"/etc/cron.d/x" is absolute`},
@@ -300,17 +318,6 @@ func TestRead_FailurePath(t *testing.T) {
 		{name: "a file over the bound", object: make([]byte, sourcearchive.MaxSelectedBytes+1),
 			options: sourcearchive.Options{Format: sourcearchive.FormatFile, Path: "schema.sql", Kind: sourcearchive.File},
 			is:      sourcearchive.ErrTooLarge, says: `.*more than 67108864 bytes`},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-
-			files, err := read(test.object, test.options)
-
-			refusedAs(t, err, test.is, test.says)
-			if files != nil {
-				t.Fatalf("a refused read gave %+v", files)
-			}
-		})
 	}
 }
 

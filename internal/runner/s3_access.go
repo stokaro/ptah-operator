@@ -232,8 +232,9 @@ func PrepareS3SourceAccess(source S3Source, environment []string, tempDir string
 
 // readS3Source reads what an S3 source names under the access it was
 // granted: the object held to the pinned digest and, at a fetch, to the
-// bound content digest.
-func readS3Source(ctx context.Context, source S3Source, access s3Access, tempDir string) (s3source.Result, error) {
+// bound content digest. The selected files go to writer as they are read;
+// nil, they are only hashed.
+func readS3Source(ctx context.Context, source S3Source, access s3Access, tempDir string, writer *sourcecontent.Writer) (s3source.Result, error) {
 	return s3source.Fetch(ctx, s3source.Options{
 		Object:               source.object(),
 		Credentials:          access.credentials,
@@ -241,6 +242,7 @@ func readS3Source(ctx context.Context, source S3Source, access s3Access, tempDir
 		ExpectDownloadDigest: source.Digest,
 		Archive:              source.archive(),
 		ExpectDigest:         source.ExpectedContentDigest,
+		Writer:               writer,
 		TempDir:              tempDir,
 	})
 }
@@ -262,10 +264,10 @@ func s3Refusal(err error, redactor Redactor) error {
 // FetchS3Source delivers the object version an S3 source was resolved to
 // into destination, for the operation container that runs after it. It holds
 // the source to the credential owner's grants, reads the object held to the
-// object digest and the bound content digest, and writes the selected files
-// to destination only if they give that digest. The container that holds the
-// database URL never sees the key pair, and reads only files that gave the
-// digest.
+// object digest, writes the selected files to destination as it reads them,
+// and keeps them only if they give the bound content digest. The container
+// that holds the database URL never sees the key pair, and starts only once
+// the files have given the digest.
 func FetchS3Source(ctx context.Context, environment []string, destination, tempDir string) error {
 	environment, err := ResolveCredentialFiles(environment)
 	if err != nil {
@@ -297,16 +299,18 @@ func FetchS3Source(ctx context.Context, environment []string, destination, tempD
 		return fmt.Errorf("%s: %w", CodeS3SourceRefused, accessRefused(CodeInvalidS3Access, err, redactor))
 	}
 	defer cleanup()
-	// The read holds the object to its digest and the files it returns to
-	// the bound content digest, and those files are what is written: nothing
-	// reads them back from disk between the check and the write. The runner
-	// binary reports the refusal, once.
-	read, err := readS3Source(ctx, source, access, tempDir)
+	// The read holds the object to its digest and hashes each selected file
+	// as it writes it, so the digest it holds the files to names the bytes
+	// in destination, and nothing reads them back between the check and the
+	// operation. A refused read leaves nothing there. The runner binary
+	// reports the refusal, once.
+	writer, err := sourcecontent.NewWriter(destination, sourcearchive.MaxSelectedBytes)
 	if err != nil {
-		return fmt.Errorf("%s: %w", CodeS3SourceRefused, s3Refusal(err, redactor))
-	}
-	if err := sourcecontent.Write(destination, read.Files); err != nil {
 		return fmt.Errorf("%s: %w", CodeS3SourceRefused, err)
+	}
+	if _, err := readS3Source(ctx, source, access, tempDir, writer); err != nil {
+		_ = writer.Discard()
+		return fmt.Errorf("%s: %w", CodeS3SourceRefused, s3Refusal(err, redactor))
 	}
 	return nil
 }
@@ -315,7 +319,8 @@ func FetchS3Source(ctx context.Context, environment []string, destination, tempD
 // digest, and reports the content digest of the selected files and the
 // version the endpoint served. Every later operation reads that version
 // again and is held to that digest. Nothing is written to disk but the
-// object itself, which the read removes.
+// object itself, which the read removes, and the selected files are hashed
+// as they are read rather than held.
 func runS3Resolve(ctx context.Context, config Config, environment []string, source S3Source, redactor Redactor, result Result) Result {
 	access, cleanup, err := PrepareS3SourceAccess(source, environment, config.TempDir)
 	if err != nil {
@@ -325,7 +330,7 @@ func runS3Resolve(ctx context.Context, config Config, environment []string, sour
 	defer cleanup()
 	// The read refuses an object that does not give the pinned digest, so
 	// what it returns is that object.
-	read, err := readS3Source(ctx, source, access, config.TempDir)
+	read, err := readS3Source(ctx, source, access, config.TempDir, nil)
 	if err != nil {
 		setResultError(&result, CodeS3SourceRefused, s3Refusal(err, redactor), redactor, config.Diagnostics)
 		return result
@@ -338,7 +343,7 @@ func runS3Resolve(ctx context.Context, config Config, environment []string, sour
 		result.ResolvedVersionID = source.VersionID
 	}
 	for _, file := range read.Files {
-		result.ResolvedContentBytes += int64(len(file.Data))
+		result.ResolvedContentBytes += file.Size
 	}
 	return result
 }

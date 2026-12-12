@@ -748,6 +748,43 @@ v0.13.0 fit in kills v0.14.0's Observe and Plan Pods; the Pod reads
 `OOMKilled`, and the resource reports that the runner's result frame was not
 found. The acceptance suite gives the container 128Mi.
 
+#### Fetching a Git, HTTPS or S3 source {#fetch-memory}
+
+The init container that fetches a Git, HTTPS or S3 source runs with the same
+`spec.execution.resources` as the container that runs SQL. The fetch writes to
+two memory-backed `emptyDir` volumes, `fetch-work` and the source volume, and
+the kernel charges every page written there to the fetching container's
+memory, beside the memory the runner and Ptah's pull use. A source near its
+bound of 1,000 files and 64 MiB needs more than a 128Mi limit, unless it is
+an S3 archive that compresses well.
+
+The smallest memory limit at which a fetch at the bound passed three runs in a
+row:
+
+| Source | What it fetched | Smallest limit |
+| --- | --- | --- |
+| S3 | a 64 MiB file, or 63 MiB of files in a 63 MiB archive | 142 MiB |
+| S3 | 64 MiB in 1,000 files, in a 298 KiB archive | 82 MiB |
+| HTTPS | a 64 MiB file | 252 MiB |
+| HTTPS | 63 to 64 MiB in 1,000 files, in a 63 MiB or a 298 KiB archive | 190 MiB |
+| Git | a 63 MiB or a 64 MiB file | 534 MiB |
+| Git | 63 to 64 MiB in 1,000 files | 296 MiB |
+
+These were measured with Ptah v0.35.2 on Linux 7.2 for arm64, with 4 KiB
+pages and cgroup v2, in a container whose memory limit had no swap beside it
+and whose two volumes had the sizes the operator gives them. Most of a Git or
+HTTPS fetch's memory is Ptah's pull, which holds the selected files in memory
+while it writes them; the runner then moves them to the source volume one
+file at a time. A file on a memory-backed volume takes whole pages, so on a
+kernel with 64 KiB pages, as some arm64 and ppc64le distributions use, 1,000
+files can take up to 59 MiB more in each volume than they did here.
+
+When a source comes near its bound, set a memory limit in
+`spec.execution.resources` above the number for its kind, with room to spare.
+A fetch that runs out of memory stops the Pod before the operation starts:
+when the kernel kills Ptah's pull, the runner reports the pull as `signal:
+killed`, and when it kills the runner, the init container ends `OOMKilled`.
+
 ### Kubernetes admission configuration
 
 The operator persists a bounded snapshot of built-in Pod admission before it

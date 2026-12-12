@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -134,6 +135,29 @@ func contentDigest(t *testing.T, files []sourcecontent.File) string {
 		t.Fatal(err)
 	}
 	return digest
+}
+
+// deliveredDigest reads every file a fetch delivered under destination back,
+// the way the operation container finds them, and gives their content digest.
+func deliveredDigest(t *testing.T, destination string) string {
+	t.Helper()
+	var files []sourcecontent.File
+	err := filepath.WalkDir(destination, func(current string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		relative, err := filepath.Rel(destination, current)
+		if err != nil {
+			return err
+		}
+		data, err := os.ReadFile(current) // #nosec G304 -- the test's own temporary tree
+		files = append(files, sourcecontent.File{Path: filepath.ToSlash(relative), Data: data})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return contentDigest(t, files)
 }
 
 var s3TestMigrations = []sourcecontent.File{
@@ -552,11 +576,7 @@ func TestFetchS3SourceDeliversTheBoundContent(t *testing.T) {
 			if err := FetchS3Source(t.Context(), environment, destination, t.TempDir()); err != nil {
 				t.Fatal(err)
 			}
-			delivered, err := sourcecontent.ReadTree(destination, 1<<20)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := contentDigest(t, delivered); got != digest {
+			if got := deliveredDigest(t, destination); got != digest {
 				t.Fatalf("the destination gives %s, want %s", got, digest)
 			}
 		})

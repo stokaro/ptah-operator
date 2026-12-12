@@ -570,8 +570,13 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:023d1a0aaf30334ca0937a6ac9f828af5e32f6b2a9d257ad008cfc0436ff6cbb",
-      "reason": "A migration history read is refused before the child, with target_engine_mismatch, when the scheme of its database URL is of another engine than the one PTAH_EXPECTED_DATABASE_ENGINE names, which every migration Job already carried: a mysql or mariadb URL or a MySQL DSN under PostgreSQL, a postgres or postgresql URL under MySQL (#784). The rule is dataplane.DialectMatches, the one a schema's Observe is held to, so a MariaDB URL stays accepted under MySQL. A history read with no expected engine is refused as invalid_configuration. The API types the runner links gained the TargetEngineMismatch condition reason. The refusal is an error code and message in the frame every release reads, and no variable was added. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
+      "sourceDigest": "sha256:88c3a7af7aca76cd9666c61e3c48297d4cef9bd25fba88f2228ff6ad61f047c0",
+      "reason": "A Git, HTTPS or S3 fetch writes the selected files to the source volume as it reads them, hashing each on the way, instead of reading them all into memory first (#1228). A Git or HTTPS fetch moves each file Ptah wrote into the source volume and removes it from the work volume once written; an S3 fetch streams each selected file out of the object; an S3 Resolve hashes the selection and holds none of it. The files, their modes, the content digest they are held to and every refusal code are unchanged, a refused fetch still leaves no source directory, and the spec.execution.resources doc comment the runner links through the API package changed. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:a5967bb3d32a99ddd4ed1e716694cfc43934d259afc2027a3cec72b263390995",
+      "reason": "A migration history read is refused before the child, with target_engine_mismatch, when the scheme of its database URL is of another engine than the one PTAH_EXPECTED_DATABASE_ENGINE names, which every migration Job already carried: a mysql or mariadb URL or a MySQL DSN under PostgreSQL, a postgres or postgresql URL under MySQL (#784). The rule is dataplane.DialectMatches, the one a schema's Observe is held to, so a MariaDB URL stays accepted under MySQL. A history read with no expected engine is refused as invalid_configuration. The API types the runner links gained the TargetEngineMismatch condition reason. The refusal is an error code and message in the frame every release reads, and no variable was added. An older manager meets none of it: its Jobs run its own runner. This digest is that change on top of the streaming source fetch (#1228) declared before it. Protocol 1 stays."
     }
   ]
 }

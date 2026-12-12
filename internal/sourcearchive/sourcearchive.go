@@ -11,7 +11,10 @@
 // It is Ptah's internal/sourcearchive at stokaro/ptah v0.35.0, which Ptah's
 // HTTPS pull reads a download with, copied so the runner reads an S3 object by
 // the same rules and limits: the runner reads an S3 object itself, since the
-// pinned Ptah has no S3 pull. A change to one copy is owed to the other.
+// pinned Ptah has no S3 pull. A change to the rules or the limits in one copy
+// is owed to the other. Stream is this copy's own: it hands each selected
+// file to a sink as it is read, where Ptah's Read holds the selection in
+// memory, and Read here is Stream into memory.
 package sourcearchive
 
 import (
@@ -139,40 +142,99 @@ func selection(o Options) (string, error) {
 // reads. A file's path is its path relative to the selected directory, or the
 // selected file's own name.
 func Read(object io.ReaderAt, size int64, o Options) ([]sourcecontent.File, error) {
-	selected, err := selection(o)
+	var files []sourcecontent.File
+	err := Stream(object, size, o, func(path string, content io.Reader) error {
+		data, err := io.ReadAll(content)
+		if err != nil {
+			return err
+		}
+		files = append(files, sourcecontent.File{Path: path, Data: data})
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	s := &selector{selected: selected, kind: o.Kind, paths: make(map[string]bool)}
+	return files, nil
+}
+
+// A Sink takes one selected file as it is read: its path, as Read names it,
+// and a reader of its bytes, which the sink reads to its end. An error the
+// sink returns stops the read, and Stream returns it as it is; an error from
+// the reader is the archive's, and Stream reports it as Read would.
+type Sink func(path string, content io.Reader) error
+
+// Stream reads the selected files of the object as Read does, by the same
+// rules and limits, and hands each to sink in the order the object holds
+// them instead of holding it. A refusal can come after sink has taken files:
+// a duplicate path, a path that is also a directory or a corrupt entry may
+// follow them. A sink that writes the files has to discard them when Stream
+// fails.
+func Stream(object io.ReaderAt, size int64, o Options, sink Sink) error {
+	selected, err := selection(o)
+	if err != nil {
+		return err
+	}
+	s := &selector{selected: selected, kind: o.Kind, paths: make(map[string]bool), sink: sink}
 	switch o.Format {
 	case FormatFile:
 		if size > MaxSelectedBytes {
-			return nil, fmt.Errorf("%w: the file holds more than %d bytes", ErrTooLarge, MaxSelectedBytes)
+			return fmt.Errorf("%w: the file holds more than %d bytes", ErrTooLarge, MaxSelectedBytes)
 		}
-		data, err := io.ReadAll(io.NewSectionReader(object, 0, size))
-		if err != nil {
-			return nil, fmt.Errorf("read the file: %w", err)
+		content := &entryReader{reader: io.NewSectionReader(object, 0, size)}
+		if err := sink(o.Path, content); err != nil {
+			if content.err != nil {
+				return fmt.Errorf("read the file: %w", content.err)
+			}
+			return err
 		}
-		return []sourcecontent.File{{Path: o.Path, Data: data}}, nil
+		return nil
 	case FormatTarGzip:
 		err = s.tarGzip(io.NewSectionReader(object, 0, size))
 	case FormatZip:
 		err = s.zip(object, size)
 	}
-	if err != nil {
-		return nil, err
+	if taken, ok := errors.AsType[*sinkError](err); ok {
+		return taken.err
 	}
-	return s.result()
+	if err != nil {
+		return err
+	}
+	_, err = s.result()
+	return err
 }
 
-// selector collects the selected files of one archive.
+// entryReader keeps the first error its reader returns other than io.EOF, so
+// a failure of the archive is told apart from one of the sink.
+type entryReader struct {
+	reader io.Reader
+	err    error
+}
+
+func (e *entryReader) Read(p []byte) (int, error) {
+	n, err := e.reader.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) && e.err == nil {
+		e.err = err
+	}
+	return n, err
+}
+
+// sinkError carries a sink's own error past the reporting that names an
+// archive's failure.
+type sinkError struct{ err error }
+
+func (e *sinkError) Error() string { return e.err.Error() }
+func (e *sinkError) Unwrap() error { return e.err }
+
+// selector hands the selected files of one archive to its sink.
 type selector struct {
 	selected string
 	kind     Kind
+	sink     Sink
 	entries  int
 	expanded int64
 	bytes    int64
-	files    []sourcecontent.File
+	// files are the selected paths the sink has taken, without their bytes.
+	files []sourcecontent.File
 	// paths holds every selected path seen, true for a directory: a path
 	// that is both, or a file seen twice, is refused.
 	paths map[string]bool
@@ -281,19 +343,27 @@ func (s *selector) claim(relative string, isDir bool) error {
 	return nil
 }
 
-// take reads one selected file of the declared size, charging it to the
-// selection's bound before reading any of it. archive/tar and archive/zip
-// refuse an entry that holds more or less than it declares once the read
-// reaches its end, which the one byte past the size lets it do.
+// take hands one selected file of the declared size to the sink, charging it
+// to the selection's bound before reading any of it. archive/tar and
+// archive/zip refuse an entry that holds more or less than it declares once
+// the read reaches its end, which the one byte past the size lets it do; what
+// the sink leaves unread is read here, so that check is made whatever the
+// sink does.
 func (s *selector) take(relative string, reader io.Reader, declared int64) error {
 	if s.bytes += declared; declared < 0 || s.bytes > MaxSelectedBytes {
 		return fmt.Errorf("%w: the selected files hold more than %d bytes", ErrTooLarge, MaxSelectedBytes)
 	}
-	data, err := io.ReadAll(io.LimitReader(reader, declared+1))
-	if err != nil {
+	content := &entryReader{reader: io.LimitReader(reader, declared+1)}
+	if err := s.sink(relative, content); err != nil {
+		if content.err != nil {
+			return content.err
+		}
+		return &sinkError{err: err}
+	}
+	if _, err := io.Copy(io.Discard, content); err != nil {
 		return err
 	}
-	s.files = append(s.files, sourcecontent.File{Path: relative, Data: data})
+	s.files = append(s.files, sourcecontent.File{Path: relative})
 	return nil
 }
 
@@ -400,6 +470,8 @@ func (s *selector) tarGzip(compressed io.Reader) error {
 // selector's own, or a stream the format cannot read.
 func (s *selector) corrupt(expansion *expansionReader, format string, err error) error {
 	switch {
+	case isSinkError(err):
+		return err
 	case expansion.exceeded:
 		return fmt.Errorf("%w: it expands past %d bytes", ErrTooLarge, MaxExpandedBytes)
 	case errors.Is(err, ErrTooLarge), errors.Is(err, ErrCorrupt):
@@ -493,17 +565,23 @@ func (s *selector) inflate(file *zip.File, relative string) error {
 		return fmt.Errorf("%w: zip: %q: %w", ErrCorrupt, file.Name, err)
 	}
 	defer func() { _ = reader.Close() }()
-	if err := s.take(relative, reader, declared); err != nil {
-		if errors.Is(err, ErrTooLarge) || errors.Is(err, ErrCorrupt) {
+	checksum := crc32.NewIEEE()
+	if err := s.take(relative, io.TeeReader(reader, checksum), declared); err != nil {
+		if isSinkError(err) || errors.Is(err, ErrTooLarge) || errors.Is(err, ErrCorrupt) {
 			return err
 		}
 		return fmt.Errorf("%w: zip: %q: %w", ErrCorrupt, file.Name, err)
 	}
 	// archive/zip skips its own check when the archive records a CRC of 0.
-	if sum := crc32.ChecksumIEEE(s.files[len(s.files)-1].Data); sum != file.CRC32 {
+	if sum := checksum.Sum32(); sum != file.CRC32 {
 		return fmt.Errorf("%w: zip: %q: CRC %08x, the archive says %08x", ErrCorrupt, file.Name, sum, file.CRC32)
 	}
 	return nil
+}
+
+func isSinkError(err error) bool {
+	_, ok := errors.AsType[*sinkError](err)
+	return ok
 }
 
 func zipEntry(file *zip.File) entry {

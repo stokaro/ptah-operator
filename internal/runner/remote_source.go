@@ -95,10 +95,15 @@ func pullOutput(scratch string, source remoteSource) string {
 // fetchRemoteSource delivers what a remote source was resolved to into
 // destination, for the operation container that runs after it. It holds the
 // source to the credential owner's grants, has Ptah pull it and refuse other
-// content, then reads what Ptah wrote back from disk and writes it to
-// destination only if those bytes give the bound content digest. The
-// container that holds the database URL never sees the credential, and reads
-// only files that gave the digest.
+// content, then moves what Ptah wrote into destination file by file, hashing
+// each as it is written, and keeps the files only if those bytes give the
+// bound content digest. The container that holds the database URL never sees
+// the credential, and starts only once the files have given the digest.
+//
+// Both directories are memory-backed, so what they hold counts against the
+// container's memory limit. The move holds no file in memory and removes
+// each one Ptah wrote once it is written: the selected files are on the two
+// volumes together once, and the file being moved twice.
 func fetchRemoteSource(
 	ctx context.Context,
 	ptahBinary string,
@@ -164,25 +169,32 @@ func fetchRemoteSource(
 	if err := source.holdsFetch(report); err != nil {
 		return fmt.Errorf("%s: %w", refused, err)
 	}
-	var files []sourcecontent.File
+	writer, err := sourcecontent.NewWriter(destination, maxRemoteSourceBytes)
+	if err != nil {
+		return fmt.Errorf("%s: %w", refused, err)
+	}
+	delivered := false
+	defer func() {
+		if !delivered {
+			_ = writer.Discard()
+		}
+	}()
 	if source.selectsFile() {
-		files, err = sourcecontent.ReadFile(out, path.Base(source.selected()), maxRemoteSourceBytes)
+		err = sourcecontent.MoveFile(out, path.Base(source.selected()), writer)
 	} else {
-		files, err = sourcecontent.ReadTree(out, maxRemoteSourceBytes)
+		err = sourcecontent.MoveTree(out, writer)
 	}
 	if err != nil {
 		return fmt.Errorf("%s: read what the pull wrote: %w", refused, err)
 	}
-	digest, err := sourcecontent.Digest(files)
+	digest, err := writer.Digest()
 	if err != nil {
 		return fmt.Errorf("%s: %w", refused, err)
 	}
 	if digest != source.contentDigest() {
 		return fmt.Errorf("%s: the files the pull wrote give %s, not %s", refused, digest, source.contentDigest())
 	}
-	if err := sourcecontent.Write(destination, files); err != nil {
-		return fmt.Errorf("%s: %w", refused, err)
-	}
+	delivered = true
 	return nil
 }
 

@@ -461,12 +461,8 @@ func TestFetchHTTPSSourceDeliversTheBoundContent(t *testing.T) {
 			if got := argumentAfter(executor.calls[0], "--expect-download-digest"); got != httpsTestDownload {
 				t.Fatalf("the pull was not held to the download: --expect-download-digest %q", got)
 			}
-			delivered, err := sourcecontent.ReadTree(destination, 1<<20)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got, err := sourcecontent.Digest(delivered); err != nil || got != digest {
-				t.Fatalf("the destination gives %q, %v; want %q", got, err, digest)
+			if got := deliveredDigest(t, destination); got != digest {
+				t.Fatalf("the destination gives %q, want %q", got, digest)
 			}
 		})
 	}
