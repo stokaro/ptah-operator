@@ -41,12 +41,18 @@ and plans nothing until it does.
 - **MySQL 26.10 leaves the database catalog.** It was a pending line and never
   in the support table. MySQL takes LTS lines only, so an innovation release is
   best effort: no CI run tests it, and the operator does not refuse it.
+- **MariaDB 11.8.x LTS is added to the database catalog as a pending line,
+  under engine `mysql`.** MariaDB takes LTS lines only, as MySQL does. The line
+  joins the support table once a run of the Added database lines workflow
+  passes its smoke; until then it is best effort.
 - **An added release line is proven by a smoke on the newest supported
   Kubernetes minor.** PostgreSQL 17.x and MySQL 8.4.x LTS keep the complete
   lifecycle on every supported minor on every push. Each other line in the
   table runs one job: a schema planned, approved, applied and in sync, a
   column dropped behind the operator found and planned with nothing applied,
-  and a migration's history read, approved and applied.
+  and a migration's history read, approved and applied. Run 48963848509 of the
+  Added database lines workflow passed that smoke on every supported added
+  line, on Kubernetes 1.37 at Ptah v0.35.2.
 
 ## 0.2.20
 
