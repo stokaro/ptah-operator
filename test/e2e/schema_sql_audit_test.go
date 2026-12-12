@@ -411,7 +411,8 @@ func TestSchemaSQLContractHasActualWitnessesAtThePinnedSource(t *testing.T) {
 			// 8.4 sends. MariaDB 12.3 reads constraints, keys and
 			// tables through queries of its own and each table with SHOW
 			// CREATE TABLE, so it keeps the exclusion fixture's readings too:
-			// only they hold the table the exclusion rows keep out.
+			// only they hold the table the exclusion rows keep out. MariaDB
+			// 11.8 sends what 12.3 sends, so its witnesses keep 12.3's counts.
 			drift := func(observe, plan, staleApply int) []witness {
 				return []witness{
 					{name: "drift-observe", operation: "observe", count: observe},

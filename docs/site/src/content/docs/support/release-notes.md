@@ -41,6 +41,10 @@ and plans nothing until it does.
 - **MySQL 26.10 leaves the database catalog.** It was a pending line and never
   in the support table. MySQL takes LTS lines only, so an innovation release is
   best effort: no CI run tests it, and the operator does not refuse it.
+- **MariaDB 11.8.x LTS is added to the database catalog as a pending line,
+  under engine `mysql`.** MariaDB takes LTS lines only, as MySQL does. The line
+  joins the support table once a run of the Added database lines workflow
+  passes its smoke; until then it is best effort.
 - **An added release line is proven by a smoke on the newest supported
   Kubernetes minor.** PostgreSQL 17.x and MySQL 8.4.x LTS keep the complete
   lifecycle on every supported minor on every push. Each other line in the

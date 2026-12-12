@@ -18,8 +18,9 @@
     "names that run, and the line takes its row in the table. The baseline carries",
     "the complete lifecycle on every supported minor on every push.",
     "",
-    "MySQL adds its LTS lines only. An innovation release, such as 26.10, is best",
-    "effort: no run tests it, and the operator does not refuse it.",
+    "MySQL and MariaDB add their LTS lines only. An innovation or rolling release,",
+    "such as MySQL 26.10, is best effort: no run tests it, and the operator does not",
+    "refuse it.",
     "",
     "A run on a pull request is not evidence: it is recorded at the pull request's",
     "head, and the ci.yml it calls runs at the merge commit GitHub makes with the",
@@ -100,6 +101,14 @@
       "imageCreated": "2026-10-26",
       "state": "supported",
       "evidenceRun": "48820110015"
+    },
+    {
+      "engine": "mysql",
+      "server": "mariadb",
+      "line": "11.8.x LTS",
+      "image": "mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc",
+      "imageCreated": "2026-11-20",
+      "state": "pending"
     }
   ]
 }

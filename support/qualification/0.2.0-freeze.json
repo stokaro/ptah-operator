@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T10:26:23.861617+00:00",
+  "frozenAt": "2026-12-12T10:49:58.680982+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "05980ea48b930c1de646edeec1a8acc01986ffbfe8e7fe6e63e7b0cfb062110d"
+      "sha256": "1ca43ec4af953cf71971d4c2c941dfb45440279cf560c8c7255eb4e2587aa11d"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.20 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 149,
+  "revision": 150,
   "supersedes": {
-    "freezeCommit": "8926c455e0e25b7ef9f1173491fc47fd27d89a3d",
-    "sha256": "8292a220d1d0c8adaa4aaabf3c230eb7d98c040d8c6d7e1bff40bcc430b98f2d"
+    "freezeCommit": "854296f6516e6fcbdd9166e8e51b0e62fc0abdbf",
+    "sha256": "f7976b06aacdb2a3a53ed86716c6742a72a7094499017ae33edbe5f08d0af2c7"
   },
-  "revisionReason": "The added database lines run one line smoke each on the newest supported minor instead of every acceptance suite on every minor: support/e2e-suites.json declares the smokes, and the databases page says how a line is tested. The edge row of support/ptah.json words two older evidence runs as log entries, in the edge row and in the released rows that share them, so the compatibility page keeps its references."
+  "revisionReason": "MariaDB joins MySQL in taking LTS release lines only, and the databases page says so; MariaDB 11.8.x LTS is added to support/databases.json as a pending line, which leaves the page's table unchanged."
 }

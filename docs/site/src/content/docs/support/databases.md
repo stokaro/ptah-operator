@@ -24,8 +24,8 @@ minor.
 The immutable references identify the current matrix environments; they do
 not restrict production to one image vendor. A release line outside this table
 is best effort: no CI run tests it, and the operator does not refuse it. For
-MySQL the table takes LTS lines only, so an innovation release such as 26.10 is
-best effort. `support/databases.json` declares a line that is being added, and
+MySQL and MariaDB the table takes LTS lines only, so an innovation release such
+as MySQL 26.10 is best effort. `support/databases.json` declares a line that is being added, and
 the `Added database lines` workflow runs the smoke on it, on a schedule and
 before a release, on the newest supported Kubernetes minor. The smoke plans,
 approves and applies a schema until it is `InSync`, drops a column behind the
