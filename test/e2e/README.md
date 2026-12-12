@@ -117,15 +117,20 @@ the bootstrap makes of a new cluster -- the nodes, the control-plane topology,
 the load balancer image, the kubelet log budget, the API server's endpoints,
 feature gates, version and the OpenAPI boundaries -- and then stops before the
 registry stage. The kind-cluster stage closes as passed, the ordinary cleanup
-removes the cluster, and the run exits 0. It builds neither the Go phase
+removes the cluster, and the run exits 0. What the nodes do with the task
+registry comes after the stop and is not checked: the registry configuration
+written to each node, the first image a node pulls from it, and the second
+wait for ready nodes before the chart install. It builds neither the Go phase
 binary nor the three task images: the images reach the cluster only in the
 registry stage, after the stop, so building them would spend minutes on bytes
-the run never uses. For the same reason it refuses `E2E_PREBUILT_IMAGE_DIR` and
-`E2E_RELEASE_MANIFEST`. `hack/e2e-cluster-stop-selftest.sh` measures where it
-stops and what it skips.
+the run never uses. For the same reason it refuses `E2E_PREBUILT_IMAGE_DIR`,
+`E2E_RELEASE_MANIFEST`, `E2E_ENVIRONMENT_FILE` and `E2E_RELEASE_CHART_OUTPUT`.
+`hack/e2e-cluster-stop-selftest.sh` measures where it stops and what it skips.
+`K8S_VERSION` is required as for any run, and any version
+`support/kubernetes.json` lists will do:
 
 ```bash
-E2E_STOP_AFTER=cluster E2E_SUITE=data-plane K8S_VERSION=1.36.4 make e2e
+E2E_STOP_AFTER=cluster E2E_SUITE=data-plane make e2e
 ```
 
 Replaying one phase is what `hack/e2e-rerun-phase.sh <work-dir> <phase>` does.
