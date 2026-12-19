@@ -55,7 +55,15 @@ const (
 	// global sql_mode: a mode belongs to the whole server, so on the shared one
 	// it would reach every row reading at the time.
 	mysqlModeHost = "harness-mysql-mode"
-	registryHost  = "harness-registry:5000"
+	// mysqlShadowHost is a MySQL server of its own for the drift checks'
+	// shadow databases. Ptah refuses to empty a shadow while another database
+	// on its server holds a routine, a trigger or an event, and the shared
+	// server holds them for the rows that read them. It also refuses a shadow
+	// whose sql_mode gives it other capabilities than the target, and the mode
+	// server's sql_mode changes while its rows run. The migrations replayed
+	// here create no routine, trigger or event, so two shadows can share it.
+	mysqlShadowHost = "harness-mysql-shadow"
+	registryHost    = "harness-registry:5000"
 
 	missingHost = "harness-no-such-host.invalid"
 
@@ -617,6 +625,7 @@ func (l *lab) startDatabases(t *testing.T) {
 	for _, server := range []struct{ name, alias, size string }{
 		{l.name("mysql"), mysqlHost, "1g"},
 		{l.name("mysql-mode"), mysqlModeHost, "256m"},
+		{l.name("mysql-shadow"), mysqlShadowHost, "256m"},
 	} {
 		l.docker.must(t, []string{"MYSQL_ROOT_PASSWORD=" + l.databasePassword}, "run", "--detach", "--pull", "never",
 			"--name", server.name, "--network", l.network, "--network-alias", server.alias,
@@ -634,6 +643,7 @@ func (l *lab) startDatabases(t *testing.T) {
 		{l.name("postgres"), []string{"pg_isready", "-U", "postgres", "-h", "127.0.0.1"}, nil},
 		{l.name("mysql"), []string{"mysql", "-h127.0.0.1", "-uroot", "-e", "SELECT 1"}, []string{"MYSQL_PWD=" + l.databasePassword}},
 		{l.name("mysql-mode"), []string{"mysql", "-h127.0.0.1", "-uroot", "-e", "SELECT 1"}, []string{"MYSQL_PWD=" + l.databasePassword}},
+		{l.name("mysql-shadow"), []string{"mysql", "-h127.0.0.1", "-uroot", "-e", "SELECT 1"}, []string{"MYSQL_PWD=" + l.databasePassword}},
 	} {
 		ready.Go(func() {
 			deadline := time.Now().Add(3 * time.Minute)
@@ -681,12 +691,13 @@ func (l *lab) logStorage(t *testing.T, when string) {
 		return fields[2] + " of " + fields[1] + " KiB"
 	}
 	postgres := l.name("postgres")
-	t.Logf("storage %s: postgres %s (du KiB: %s; wal bytes written, timed and requested checkpoints, databases: %s); mysql %s; mysql-mode %s; registry %s",
+	t.Logf("storage %s: postgres %s (du KiB: %s; wal bytes written, timed and requested checkpoints, databases: %s); mysql %s; mysql-mode %s; mysql-shadow %s; registry %s",
 		when, used(postgres, postgresData),
 		strings.Join(strings.Fields(exec(postgres, "du", "-sk", postgresData+"/base", postgresData+"/pg_wal")), " "),
 		strings.ReplaceAll(exec(postgres, "psql", "-U", "postgres", "-At", "-F", " ", "-c",
 			"SELECT (SELECT wal_bytes FROM pg_stat_wal), num_timed, num_requested, (SELECT count(*) FROM pg_database) FROM pg_stat_checkpointer"), "\n", " "),
-		used(l.name("mysql"), mysqlData), used(l.name("mysql-mode"), mysqlData), used(l.name("registry"), registryData))
+		used(l.name("mysql"), mysqlData), used(l.name("mysql-mode"), mysqlData), used(l.name("mysql-shadow"), mysqlData),
+		used(l.name("registry"), registryData))
 }
 
 func (l *lab) startRegistry(t *testing.T) {
@@ -720,6 +731,8 @@ func (l *lab) server(t *testing.T, host, engine string) string {
 	switch {
 	case host == mysqlModeHost && engine == engineMySQL:
 		return l.name("mysql-mode")
+	case host == mysqlShadowHost && engine == engineMySQL:
+		return l.name("mysql-shadow")
 	case host != "":
 		t.Fatalf("no %s server at %q", engine, host)
 	case engine == enginePostgres:

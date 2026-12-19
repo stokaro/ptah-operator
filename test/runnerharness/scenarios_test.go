@@ -3,6 +3,7 @@ package runnerharness_test
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 	"github.com/stokaro/ptah-operator/test/e2e/gitfixture"
 	"github.com/stokaro/ptah-operator/test/e2e/gitrepo"
 	"github.com/stokaro/ptah-operator/test/runnerharness"
+	"github.com/stokaro/ptah-operator/test/runnerharness/recording"
 	"github.com/stokaro/ptah-operator/test/runnerharness/volumes"
 )
 
@@ -488,9 +490,8 @@ func migrationFailures(t *testing.T, l *lab) {
 //
 // The MySQL rows hold the history read's own check to the same history as
 // the read before it, on an engine whose revision table records its times
-// itself. Their shadow is on the second MySQL server, as the documentation
-// asks: a shadow on the target's server is one its login could drop the
-// target from.
+// itself. Their shadow is on mysqlShadowHost, a server of its own, as the
+// documentation asks.
 func driftChecks(t *testing.T, l *lab) {
 	t.Helper()
 	// The lab's URL names no search_path, so Ptah reads every schema and a
@@ -584,8 +585,8 @@ func driftChecks(t *testing.T, l *lab) {
 			l.createDatabase(t, engine, database)
 			shadowURL := l.databaseURL(engine, database+"_shadow")
 			if engine == engineMySQL {
-				l.createDatabaseOn(t, mysqlModeHost, engine, database+"_shadow")
-				shadowURL = "mysql://root:" + l.databasePassword + "@" + mysqlModeHost + ":3306/" + database + "_shadow"
+				l.createDatabaseOn(t, mysqlShadowHost, engine, database+"_shadow")
+				shadowURL = "mysql://root:" + l.databasePassword + "@" + mysqlShadowHost + ":3306/" + database + "_shadow"
 			} else {
 				l.createDatabase(t, engine, database+"_shadow")
 			}
@@ -634,7 +635,8 @@ func requireDriftAdvice(t *testing.T, outcome rowOutcome, want string) {
 		t.Fatalf("the read that checked for the reviewer failed: %+v", outcome.result.Error)
 	}
 	if advice := outcome.result.DriftAdvice; advice == nil || advice.Check == nil || advice.Check.Outcome != want {
-		t.Fatalf("the read reports drift advice %+v, want a check that came back %s", outcome.result.DriftAdvice, want)
+		t.Fatalf("the read reports drift advice %s, want a check that came back %s%s",
+			describeDriftAdvice(advice), want, driftCheckMessages(outcome.children))
 	}
 	checks := 0
 	for _, child := range outcome.children {
@@ -645,6 +647,47 @@ func requireDriftAdvice(t *testing.T, outcome rowOutcome, want string) {
 	if checks != 1 {
 		t.Errorf("the read ran `ptah migrations up --dry-run --check-drift` %d times, want once", checks)
 	}
+}
+
+// describeDriftAdvice is what a failed expectation says about the advice a
+// read reported: why it was not checked, or the check's outcome with its
+// stage, reason and counts, which say why a check came back unable.
+func describeDriftAdvice(advice *runner.DriftAdvice) string {
+	switch {
+	case advice == nil:
+		return "none"
+	case advice.Check == nil:
+		return fmt.Sprintf("not checked (%s)", advice.NotChecked)
+	default:
+		check := advice.Check
+		return fmt.Sprintf("outcome %q, stage %q, reason %q, %d findings, %d replayed",
+			check.Outcome, check.Stage, check.Reason, check.Findings, check.Replayed)
+	}
+}
+
+// driftCheckMessages is what each advisory check printed as its drift check's
+// message, the sentence that names what Ptah refused, which the advice leaves
+// out. Each follows on a line of its own.
+func driftCheckMessages(children []recording.Child) string {
+	var text strings.Builder
+	for _, child := range children {
+		if runnerharness.CommandWords(child.Args) != "migrations up --dry-run --check-drift" {
+			continue
+		}
+		var document struct {
+			DriftCheck *struct {
+				Message string `json:"message"`
+			} `json:"drift_check"`
+		}
+		switch err := json.Unmarshal(child.Stdout, &document); {
+		case err != nil:
+			// Its stderr is left out: Ptah prints the URLs it connects with there.
+			fmt.Fprintf(&text, "\nthe check exited %d and printed no document: %v", child.Exit, err)
+		case document.DriftCheck != nil && document.DriftCheck.Message != "":
+			fmt.Fprintf(&text, "\nPtah: %s", document.DriftCheck.Message)
+		}
+	}
+	return text.String()
 }
 
 // requireDriftNames holds a checked run to a drifted check with a finding that

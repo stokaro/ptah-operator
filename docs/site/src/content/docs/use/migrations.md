@@ -783,7 +783,13 @@ MySQL and MariaDB that login holds the global privileges
 [the baseline's shadow](#what-the-history-says) needs, `DROP` and `ALTER` among
 them, since Ptah empties the shadow the same way, and a global privilege
 reaches every database on its server. Put the shadow on a server of its own,
-never the target's, where its login could drop the target. Give its database a
+never the target's, where its login could drop the target. Ptah does not
+empty a shadow while another database on its server, the target's among them,
+holds a routine, a trigger or an event, so keep that server for shadows. Give
+it the target's `sql_mode`: a shadow with `NO_BACKSLASH_ESCAPES` where the
+target has none, or the reverse, is refused too. Either refusal stops the
+Apply with `ShadowDatabaseUnavailable`, at stage `drop-all` or
+`capability-check`. Give the shadow's database a
 name the target's does not have: Ptah tells two MySQL databases apart by name
 alone, and refuses a shadow named like the target as the target, at stage
 `realm-check`.
