@@ -258,6 +258,18 @@ func (a *alertingRun) waitForDelivery(match alMatch, description string, timeout
 
 func (a *alertingRun) waitForDeliveryWithCheck(match alMatch, description string, timeout time.Duration, from int, check func()) (alDelivery, int) {
 	a.t.Helper()
+	delivery, index, ok := a.tryDeliveryWithCheck(match, timeout, from, check)
+	if !ok {
+		a.fatalf("the receiver never got %s", description)
+	}
+	return delivery, index
+}
+
+// tryDeliveryWithCheck is waitForDeliveryWithCheck for a caller that has
+// something to report before it ends the scenario: it returns false when the
+// deadline passes without a matching delivery.
+func (a *alertingRun) tryDeliveryWithCheck(match alMatch, timeout time.Duration, from int, check func()) (alDelivery, int, bool) {
+	a.t.Helper()
 	for deadline := time.Now().Add(timeout); time.Now().Before(deadline); {
 		check()
 		if log, err := a.deploymentLog(a.ctx, "alert-sink"); err == nil {
@@ -266,13 +278,12 @@ func (a *alertingRun) waitForDeliveryWithCheck(match alMatch, description string
 				a.fatalf("%v", err)
 			}
 			if delivery, index, ok := alFirstDelivery(deliveries, from, match); ok {
-				return delivery, index
+				return delivery, index, true
 			}
 		}
 		a.sleep(alDeliveryPoll)
 	}
-	a.fatalf("the receiver never got %s", description)
-	return alDelivery{}, -1
+	return alDelivery{}, -1, false
 }
 
 // operationsPage is the page the chart's runbook links point into.
