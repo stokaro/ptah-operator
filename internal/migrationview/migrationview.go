@@ -45,6 +45,9 @@ type View struct {
 	Artifact           *ArtifactView `json:"artifact,omitempty"`
 	History            *HistoryView  `json:"history,omitempty"`
 	Plan               *PlanView     `json:"plan,omitempty"`
+	// SourceFailure is why the last read or verification of the source
+	// failed, while the conditions say it did.
+	SourceFailure *sourceview.Failure `json:"sourceFailure,omitempty"`
 	// LastRun is the most recent execution. UnresolvedRun is a different
 	// record: the execution nobody has accounted for, which holds the
 	// resource whatever the last run or the conditions say. ResolvedRun is
@@ -73,7 +76,8 @@ type PolicyView struct {
 }
 
 // ArtifactView is the resolved, credential-free source binding: an OCI
-// artifact, a ConfigMap and its snapshot, or a Git commit.
+// artifact, a ConfigMap and its snapshot, a Git commit, an HTTPS download or
+// an S3 object.
 type ArtifactView = sourceview.View
 
 // HistoryView is what the revision table said when it was last read.
@@ -120,6 +124,9 @@ type PlanView struct {
 	// plan after the read that published it, as the PtahMigration's status
 	// records it, and absent when there is none. It authorizes nothing either.
 	LaterDriftAdvice *operatorv1alpha1.MigrationDriftAdviceRecord `json:"laterDriftAdvice,omitempty"`
+	// Origin is the content the plan was computed from, and whether it is
+	// the content the source resolved to now.
+	Origin *sourceview.Origin `json:"origin,omitempty"`
 }
 
 // PlannedRepeatableView is one repeatable migration the plan runs: its
@@ -173,6 +180,10 @@ type RunView struct {
 	TargetIdentityDigest string                                            `json:"targetIdentityDigest,omitempty"`
 	ExecutionBindingID   string                                            `json:"executionBindingID,omitempty"`
 	Verification         *operatorv1alpha1.MigrationRunVerificationStatus  `json:"verification,omitempty"`
+	// Origin restates ArtifactDigest and Source beside whether they name the
+	// content the source resolved to now. It is absent where the record holds
+	// neither.
+	Origin *sourceview.Origin `json:"origin,omitempty"`
 }
 
 // UnresolvedRunView is the execution whose effect on the database nobody has
@@ -273,7 +284,12 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 		Suspended:          migration.Spec.Suspend,
 		Policy:             &PolicyView{Apply: string(migration.Spec.Policy.Apply)},
 	}
-	view.Artifact = sourceview.FromMigration(migration.Status.Artifact, migration.Status.ConfigMap, migration.Status.SourcePolicy)
+	status := &migration.Status
+	view.Artifact = sourceview.FromMigration(status.Artifact, status.ConfigMap, status.SourcePolicy, migration.Spec.Artifact.OCIRef)
+	activeOperation := ""
+	if status.ActiveOperation != nil {
+		activeOperation = string(status.ActiveOperation.Type)
+	}
 	if history := migration.Status.History; history != nil {
 		view.History = &HistoryView{
 			ObservedAt:         history.ObservedAt,
@@ -292,9 +308,14 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 		}
 	}
 	view.LastRun = runOf(migration.Status.LastRun)
+	if view.LastRun != nil {
+		view.LastRun.Origin = sourceview.MigrationOrigin(status.Artifact, status.ConfigMap, status.SourcePolicy,
+			view.LastRun.ArtifactDigest, view.LastRun.Source)
+	}
 	view.UnresolvedRun = unresolvedRunOf(migration.Status.UnresolvedRun)
 	view.ResolvedRun = resolvedRunOf(migration.Status.ResolvedRun)
 	view.Conditions = statusview.FromConditions(migration.Status.Conditions)
+	view.SourceFailure = sourceview.MigrationFailure(view.Conditions, activeOperation, status.Artifact != nil)
 
 	plan, err := currentPlan(ctx, reader, migration)
 	if err != nil {
@@ -303,6 +324,8 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 	view.Plan = planOf(plan)
 	if view.Plan != nil {
 		view.Plan.LaterDriftAdvice = statusview.LaterDriftAdvice(migration.Status.LatestDriftAdvice, plan.Name, plan.Spec.CreatedAt).DeepCopy()
+		view.Plan.Origin = sourceview.MigrationOrigin(status.Artifact, status.ConfigMap, status.SourcePolicy,
+			plan.Spec.ArtifactDigest, plan.Spec.Source)
 	}
 	view.Approvals, view.ApprovalsUnreadable = approvalsOf(ctx, reader, migration, plan)
 	view.Acknowledgments, view.AcknowledgmentsUnreadable = acknowledgmentsOf(ctx, reader, migration)

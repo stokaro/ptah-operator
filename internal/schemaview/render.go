@@ -68,6 +68,7 @@ func renderText(out io.Writer, view View) error {
 	for _, line := range view.Source.Fields() {
 		field(line.Name, line.Value)
 	}
+	field("Source failure", view.SourceFailure.Text())
 	renderObservation(field, &text, view.Observation)
 	if applied := view.Applied; applied != nil {
 		name := applied.PlanName
@@ -75,6 +76,9 @@ func renderText(out io.Writer, view View) error {
 			name = applied.PlanFingerprint
 		}
 		field("Applied", name+" at "+statusview.Time(applied.CompletedAt))
+		if applied.Origin != nil {
+			field("Applied source", statusview.Clean(applied.Origin.Relation))
+		}
 	}
 	renderPlan(&text, view.Plan, statusview.Find(view.Conditions, "ApprovalRequired"))
 	if statusview.WriteListHeading(&text, "Approvals", "ptahschemaapprovals", historyCommand(view),
@@ -197,6 +201,9 @@ func renderPlan(text *strings.Builder, plan *PlanView, approvalRequired *Conditi
 	}
 	fmt.Fprintf(text, "\nPlan %s, %s, stored %s\n",
 		plan.Name, countedStatements(plan.StatementCount), statusview.Time(plan.CreatedAt))
+	if plan.Origin != nil {
+		fmt.Fprintf(text, "  computed from %s\n", statusview.Clean(plan.Origin.Relation))
+	}
 	if plan.Destructive {
 		text.WriteString("  destructive\n")
 	}
