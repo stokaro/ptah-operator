@@ -378,6 +378,13 @@ identifier. Received SQL is never normalized. The one rewrite is the label of a
 PostgreSQL parameter list: 16 logs `parameters: `, and the audit reads it as the
 `Parameters: ` 17 and 18 log, with the values after it compared byte for byte.
 
+The contract holds what Ptah sends. A runner's MySQL connection also opens with
+`SET wait_timeout = 300`, which go-sql-driver sends for the session bound the
+runner adds to its child's URL. The MySQL audit accepts that exact statement as
+an authenticated connection's first command, once, outside the contract and the
+counts. On PostgreSQL the runner's bounds are startup parameters and reach the
+journal as no statement.
+
 Against v0.23.0, v0.26.0 changed three PostgreSQL declarations and added three,
 and changed one MySQL prepared read with its execution. The count goes from 94 to
 97, every new declaration for Observe, Plan and the stale Apply alike. On

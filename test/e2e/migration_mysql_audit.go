@@ -28,6 +28,14 @@ const mysqlJournalTime = "2006-01-02T15:04:05.000000"
 
 var mysqlAuditIdentifier = regexp.MustCompile(`^[a-zA-Z0-9_]+$`)
 
+// mysqlRunnerSessionBound is the statement go-sql-driver sends for the
+// wait_timeout the runner adds to every Ptah child's URL
+// (internal/runner/session_bounds.go). The driver runs it right after
+// authentication, before Ptah sends anything, so the audit accepts it as a
+// connection's first command and nowhere else. It is connection setup, not a
+// diagnostic, and is not counted as one.
+const mysqlRunnerSessionBound = "SET wait_timeout = 300"
+
 // mysqlJournalSummary reads the length and SHA-256 the server Pod printed for
 // the journal file it wrote: "<bytes>\n<hex digest>\n".
 func mysqlJournalSummary(raw []byte) (int, string, error) {
@@ -176,6 +184,8 @@ func mysqlStatementRefusalSQL(before, after []mysqlStatementRecord, database, us
 	}
 	counts := make(map[string]int)
 	connected, latest := make(map[uint64]string), make(map[uint64]string)
+	// opening is a connection whose next command is its first after Connect.
+	opening := make(map[uint64]bool)
 	for index, row := range window {
 		login, account, host, relevant, err := scoped(row)
 		if err != nil {
@@ -203,10 +213,16 @@ func mysqlStatementRefusalSQL(before, after []mysqlStatementRecord, database, us
 				return nil, errors.New("MySQL SQL audit connection does not bind the isolated account and database")
 			}
 			connected[row.Thread] = host
+			opening[row.Thread] = true
 			continue
 		}
 		if login != user || connected[row.Thread] != host {
 			return nil, errors.New("MySQL SQL record has no matching authenticated connection")
+		}
+		first := opening[row.Thread]
+		delete(opening, row.Thread)
+		if first && row.Command == "Query" && sql == mysqlRunnerSessionBound {
+			continue
 		}
 		switch row.Command {
 		case "Quit", "Close stmt", "Ping":
