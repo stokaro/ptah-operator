@@ -155,9 +155,10 @@ rather than running it.
   check a history read runs for the reviewer in `driftAdvice.unmatchedExclude`.
   A list holds at most 128 selectors. A Warning Event with reason
   `ExcludeMatchedNothing` names a list when it differs from the one the
-  resource shows, and counts the selectors it does not name. The list is a
-  record: a migration run and the reviewer's check keep their outcome whatever
-  it says.
+  resource shows, and counts the selectors it does not name, as `up to` a
+  number where the spec has dropped a selector the read was given. The list is
+  a record: a migration run and the reviewer's check keep their outcome
+  whatever it says.
 - **The drift summary takes four more categories.** `removals_blocked`,
   `constraints_disabled`, `denies_added` and `denies_removed` are published in
   `status.target.driftFindings`. The last three come from engines outside the

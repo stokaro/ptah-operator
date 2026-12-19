@@ -579,6 +579,14 @@ func BuildDriftAdviceCommand(ptahBinary string, inputs Inputs) (CommandSpec, err
 	return spec, nil
 }
 
+// DriftExcludeSelectors reads value, the PTAH_DRIFT_EXCLUDE a Job carries, as
+// the selectors the runner passes to its drift check: decoded, validated and
+// normalized. The manager reads a Job's list with it, so the two cannot read
+// one value differently.
+func DriftExcludeSelectors(value string) ([]string, error) {
+	return driftExcludeSelectors(value, true)
+}
+
 // driftExcludeSelectors decodes what a drift check leaves out, refusing a list
 // on a command that runs no check, where Ptah would refuse the flag, and a
 // selector the API would not have admitted. Each selector is passed in the

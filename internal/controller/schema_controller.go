@@ -1984,12 +1984,11 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	var undecided string
 	// unmatched is what a Plan's read listed as matching nothing where it
 	// differs from what the status showed, warned about once the status
-	// write that records it is done; unmatchedOmitted counts what the list
-	// left out, and unmatchedField names the list the selectors came from.
+	// write that records it is done; unmatchedLeftOut counts what the
+	// runner's list left out.
 	var (
 		unmatched        []string
-		unmatchedOmitted int
-		unmatchedField   string
+		unmatchedLeftOut leftOutSelectors
 	)
 	// planEnded is how a proof's read ended that planned nothing, whose
 	// Warning follows the status write.
@@ -2489,14 +2488,12 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		if !ended {
 			// The Job was given operation.ObservationExclude, which on a proof
 			// is the policy the applied plan was computed with. The status
-			// shows the selectors the spec still holds.
+			// shows, and the Warning names, the selectors spec.policy.exclude
+			// still holds.
 			recorded, _ := unmatchedInSpec(result.UnmatchedExclude, schema.Spec.Policy.Exclude)
 			if unmatchedExcludeChanged(schema.Status.Target.UnmatchedExclude, recorded) {
-				unmatched, unmatchedOmitted = recorded, result.UnmatchedExcludeOmitted
-				unmatchedField = "spec.policy.exclude"
-				if pending != nil {
-					unmatchedField = "status.pendingObservation.exclude"
-				}
+				unmatched = recorded
+				unmatchedLeftOut = leftOutWithin(result.UnmatchedExcludeOmitted, operation.ObservationExclude, schema.Spec.Policy.Exclude)
 			}
 			schema.Status.Target.UnmatchedExclude = recorded
 		}
@@ -2574,7 +2571,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	}
 	if len(unmatched) != 0 {
 		r.event(schema, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
-			unmatchedExcludeMessage(unmatchedField, unmatched, unmatchedOmitted))
+			unmatchedExcludeMessage("spec.policy.exclude", unmatched, unmatchedLeftOut))
 	}
 	if planEnded != nil {
 		r.warnPlanEnd(schema, *planEnded)

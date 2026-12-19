@@ -954,7 +954,10 @@ func conservativelyDestructiveDDL(statement, dialect string) bool {
 // partition takes fails the statement part way. So a plan that holds one needs
 // the same approval as a plan that drops something. PARTITION BY counts only
 // beside ALTER TABLE: in a CREATE TABLE it shapes a new table, and in a window
-// function it partitions a query's rows.
+// function it partitions a query's rows. The two are matched anywhere in the
+// statement, so a routine whose body holds an ALTER TABLE and a window function
+// is rated destructive too. That is deliberate: like the rule for DROP, a match
+// that is too wide asks for an approval and changes nothing else.
 func rewritesPartitioning(tokens []string) bool {
 	return hasSQLTokenSequence(tokens, "REMOVE", "PARTITIONING") ||
 		hasSQLTokenSequence(tokens, "REORGANIZE", "PARTITION") ||

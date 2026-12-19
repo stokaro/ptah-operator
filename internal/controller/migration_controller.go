@@ -1783,7 +1783,7 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		}
 		if warnAdviceUnmatched {
 			r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
-				unmatchedExcludeMessage("spec.policy.driftCheck.exclude", pendingDriftAdvice.UnmatchedExclude, pendingAdviceOmitted))
+				unmatchedExcludeMessage("spec.policy.driftCheck.exclude", pendingDriftAdvice.UnmatchedExclude, driftLeftOut(job, migration, pendingAdviceOmitted)))
 		}
 	}
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil

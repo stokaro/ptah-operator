@@ -615,8 +615,8 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:a9f88796eb0fac6aaf07484fa024adeda12aff0d8a290402a22427625318e905",
-      "reason": "Read unmatched_exclude, the exclude selectors Ptah v0.44.0 lists as matching no object, from the plan report, the drift report and a migration run's drift check. Ptah splits each value on commas and lists each part as often as the values name it; the runner keeps each part it passed once. A plan report that lists anything else is invalid_plan_output, and a plan frame carries the parts both plan reads list. Where the read has run, an Observe, a migration Apply and the reviewer's check, an entry the runner did not pass goes to the Pod log and the outcome stands. A successful plan frame and a migration drift summary gain unmatchedExclude, at most 128 entries, and unmatchedExcludeOmitted, the count past them. The API package adds the fields that record them, which the runner does not read. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
+      "sourceDigest": "sha256:cd2184452358a68d6dcbe9810b23c414478cee24ae2d76cef5c89b653dbb96c3",
+      "reason": "Read unmatched_exclude, the exclude selectors Ptah v0.44.0 lists as matching no object, from the plan report, the drift report and a migration run's drift check. Ptah splits each value on commas and lists each part as often as the values name it; the runner keeps each part it passed once. A plan report that lists anything else is invalid_plan_output, and a plan frame carries the parts both plan reads list. Where the read has run, an Observe, a migration Apply and the reviewer's check, an entry the runner did not pass goes to the Pod log and the outcome stands. A successful plan frame and a migration drift summary gain unmatchedExclude, at most 128 entries, and unmatchedExcludeOmitted, the count past them. The API package adds the fields that record them, which the runner does not read, and the runner exports the decoder of PTAH_DRIFT_EXCLUDE the manager reads a Job's list with. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }
   ]
 }

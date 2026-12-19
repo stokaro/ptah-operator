@@ -16,6 +16,7 @@ package controller
 
 import (
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -299,34 +300,148 @@ func TestUnmatchedExcludeChangedComparesTheSets(t *testing.T) {
 }
 
 // The Warning names the field the selectors came from and counts what a full
-// list left out.
+// list left out, as a bound where the spec may have dropped some of it.
 func TestUnmatchedExcludeMessageNamesTheFieldAndTheRest(t *testing.T) {
 	t.Parallel()
 	for _, row := range []struct {
 		name, field string
 		unmatched   []string
-		omitted     int
+		leftOut     leftOutSelectors
 		want        string
 	}{
 		{name: "one", field: "spec.policy.exclude", unmatched: []string{"audit.*"},
 			want: `The spec.policy.exclude selector "audit.*" matched no object and excludes nothing`},
-		{name: "two on a proof", field: "status.pendingObservation.exclude", unmatched: []string{"audit.*", "archive"},
-			want: `The status.pendingObservation.exclude selectors "audit.*", "archive" matched no object and exclude nothing`},
-		{name: "a full list", field: "spec.policy.driftCheck.exclude", unmatched: []string{"x"}, omitted: 4,
+		{name: "two", field: "spec.policy.exclude", unmatched: []string{"audit.*", "archive"},
+			want: `The spec.policy.exclude selectors "audit.*", "archive" matched no object and exclude nothing`},
+		{name: "a full list", field: "spec.policy.driftCheck.exclude", unmatched: []string{"x"}, leftOut: leftOutSelectors{count: 4},
 			want: `The spec.policy.driftCheck.exclude selector "x" matched no object and excludes nothing; 4 more such selectors are not listed`},
-		{name: "selectors past the bound", field: "spec.policy.exclude", unmatched: []string{strings.Repeat("a", 240), strings.Repeat("b", 240), "c"},
-			want: `The spec.policy.exclude selector "` + strings.Repeat("a", 240) + `" matched no object and excludes nothing; 2 more such selectors are not listed`},
+		{name: "a full list the spec has dropped from", field: "spec.policy.driftCheck.exclude", unmatched: []string{"x"},
+			leftOut: leftOutSelectors{count: 4, atMost: true},
+			want:    `The spec.policy.driftCheck.exclude selector "x" matched no object and excludes nothing; up to 4 more such selectors are not listed`},
+		{name: "one more", field: "spec.policy.exclude", unmatched: []string{"x"}, leftOut: leftOutSelectors{count: 1},
+			want: `The spec.policy.exclude selector "x" matched no object and excludes nothing; 1 more such selector is not listed`},
+		{name: "a short selector after one that does not fit", field: "spec.policy.exclude",
+			unmatched: []string{strings.Repeat("a", 240), strings.Repeat("b", 240), "c"},
+			want:      `The spec.policy.exclude selectors "` + strings.Repeat("a", 240) + `", "c" matched no object and exclude nothing; 1 more such selector is not listed`},
 		{name: "a selector longer than the bound", field: "spec.policy.exclude", unmatched: []string{strings.Repeat("é", 256)},
-			want: `1 spec.policy.exclude selectors matched no object and exclude nothing; they are too long to name here`},
+			want: `One spec.policy.exclude selector matched no object and excludes nothing; it is too long to name here`},
+		{name: "selectors longer than the bound", field: "spec.policy.exclude", unmatched: []string{strings.Repeat("é", 256), strings.Repeat("ü", 256)},
+			want: `2 spec.policy.exclude selectors matched no object and exclude nothing; they are too long to name here`},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			got := unmatchedExcludeMessage(row.field, row.unmatched, row.omitted)
+			got := unmatchedExcludeMessage(row.field, row.unmatched, row.leftOut)
 			if got != row.want || len(got) > 512 {
 				t.Fatalf("unmatchedExcludeMessage() = %q (%d bytes), want %q within 512 bytes", got, len(got), row.want)
 			}
 		})
 	}
+}
+
+// The runner counts what it left out among the parts its Job was given. The
+// count is exact while the spec holds every one of them, and a bound once the
+// spec has dropped one.
+func TestLeftOutWithinBoundsACountTheSpecHasDroppedFrom(t *testing.T) {
+	t.Parallel()
+	for _, row := range []struct {
+		name          string
+		omitted       int
+		given, values []string
+		want          leftOutSelectors
+	}{
+		{name: "the same list", omitted: 2, given: []string{"a", "b"}, values: []string{"b", "a"}, want: leftOutSelectors{count: 2}},
+		{name: "the same parts in other values", omitted: 2, given: []string{"a,b"}, values: []string{"a", " b"}, want: leftOutSelectors{count: 2}},
+		{name: "a part the spec dropped", omitted: 2, given: []string{"a,gone"}, values: []string{"a"}, want: leftOutSelectors{count: 2, atMost: true}},
+		{name: "nothing left out", given: []string{"a,gone"}, values: []string{"a"}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			if got := leftOutWithin(row.omitted, row.given, row.values); got != row.want {
+				t.Fatalf("leftOutWithin() = %+v, want %+v", got, row.want)
+			}
+		})
+	}
+}
+
+// The manager reads the drift check exclude list a Job carries the way the
+// runner reads it, and a Job whose list it cannot read leaves the count a bound.
+func TestDriftExcludeGivenReadsTheJobsList(t *testing.T) {
+	t.Parallel()
+	for _, row := range []struct {
+		name  string
+		job   *batchv1.Job
+		want  []string
+		known bool
+	}{
+		{name: "a list", job: jobWithDriftExclude(`"legacy,archive",-dash`), want: []string{"-dash", "legacy,archive"}, known: true},
+		{name: "no list", job: &batchv1.Job{}, known: true},
+		{name: "a list that does not decode", job: jobWithDriftExclude(`"legacy`)},
+		{name: "no Job"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			got, known := driftExcludeGiven(row.job)
+			if !slices.Equal(got, row.want) || known != row.known {
+				t.Fatalf("driftExcludeGiven() = %q, %t, want %q, %t", got, known, row.want, row.known)
+			}
+		})
+	}
+}
+
+// A migration's Warning reads the list its Job was given against the spec's
+// policy.driftCheck.exclude. The Apply tests build their Job by hand, which the
+// claim's intent check refuses with an environment, so the Job's side is held
+// here.
+func TestDriftLeftOutReadsTheJobAgainstTheSpec(t *testing.T) {
+	t.Parallel()
+	for _, row := range []struct {
+		name    string
+		job     *batchv1.Job
+		spec    []string
+		omitted int
+		want    leftOutSelectors
+	}{
+		{name: "the list the spec holds", job: jobWithDriftExclude(encodedSelectors(t, []string{"a,b"})), spec: []string{"a,b"}, omitted: 3,
+			want: leftOutSelectors{count: 3}},
+		{name: "a list the spec dropped from", job: jobWithDriftExclude(encodedSelectors(t, []string{"a,gone"})), spec: []string{"a"}, omitted: 3,
+			want: leftOutSelectors{count: 3, atMost: true}},
+		{name: "a Job that carries no list", job: &batchv1.Job{}, spec: []string{"a"}, omitted: 3, want: leftOutSelectors{count: 3}},
+		{name: "no Job", spec: []string{"a"}, omitted: 3, want: leftOutSelectors{count: 3, atMost: true}},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			migration := migrationFixture()
+			migration.Spec.Policy.DriftCheck = driftCheckPolicy()
+			migration.Spec.Policy.DriftCheck.Exclude = row.spec
+			if got := driftLeftOut(row.job, migration, row.omitted); got != row.want {
+				t.Fatalf("driftLeftOut() = %+v, want %+v", got, row.want)
+			}
+		})
+	}
+}
+
+// encodedSelectors encodes selectors as the Job builder writes a list to the
+// runner's environment: one CSV record.
+func encodedSelectors(t *testing.T, selectors []string) string {
+	t.Helper()
+	var encoded strings.Builder
+	writer := csv.NewWriter(&encoded)
+	if err := writer.Write(selectors); err != nil {
+		t.Fatalf("encode %q: %v", selectors, err)
+	}
+	writer.Flush()
+	return strings.TrimSuffix(encoded.String(), "\n")
+}
+
+// jobWithDriftExclude is a Job whose executor carries encoded as the drift
+// check exclude list the runner reads.
+func jobWithDriftExclude(encoded string) *batchv1.Job {
+	job := &batchv1.Job{}
+	job.Spec.Template.Spec.Containers = []corev1.Container{{
+		Name: executorContainerName,
+		Env:  []corev1.EnvVar{{Name: runner.EnvDriftExclude, Value: encoded}},
+	}}
+	return job
 }
 
 // A Plan's frame lists parts of the values its Job was given, read the way Ptah
@@ -533,39 +648,65 @@ func TestTheReviewersDriftCheckWarnsOnAChangedList(t *testing.T) {
 // The read that proves an Apply runs with the exclude list the Apply ran with,
 // status.pendingObservation.exclude, which may name a selector the spec has
 // dropped since. The proof's Plan records and warns about the selectors that
-// matched nothing that the spec still holds, and the Warning names the field
-// the Job was given them from.
+// matched nothing that spec.policy.exclude still holds, and the Warning names
+// that field. What the runner left out of a full list may count a selector the
+// spec dropped, so the Warning gives that count as a bound.
 func TestAProofsPlanRecordsOnlyTheSelectorsTheSpecStillHolds(t *testing.T) {
 	t.Parallel()
-	given := []string{"audit.*", "gone.*"}
-	schema, reconciler, api := builtProofFixture(t, operatorv1alpha1.OperationPlan, func(schema *operatorv1alpha1.PtahSchema) {
-		schema.Status.PendingObservation.Exclude = given
-		schema.Status.ActiveOperation.ObservationExclude = given
-		schema.Spec.Policy.Exclude = []string{"audit.*"}
-	})
-	recorder := record.NewFakeRecorder(256)
-	reconciler.Recorder = recorder
-	job := reconcileUntilJobNamed(t, reconciler, api, schema, schema.Status.ActiveOperation.JobName)
-	if passed := executorEnv(t, job)["PTAH_EXCLUDE"].Value; !strings.Contains(passed, "gone.*") {
-		t.Fatalf("the proof's Plan Job passes %q, want the Apply's exclude list", passed)
+	full := make([]string, 128)
+	for index := range full {
+		full[index] = fmt.Sprintf("x%d", index)
 	}
-	claim := storedSchemaOf(t, api, schema).Status.ActiveOperation
-	finishBuiltJob(t, reconciler, api, job, safetyRunnerFrame(t, runner.Result{
-		ProtocolVersion: runner.ProtocolVersion, Operation: runner.OperationPlan, OperationID: claim.ID,
-		CoordinationDigest: claim.CoordinationDigest, TargetIdentityDigest: claim.TargetIdentityDigest,
-		PlanOutcome: runner.PlanOutcomeNoChanges, UnmatchedExclude: []string{"gone.*", "audit.*"},
-	}))
-	actual := reconcileSchema(t, reconciler, api, schema)
-	if failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed); failed != nil &&
-		failed.Status == metav1.ConditionTrue {
-		t.Fatalf("the proof's Plan was refused: %#v", failed)
-	}
-	if listed := actual.Status.Target.UnmatchedExclude; !slices.Equal(listed, []string{"audit.*"}) {
-		t.Fatalf("status.target.unmatchedExclude = %q, want the selector the spec still holds", listed)
-	}
-	warnings := unmatchedWarnings(recorder)
-	if len(warnings) != 1 || !strings.Contains(warnings[0], `The status.pendingObservation.exclude selector "audit.*" matched`) ||
-		strings.Contains(warnings[0], "gone.*") {
-		t.Fatalf("Warnings = %q, want one naming audit.* from status.pendingObservation.exclude", warnings)
+	// Three values of at most 256 characters that hold the 128 parts.
+	values := []string{strings.Join(full[:50], ","), strings.Join(full[50:100], ","), strings.Join(full[100:], ",")}
+	for _, row := range []struct {
+		name                  string
+		given, spec, listed   []string
+		omitted               int
+		recorded              []string
+		warning, notInWarning string
+	}{
+		{name: "a selector the spec dropped", given: []string{"audit.*", "gone.*"}, spec: []string{"audit.*"},
+			listed: []string{"gone.*", "audit.*"}, recorded: []string{"audit.*"},
+			warning: `The spec.policy.exclude selector "audit.*" matched`, notInWarning: "gone.*"},
+		{name: "a full list the spec dropped from", given: append(slices.Clone(values), "y1,gone.*"), spec: append(slices.Clone(values), "y1"),
+			listed: full, omitted: 2, recorded: full,
+			warning: "; up to 72 more such selectors are not listed", notInWarning: "status.pendingObservation"},
+		{name: "a full list the spec still holds", given: append(slices.Clone(values), "y1,y2"), spec: append(slices.Clone(values), "y1,y2"),
+			listed: full, omitted: 2, recorded: full,
+			warning: "; 71 more such selectors are not listed", notInWarning: "up to"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			schema, reconciler, api := builtProofFixture(t, operatorv1alpha1.OperationPlan, func(schema *operatorv1alpha1.PtahSchema) {
+				schema.Status.PendingObservation.Exclude = row.given
+				schema.Status.ActiveOperation.ObservationExclude = row.given
+				schema.Spec.Policy.Exclude = row.spec
+			})
+			recorder := record.NewFakeRecorder(256)
+			reconciler.Recorder = recorder
+			job := reconcileUntilJobNamed(t, reconciler, api, schema, schema.Status.ActiveOperation.JobName)
+			if passed := executorEnv(t, job)["PTAH_EXCLUDE"].Value; !strings.Contains(passed, row.given[len(row.given)-1]) {
+				t.Fatalf("the proof's Plan Job passes %q, want the Apply's exclude list", passed)
+			}
+			claim := storedSchemaOf(t, api, schema).Status.ActiveOperation
+			finishBuiltJob(t, reconciler, api, job, safetyRunnerFrame(t, runner.Result{
+				ProtocolVersion: runner.ProtocolVersion, Operation: runner.OperationPlan, OperationID: claim.ID,
+				CoordinationDigest: claim.CoordinationDigest, TargetIdentityDigest: claim.TargetIdentityDigest,
+				PlanOutcome: runner.PlanOutcomeNoChanges, UnmatchedExclude: row.listed, UnmatchedExcludeOmitted: row.omitted,
+			}))
+			actual := reconcileSchema(t, reconciler, api, schema)
+			if failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed); failed != nil &&
+				failed.Status == metav1.ConditionTrue {
+				t.Fatalf("the proof's Plan was refused: %#v", failed)
+			}
+			if listed := actual.Status.Target.UnmatchedExclude; !slices.Equal(listed, row.recorded) {
+				t.Fatalf("status.target.unmatchedExclude = %q, want the selectors the spec still holds", listed)
+			}
+			warnings := unmatchedWarnings(recorder)
+			if len(warnings) != 1 || !strings.Contains(warnings[0], row.warning) || strings.Contains(warnings[0], row.notInWarning) {
+				t.Fatalf("Warnings = %q, want one with %q and without %q", warnings, row.warning, row.notInWarning)
+			}
+		})
 	}
 }

@@ -811,7 +811,7 @@ func (r *MigrationReconciler) recordMigrationRun(
 		bounded(message, migrationRunEventBytes))
 	if warnUnmatched {
 		r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
-			unmatchedExcludeMessage("spec.policy.driftCheck.exclude", run.unmatchedDriftExclude, run.unmatchedOmitted))
+			unmatchedExcludeMessage("spec.policy.driftCheck.exclude", run.unmatchedDriftExclude, driftLeftOut(job, migration, run.unmatchedOmitted)))
 	}
 	r.observeMigrationRun(operation, outcome)
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
