@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_555a5cbdf944",
-  "plan_digest": "sha256:5cb1c7f50227d9aafc2ec0576bf7006825f57f805296ccccc9d53aaca168b5bd",
+  "plan_name": "plan_da5a62347bb5",
+  "plan_digest": "sha256:01dd22f9c574ead2ed0581e49540bf84992c1b126a7fc9c4aa22b83cb9522286",
   "units": [
     {
       "sql": "CREATE OR REPLACE VIEW \"public\".\"differs_notes_view\" WITH (security_invoker=true) AS\nSELECT id, owner_name FROM differs_notes WHERE id \u003e 0",
@@ -33,6 +33,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "postgres"
+              },
               {
                 "name": "security_barrier",
                 "value": false

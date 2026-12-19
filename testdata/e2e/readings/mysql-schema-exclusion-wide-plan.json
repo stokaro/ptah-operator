@@ -1,9 +1,9 @@
 {
   "format_version": 1,
-  "name": "plan_1e9bd72253d5",
+  "name": "plan_7fccf77d7176",
   "dialect": "mysql",
-  "from_fingerprint": "sha256:a6f538b08799ab29f350dc52d6f05b58bcb323df2c2389e851063ac746f24fb7",
-  "to_fingerprint": "sha256:c6632ca47a4ec64a3423feb5301023de032df78e91f36aab60dde266da5089cb",
+  "from_fingerprint": "sha256:18f0d89b2403d02955b2dbc0324811084921093657b2cc5f2495504651a30837",
+  "to_fingerprint": "sha256:792958f8ff74b1ad21ebe8484fd9ce7db14d404681e0f21b321600e08cb8c7f9",
   "scope": {
     "kind": "schema",
     "name": "ptah_audit_schema"

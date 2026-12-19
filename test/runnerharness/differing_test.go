@@ -209,17 +209,23 @@ func (row differingRow) setSQLMode(t *testing.T, l *lab, mode string) {
 // is off unless the server starts with --federated, and the lab's does not.
 func differingRows() []differingRow {
 	const (
-		events  = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
-		event   = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05.123456')"
-		item    = "INSERT INTO differs_items (name) VALUES ('first')"
-		notes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
-		invoker = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
-		plain   = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
-		kept    = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
-		parent  = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
-		outside = "CREATE SCHEMA differs_outside"
-		scoped  = "&search_path=public"
-		note    = "INSERT INTO differs_notes VALUES (1, 'first note')"
+		events = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
+		// The precision rows narrow happened_at to whole seconds. Ptah reads
+		// the rows first and refuses the change with rounded-values while one
+		// holds a fraction the server would round without an error, so the
+		// rows that plan and apply store whole seconds and the -rounded rows a
+		// fraction.
+		event    = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05')"
+		fraction = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05.123456')"
+		item     = "INSERT INTO differs_items (name) VALUES ('first')"
+		notes    = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
+		invoker  = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
+		plain    = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
+		kept     = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
+		parent   = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
+		outside  = "CREATE SCHEMA differs_outside"
+		scoped   = "&search_path=public"
+		note     = "INSERT INTO differs_notes VALUES (1, 'first note')"
 	)
 	const (
 		mysqlNotes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
@@ -245,6 +251,28 @@ func differingRows() []differingRow {
 				findings:    []string{"column_types_narrowed", "columns_modified"},
 				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
 				destructive: true,
+			},
+		},
+		{
+			name: "precision-rounded", engine: enginePostgres, declared: "precision-postgresql.sql",
+			seed: []string{events, fraction},
+			want: differingReading{
+				findings:           []string{"column_types_narrowed", "columns_modified"},
+				planRefusal:        "keeps fewer digits after the point while the table holds values it would change",
+				planCode:           "plan_refused",
+				planRefusalCode:    dataplane.SchemaRefusalRoundedValues,
+				planRefusalMessage: "ptah refused to plan the change (rounded-values)",
+			},
+		},
+		{
+			name: "precision-rounded", engine: engineMySQL, declared: "precision-mysql.sql",
+			seed: []string{events, fraction},
+			want: differingReading{
+				findings:           []string{"column_types_narrowed", "columns_modified"},
+				planRefusal:        "keeps fewer digits after the point while the table holds values it would change",
+				planCode:           "plan_refused",
+				planRefusalCode:    dataplane.SchemaRefusalRoundedValues,
+				planRefusalMessage: "ptah refused to plan the change (rounded-values)",
 			},
 		},
 		{
@@ -770,13 +798,13 @@ func differingRows() []differingRow {
 }
 
 // mysqlPartitionRows read a MySQL table partitioned outside Ptah against a
-// declaration of the same table without its partitions. Ptah does not model
-// MySQL or MariaDB partitioning (stokaro/ptah#6357), and since v0.34.0 refuses
-// a declaration that partitions a table (stokaro/ptah#6375). A read of a table
-// the database holds partitioned compares it without the partitions, finds no
-// drift, and lists the table under not_compared, which the operator does not
-// read. A release that starts reporting the partitions as drift, or stops
-// listing them, moves this row.
+// declaration of the same table without its partitions. Ptah v0.41.0 and later
+// read and compare MySQL and MariaDB partitioning (stokaro/ptah#6357), so the
+// read reports the partitions as a feature change and lists nothing under
+// not_compared, and the plan removes the partitioning. Ptah rates that
+// statement a warning: it rewrites every row into the new layout and keeps
+// them. So the manager reads the plan as not destructive, and apply: Always
+// runs it with nobody looking.
 func mysqlPartitionRows() []differingRow {
 	return []differingRow{
 		{
@@ -793,8 +821,9 @@ func mysqlPartitionRows() []differingRow {
 				seeded: "2",
 			}},
 			want: differingReading{
-				observed:    map[string]int32{"tables": 1},
-				notCompared: []string{"table partitioning differs_events"},
+				findings:    []string{"feature_changes:ptah.run/mysql/table-partition-change"},
+				notCompared: []string{},
+				statements:  []string{"ALTER TABLE `differs_events` REMOVE PARTITIONING"},
 			},
 		},
 	}
@@ -1070,8 +1099,8 @@ func authorityRows() []differingRow {
 				findings: []string{"functions_removed", "triggers_removed"},
 				counts:   map[string]int32{"functions_removed": 2, "triggers_removed": 1},
 				statements: []string{
-					"DROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`",
-					"DROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`",
+					"DROP FUNCTION `differs_hand_fn`",
+					"DROP PROCEDURE `differs_hand_proc`",
 					"DROP TRIGGER `differs_hand_trigger`",
 				},
 				destructive:      true,
@@ -1864,6 +1893,18 @@ func TestDifferingCheckRefusesAReadingThatMissedItsShape(t *testing.T) {
 			},
 		},
 		{
+			name: "a narrowing over a fraction that planned", row: "differs-precision-rounded-postgres", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-precision-postgres/plan", "differs-precision-rounded-postgres/plan", "schema plan")
+			},
+		},
+		{
+			name: "a narrowing over a fraction refused under another code", row: "differs-precision-rounded-mysql", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-view-invoker-unstated-postgres/plan", "differs-precision-rounded-mysql/plan", "schema plan")
+			},
+		},
+		{
 			name: "a plan of another shape", row: "differs-precision-postgres", want: `want "ALTER COLUMN`,
 			edit: func(captures *runnerharness.Captures) {
 				usePlan(captures, "differs-identity-postgres", "differs-precision-postgres")
@@ -2194,23 +2235,21 @@ func TestDifferingCheckRefusesAReadingThatMissedItsShape(t *testing.T) {
 			},
 		},
 		{
-			name: "a partitioned table no longer listed as not compared", row: "differs-partition-outside-mysql", want: `lists [] as not compared`,
+			name: "a partitioned table listed as not compared", row: "differs-partition-outside-mysql", want: `lists ["table partitioning differs_events"] as not compared`,
 			edit: func(captures *runnerharness.Captures) {
 				editDocument(captures, "differs-partition-outside-mysql/observe", "schema drift", func(document map[string]any) {
-					delete(document, "not_compared")
+					document["not_compared"] = []any{map[string]any{"kind": "table partitioning", "name": "differs_events"}}
 				})
 			},
 		},
 		{
-			name: "partitions listed under another table", row: "differs-partition-outside-mysql", want: `lists ["table partitioning differs_other"] as not compared`,
+			name: "partitions read as in sync", row: "differs-partition-outside-mysql", want: "the first read finds",
 			edit: func(captures *runnerharness.Captures) {
-				editDocument(captures, "differs-partition-outside-mysql/observe", "schema drift", func(document map[string]any) {
-					setEntry(document, "not_compared", "kind", "table partitioning", "name", "differs_other")
-				})
+				useDocument(captures, "differs-partition-outside-mysql/observe-applied", "differs-partition-outside-mysql/observe", "schema drift")
 			},
 		},
 		{
-			name: "partitions read as drift", row: "differs-partition-outside-mysql", want: "the first read finds",
+			name: "partitions read as another change", row: "differs-partition-outside-mysql", want: "the first read finds",
 			edit: func(captures *runnerharness.Captures) {
 				useDocument(captures, "differs-precision-mysql/observe", "differs-partition-outside-mysql/observe", "schema drift")
 			},

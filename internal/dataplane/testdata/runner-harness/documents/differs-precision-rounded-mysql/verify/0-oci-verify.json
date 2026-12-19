@@ -1,0 +1,9 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@sha256:fc990edcf9edd6d31baf093be47bf101ad4ed00169684119c4d04e4bc7ca1cf6",
+  "digest": "sha256:fc990edcf9edd6d31baf093be47bf101ad4ed00169684119c4d04e4bc7ca1cf6",
+  "satisfied": [
+    "require_digest_pin",
+    "artifact_types"
+  ],
+  "findings": []
+}

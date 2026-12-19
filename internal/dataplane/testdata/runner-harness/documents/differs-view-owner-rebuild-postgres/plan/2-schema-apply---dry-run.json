@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_94b86c6ed165",
-  "plan_digest": "sha256:fdfaba76469c3dee3c4d81bdb0bb043fd117e528d27aae5b34b52867a8d8fe68",
+  "plan_name": "plan_bc36fbc6ebb8",
+  "plan_digest": "sha256:f95eadb0d1a8509268dfac8847debaa0c6a5a4ef479011bb1b66b6070cb245fe",
   "units": [
     {
       "sql": "DROP VIEW \"public\".\"differs_notes_view\"",
@@ -31,6 +31,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "harness_view_keeper"
+              },
               {
                 "name": "security_barrier",
                 "value": false
@@ -70,6 +74,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "harness_view_keeper"
+              },
               {
                 "name": "security_barrier",
                 "value": false

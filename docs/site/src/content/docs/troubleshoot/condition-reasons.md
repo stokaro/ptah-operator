@@ -93,7 +93,7 @@ decision.
 | `Satisfied` | Current plan approval requirements passed final validation. |
 | `SchemaDrifted` | A migration Apply ran nothing because `spec.policy.driftCheck` found the target's schema differing from the one its applied migrations produce. See [A migration whose drift check refused the run](#a-migration-whose-drift-check-refused-the-run). |
 | `SchemaInvalid` | An Observe or a Plan stopped on a fault of the desired schema as a whole, which Ptah reads and refuses: a foreign key into a table the schema does not declare, an index on a column its table does not declare, or a domain whose own default is a relative time string. It stops the schema as `SchemaSourceUnreadable` does, and `DatabaseReachable` is true. See [A desired schema Ptah refuses](#a-desired-schema-ptah-refuses). |
-| `SchemaSourceUnreadable` | An Observe or a Plan could not read the desired schema: a file Ptah cannot parse, a relative time string as a date or time column's default, a MySQL table partitioned with `PARTITION BY`, or a row file outside Ptah's working directory. `Ready` is false with Ptah's reason, phase `Blocked`, nothing is published, and the schema is read again at `spec.interval`, at once when a ConfigMap source or the spec changes, or on a read request. After an Apply it ends the proof. See [A desired file Ptah could not read](#a-desired-file-ptah-could-not-read). |
+| `SchemaSourceUnreadable` | An Observe or a Plan could not read the desired schema: a file Ptah cannot parse, a relative time string as a date or time column's default, a MySQL table partitioned in a form Ptah does not model, such as `SUBPARTITION BY`, or a row file outside Ptah's working directory. `Ready` is false with Ptah's reason, phase `Blocked`, nothing is published, and the schema is read again at `spec.interval`, at once when a ConfigMap source or the spec changes, or on a read request. After an Apply it ends the proof. See [A desired file Ptah could not read](#a-desired-file-ptah-could-not-read). |
 | `ScopedChanges` | The authoritative managed scope differs from desired state. |
 | `ScopedConverged` | The authoritative managed scope has no changes. |
 | `ScopedPlanPending` | Raw observation completed and scoped planning remains pending. |
@@ -634,8 +634,9 @@ or point the Secret at a database of the engine it names.
 
 The check reads the URL, not the server. A server of another product behind a
 URL of the right scheme, such as CockroachDB behind a `postgres://` URL, is not
-refused here: as of Ptah v0.35.2 the documents a migration read returns name no
-dialect.
+refused here. Ptah v0.44.0 names the server's dialect in the documents a
+migration read returns, once it has connected, and the operator does not read
+it.
 
 ## A desired file Ptah could not read
 
@@ -673,15 +674,17 @@ Since Ptah v0.34.0 a directory of Ptah's files that holds two files for one
 direction of a version is refused too
 ([stokaro/ptah#6388](https://github.com/stokaro/ptah/pull/6388)), where v0.33.1
 ran the file that loaded last and never the other. So is a MySQL schema file
-that partitions a table
-([stokaro/ptah#6375](https://github.com/stokaro/ptah/pull/6375)), since Ptah
-does not model MySQL or MariaDB partitioning, and a PostgreSQL relative time
-default on a quoted type or an array
-([stokaro/ptah#6386](https://github.com/stokaro/ptah/pull/6386)):
+that partitions a table in a form Ptah does not model, and a PostgreSQL
+relative time default on a quoted type or an array
+([stokaro/ptah#6386](https://github.com/stokaro/ptah/pull/6386)). Ptah v0.44.0
+plans `PARTITION BY RANGE`, `LIST`, `HASH` and `KEY`
+([stokaro/ptah#6357](https://github.com/stokaro/ptah/issues/6357)), and refuses
+subpartitions, MariaDB's `SYSTEM_TIME` partitioning, `KEY ALGORITHM` and
+partition options by name:
 
 ```
 desired_source_unreadable: duplicate up migration for version 2: 0000000002_add_b.up.sql and 0000000002_add_c.up.sql
-desired_source_unreadable: error parsing schema file: read SQL schema file /source/schema/schema.sql:5:3: unsupported feature: PARTITION BY on table events: Ptah does not model MySQL or MariaDB partitioning (stokaro/ptah#6357); leave it out of the desired schema and manage the partitions outside Ptah
+desired_source_unreadable: error parsing schema file: read SQL schema file /source/schema/schema.sql:5:38: PARTITION BY on table events: unsupported feature: SUBPARTITION BY: Ptah does not model this form of MySQL or MariaDB partitioning
 ```
 
 The path is where the file sits in the operation Pod: `/source/schema/` and the
@@ -1020,7 +1023,7 @@ too long for another session's lock, refuses nothing about the plan. It reads
 a dry run`, or `(lock-timeout)`, and the Plan is tried again at the failure
 retry. A plan refused under either code reads `invalid_plan_output: plan
 command reported refused (stale-plan) rather than a plan` and is tried again
-too, though Ptah v0.35.2's `schema plan` takes no lock and reads no plan file,
+too, though Ptah v0.44.0's `schema plan` takes no lock and reads no plan file,
 so it raises neither. Every other code stops the schema, from the plan or from
 the dry run, one this release does not know included. A code Ptah adds later
 for a database that moved or was busy stops it as well, and the schema then
@@ -1104,6 +1107,30 @@ The second follows a Plan made before the server took the mode. Before 0.2.16
 the Plan read `invalid_plan_output: plan validation reported failed rather
 than a dry run`, and nothing said why.
 
+Ptah refuses a type change that keeps fewer digits after the point, or less of
+a time, or that converts a value another way, such as text to a number, while
+the table holds a value the change would round, cut or alter, under the code
+`rounded-values`. The server would change such a value without an error, and a
+conversion Ptah has no rule to read is refused the same way. The plan reads the rows before it plans the change, and the saved plan
+records the change under `roundings`, so the dry run of the saved plan and the
+Apply read the rows again and refuse a value that arrived after the plan. Ptah
+plans the change over such a value only when asked to round it, and the
+operator never asks: it refuses a saved plan that records
+`value_rounding_allowed` as `invalid_plan_output`. The message names the code
+alone, and Ptah's sentence in the Pod log names the table, the column, both
+types and how many rows hold such a value:
+
+```
+plan_refused: ptah refused to plan the change (rounded-values)
+apply_refused: ptah refused the approved plan (rounded-values)
+```
+
+Ptah refuses a plan that drops a table and creates one of the same name in
+another schema, or one whose name differs only in letter case, and the same of
+a column, under the code `moved-table`: the drop would lose the rows or the
+values. Ptah's sentence in the Pod log names both objects and the statement
+that keeps the data.
+
 A MySQL or MariaDB schema that puts an object in a database other than the one
 the URL names stops before any Plan, and neither status nor a Pod log says why.
 Since Ptah v0.22.0 every verb that compares a document with a database refuses
@@ -1145,6 +1172,8 @@ of its own whose URL names it.
 | A MySQL or MariaDB plan holds a backslash in a string literal, and the session's `sql_mode` names `NO_BACKSLASH_ESCAPES`, since Ptah v0.34.0. | The Plan stops with `PlanRefused` and the code `backslash-mode`, or an approved plan's Apply fails with it before any statement. Ptah's sentence in the Pod log names the mode. | Take `NO_BACKSLASH_ESCAPES` out of the server's global `sql_mode` and run `kubectl ptah refresh`, or declare the value without a backslash. |
 | A PostgreSQL 18 database holds a column as a `VIRTUAL` generated column, and the schema declares it without a kind, which Ptah reads as `STORED`, since Ptah v0.35.0 ([stokaro/ptah#6466](https://github.com/stokaro/ptah/pull/6466)). PostgreSQL 18 makes `GENERATED ALWAYS AS (...)` without `STORED` a `VIRTUAL` column, so a column created that way by hand or by a migration meets it; one Ptah creates is `STORED`. | An Observe reports `columns_modified`, and the Plan stops with `PlanRefused` and the code `generated-kind`, naming the table, the column and both kinds. Before 0.2.18 the Plan read `invalid_plan_output` and was tried again at every failure retry. | Declare the column `VIRTUAL`, or drop it and add it back as the schema declares it, and run `kubectl ptah refresh`. |
 | A MySQL or MariaDB schema puts an object in another database than the one the URL names, such as `CREATE TABLE billing.invoices` under a URL that names `app`, since Ptah v0.22.0. | The Observe fails with `child_exit: ptah exited with code 2`, `ReconciliationFailed=True` with reason `OperationFailed`, and is tried again at every failure retry. No Plan runs, and the sentence is in no Pod log. | Leave the database out of the name, or write the URL's database there. Give a second database a `PtahSchema` of its own, whose URL names it. |
+| A type change keeps fewer digits after the point, or less of a time, or converts text to a number, and the table holds a value the change would alter, since Ptah v0.37.0. The plan reads the rows first, and the saved plan has them read again before it runs. | The Plan stops with `PlanRefused` and the code `rounded-values`, or an approved plan's Apply fails with it before any statement when such a value arrived after the plan. Ptah's sentence in the Pod log names the table, the column and both types. | Change the values to ones the new type keeps, or declare a type that keeps them, and run `kubectl ptah refresh`. |
+| The plan drops a table and creates one of the same name in another schema, or one whose name differs only in letter case, or does the same to a column, since Ptah v0.40.0. | The Plan stops with `PlanRefused` and the code `moved-table`. Ptah's sentence in the Pod log names both objects and the statement that keeps the data. | Run the statement the sentence names, such as `ALTER TABLE ... SET SCHEMA` or a rename, and run `kubectl ptah refresh`; or declare the object where the database holds it. |
 | The plan drops an object something else depends on. | The Plan stops with `PlanRefused` and the code `dependent-object`. | Declare the dependent too, or drop it by hand, or list the dropped object in `spec.policy.exclude`. |
 | The target cannot host or plan what the schema states. | The Plan stops with `PlanRefused` and the code `declaration-refused`, unless the file alone explains it, which stops the schema with [`SchemaInvalid`](#a-desired-schema-ptah-refuses) instead. | Read the sentence and change the declaration. |
 

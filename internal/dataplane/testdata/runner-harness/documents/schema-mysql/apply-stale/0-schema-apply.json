@@ -2,15 +2,15 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "refused",
-  "plan_name": "plan_eb53257196d2",
-  "plan_digest": "sha256:d1ead6ba14c0669675626bef04e28b885c5c36c8cd74897c0f162c45f4150ac3",
+  "plan_name": "plan_de8a8619eadc",
+  "plan_digest": "sha256:0b9da12bcb2ccd41405d7fd1b02e46f5e7a16dedfac372fe9f16484a8388a72a",
   "refusal": {
     "code": "stale-plan",
     "changed": "schema",
-    "plan_fingerprint": "sha256:3f934ed42cb3ac5441e7d9cb2213def4482fdf45bf0287a9ec3144848c66da80",
-    "database_fingerprint": "sha256:d0aa9336042ea4865d1002c1002a6383df6238bd9d63386ec7edb48fc8081f11"
+    "plan_fingerprint": "sha256:625424aa4586a993e3b18c49ac5710a53129423753e9163851f5ea2814807f6b",
+    "database_fingerprint": "sha256:8ad4fa7da3fd4fc12b51f7aaa2438b68835d8ce37c27c1af69b95773f0ffd3fd"
   },
   "error": {
-    "message": "pre-planned migration is stale: the target database schema does not match the plan's source fingerprint (plan sha256:3f934ed42cb3ac5441e7d9cb2213def4482fdf45bf0287a9ec3144848c66da80, database sha256:d0aa9336042ea4865d1002c1002a6383df6238bd9d63386ec7edb48fc8081f11); the database changed since the plan was computed, so re-run `schema plan` against the current database and review the fresh plan"
+    "message": "pre-planned migration is stale: the target database schema does not match the plan's source fingerprint (plan sha256:625424aa4586a993e3b18c49ac5710a53129423753e9163851f5ea2814807f6b, database sha256:8ad4fa7da3fd4fc12b51f7aaa2438b68835d8ce37c27c1af69b95773f0ffd3fd); the database changed since the plan was computed, so re-run `schema plan` against the current database and review the fresh plan"
   }
 }

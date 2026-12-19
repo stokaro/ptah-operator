@@ -2,18 +2,27 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:598ad70b479b15c68342cc9db057b479ce98d9a1e27a113a2d77e666847c05a2",
-  "plan_path": "/work/ptah-plan-output-131586374/first.plan.json",
+  "plan_digest": "sha256:3e907eb1f6b522360b326c5d3565a9009b2b847a9dfe763fb10aab9a966e784d",
+  "plan_path": "/work/ptah-plan-output-2806887708/first.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_fb965f7ac5f7",
+    "name": "plan_46d80c4d6f0d",
     "dialect": "mysql",
-    "from_fingerprint": "sha256:ee59bb0a6fa19ed3cb816abf0d450147e252ed135ff808470e6859ee6b1ceba7",
-    "to_fingerprint": "sha256:8daa2c1b96e39110415ba7e66c9ddbd6b56a28eeaf7ee77cf3ec9b7dcac9806f",
+    "from_fingerprint": "sha256:93e1b2dd2abdcd3cee1c9dd4f2552121362fffa1dca703c6ba3bbb391c87f7f5",
+    "to_fingerprint": "sha256:1b94498846dad060e1c9cc01e1a09119c0468e4b7cceda9965d6273a9e37f894",
     "scope": {
       "kind": "schema",
       "name": "harness_differs_precision_mysql"
     },
+    "roundings": [
+      {
+        "table": "differs_events",
+        "column": "happened_at",
+        "held_type": "timestamp(6)",
+        "declared_type": "timestamp",
+        "temporal": true
+      }
+    ],
     "destructive": true,
     "statements": [
       {

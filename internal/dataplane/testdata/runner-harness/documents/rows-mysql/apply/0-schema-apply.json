@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_19626e7622b0",
-  "plan_digest": "sha256:e2f6c4fde98700e31b2d803e8ab9238779165a068c4deab3d54f5079912ed222",
+  "plan_name": "plan_952208f5229e",
+  "plan_digest": "sha256:8c098de5c4afbe09e30e93a7c7f617b8b31f8c116467c3132e5495f49347fcfb",
   "units": [
     {
       "sql": "CREATE TABLE `regions` (\n  `code` VARCHAR(8) PRIMARY KEY,\n  `name` VARCHAR(64) NOT NULL\n)"

@@ -87,7 +87,14 @@ reading or saved plan changed; the contract and
 [`schema-sql-capture.json`](schema-sql-capture.json) name the new commit. On
 December 12, 2026 the v0.35.2 image reproduced the five MariaDB 12.3 schema
 witnesses again and took the MariaDB 11.8 ones, as
-[MariaDB 11.8](#mariadb-118) says.
+[MariaDB 11.8](#mariadb-118) says. On December 19, 2026 the v0.35.2 image
+reproduced every PostgreSQL 17 and MySQL 8.4 reading again, both History
+readings and both restored-history refusals included, and the v0.44.0 release
+image, commit `b61f27549bccb09ce59680a0656a09ef4a220c09`, moved every one of
+them, the PostgreSQL 18, 16 and 15, MySQL 9.7 and MariaDB 12.3 and 11.8
+witnesses included, as the comparison with v0.35.2 below says. The readings,
+the witnesses and the four saved exclusion plans here are v0.44.0's, and the
+contract names the new statements.
 [`schema-sql-capture.json`](schema-sql-capture.json) records the executor and
 server images, every command's exit status and record count, and the SHA-256 of
 each reading and saved plan.
@@ -148,6 +155,28 @@ each lock reading fifteen. The contract has 108 statements where it had 106:
 the Prepare and the Execute are new, and no statement is dropped or changed.
 The four saved exclusion plans hold the same statements; only their name and
 `from_fingerprint` moved, on both engines.
+
+Against v0.35.2, v0.44.0 changed every reading and no exit status. Each
+PostgreSQL schema reading reads sequences through a rewritten query and adds a
+read of `pg_depend` for the dependencies between the objects it describes: an
+Observe has 68 records where it had 67, a plan 120 where it had 118, a plan
+validation and a refused stale Apply one more each, and the allowed Apply two
+more. On MySQL
+each session also reads `@@lower_case_table_names`, the connection's character
+set and collation and `@@GLOBAL.log_bin` with
+`log_bin_trust_function_creators`, and each schema read reads `CURRENT_ROLE()`,
+the database's character set and collation and
+`@@GLOBAL.automatic_sp_privileges`, and no longer reads `mysql.user`. Every
+`information_schema` read compares the schema name through `LOWER` under
+`utf8mb3_general_ci` where the server folds names, and the trigger, routine,
+parameter and partition reads select more columns. An Observe has 57 records
+where it had 52, a plan 106 where it had 99, a plan validation and a refused
+stale Apply 67 where they had 61, the allowed Apply 81 where it had 74, and
+each lock reading 279 where it had 259.
+The History readings and the restored-history refusals change as their pages
+say. The contract has 129 statements where it had 124. The four saved
+exclusion plans hold the same statements; only their name and fingerprints
+moved, on both engines.
 
 Against v0.34.0, v0.35.0 changed every schema reading and both MySQL migration
 readings, and no exit status. On MySQL each information_schema read is the

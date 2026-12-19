@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "refused",
-  "plan_name": "plan_69a3b6432e9e",
-  "plan_digest": "sha256:733b42800b099ce702eb86b107753053f6f5ed26cd0f2a754af308d89aabe406",
+  "plan_name": "plan_22ce060c0f3c",
+  "plan_digest": "sha256:d884a9d79c802cd13cc51f1079d056396cac61c825741241b0276696c254209f",
   "refusal": {
     "code": "backslash-mode"
   },

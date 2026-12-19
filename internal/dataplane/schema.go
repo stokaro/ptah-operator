@@ -87,6 +87,24 @@ const (
 	// same declaration in a schema file as STORED. Ptah v0.34.0 reported the
 	// same fault as a failed plan with no code.
 	SchemaRefusalGeneratedKind = "generated-kind"
+	// SchemaRefusalRoundedValues is Ptah v0.37.0's refusal of a type change
+	// that keeps fewer digits after the point, or less of a time, while the
+	// table holds a value the new type has no room for, which the server would
+	// round or cut without an error. A plan raises it when its read finds such
+	// a value. The saved plan records each such change under
+	// roundings, and `schema apply --plan` reads the rows again and raises it,
+	// a dry run included, when a row the plan's read did not see holds one.
+	// The runner never asks Ptah to round the values, and the refusal's
+	// rounded_columns list is not read: Ptah's sentence, which names each
+	// column, goes to the Pod log.
+	SchemaRefusalRoundedValues = "rounded-values"
+	// SchemaRefusalMovedTable is Ptah v0.40.0's refusal of a plan that drops a
+	// table and creates one of the same name in another schema, or one whose
+	// name differs only in case, or does the same to a column, which would
+	// lose the rows or the values. The runner never asks for the drop and the
+	// create. Ptah's sentence names both objects and the statement that keeps
+	// the data, and goes to the Pod log.
+	SchemaRefusalMovedTable = "moved-table"
 )
 
 // The refusals of an owner the server would refuse, which `schema apply`

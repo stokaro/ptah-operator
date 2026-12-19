@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_69a3b6432e9e",
-  "plan_digest": "sha256:16192bafd4b6943365e8493b0d2c19bf7d34c8166bd950d6cffed4971f19c50c",
+  "plan_name": "plan_22ce060c0f3c",
+  "plan_digest": "sha256:c526730dc9f16139ecd22558f00a7680837448309d4d10d9122d9085ac2ccbd5",
   "units": [
     {
       "sql": "CREATE TABLE `differs_paths` (\n  `id` bigint PRIMARY KEY,\n  `path` varchar(64) NOT NULL COMMENT 'a\\\\b' DEFAULT 'C:\\\\temp'\n)"

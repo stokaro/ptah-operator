@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_c2de83069f67",
-  "plan_digest": "sha256:3f6931a8f7f2474e2f17e68b1d3ddf09bd4c18446b870ae9461b05d6f8dc7aef",
+  "plan_name": "plan_5e9ebe712b0a",
+  "plan_digest": "sha256:c6a7441c624f3d96db4b719553bb16f386ed0a6b47707e03ca283d0ca167df0c",
   "units": [
     {
       "sql": "CREATE UNIQUE INDEX `orders_one_per_customer` ON `orders` (`customer_email`)"

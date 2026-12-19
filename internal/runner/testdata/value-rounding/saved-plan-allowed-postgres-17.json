@@ -1,0 +1,20 @@
+{
+  "format_version": 1,
+  "name": "plan_ba2c52eeb1df",
+  "dialect": "postgres",
+  "from_fingerprint": "sha256:1663dcf3ab7c4321157a13c4c7952c63d5a8644f7ecec36742511d325744ae50",
+  "to_fingerprint": "sha256:0a77ea99a112b26b0b6f2d735e28c7b43fc0588c456dedeeea1f98071628def7",
+  "scope": {
+    "kind": "realm"
+  },
+  "placed_schema": "public",
+  "value_rounding_allowed": true,
+  "destructive": true,
+  "statements": [
+    {
+      "sql": "ALTER TABLE \"public\".\"prices\" ALTER COLUMN \"amount\" TYPE numeric(10,2)",
+      "severity": "destructive",
+      "reason": "column type narrows from numeric(10,4) to numeric(10,2)"
+    }
+  ]
+}

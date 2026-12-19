@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_dafff52fec91",
-  "plan_digest": "sha256:d55963c540bf0ccc2e2e2d3a27ed3804795dd4c2f62e12d9dfc9cb3d049b5b71",
+  "plan_name": "plan_428aef25fd89",
+  "plan_digest": "sha256:3ea1553069865e21bc169b6d6de64724074167761deae3e550d4da9a7bbf3e5f",
   "units": [
     {
       "sql": "ALTER TABLE `items` MODIFY COLUMN `qty` integer"

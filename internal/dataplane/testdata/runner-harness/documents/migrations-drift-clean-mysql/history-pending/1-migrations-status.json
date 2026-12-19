@@ -19,6 +19,7 @@
   "has_pending_changes": true,
   "contract_version": 2,
   "command": "migrations status",
+  "dialect": "mysql",
   "migrations": [
     {
       "version": 1,
@@ -26,8 +27,8 @@
       "description": "Create Widgets",
       "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
       "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
-      "applied_at": "2026-12-19T10:09:36Z",
-      "execution_time_ms": 11,
+      "applied_at": "2026-12-19T18:13:40Z",
+      "execution_time_ms": 14,
       "state": "applied"
     },
     {
@@ -36,8 +37,8 @@
       "description": "Add Widget Color",
       "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
       "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
-      "applied_at": "2026-12-19T10:09:36Z",
-      "execution_time_ms": 112,
+      "applied_at": "2026-12-19T18:13:40Z",
+      "execution_time_ms": 125,
       "state": "applied"
     },
     {

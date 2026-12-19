@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_41a615d99158",
-  "plan_digest": "sha256:b1c0a8c237b3cfd01407b21ee4c7b82eb77398a5c3cf515887d19b42a9c9d873",
+  "plan_name": "plan_85a03bce3f69",
+  "plan_digest": "sha256:7ba2eb7e43aa6eaeb1a084750c66bbd3e920885194040a92e015e01f7e185ea9",
   "units": [
     {
       "sql": "ALTER TABLE `differs_notes` ADD COLUMN `note` varchar(64)"
@@ -16,13 +16,13 @@
         "state": "started",
         "sqlstate": "42000",
         "error_number": 1142,
-        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_documented'@'192.168.107.8' for table 'ptah_schema_apply_log'"
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_documented'@'172.21.0.10' for table 'ptah_schema_apply_log'"
       },
       {
         "state": "applied",
         "sqlstate": "42000",
         "error_number": 1142,
-        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_documented'@'192.168.107.8' for table 'ptah_schema_apply_log'"
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_documented'@'172.21.0.10' for table 'ptah_schema_apply_log'"
       }
     ]
   }

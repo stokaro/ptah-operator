@@ -2,21 +2,21 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "unknown",
-  "plan_name": "plan_3b092c15b356",
-  "plan_digest": "sha256:658e03018e16b1aac14466db13f2326fbb03bd0ae8db0bfd30eb8cbf9c09c7a8",
+  "plan_name": "plan_a37a5c920954",
+  "plan_digest": "sha256:e1908e7304a7d7440ab13ed6bb39f029d1d5de229d1bb20ffb897725eaca544a",
   "units": [
     {
-      "sql": "DROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`"
+      "sql": "DROP FUNCTION `differs_hand_fn`"
     },
     {
-      "sql": "DROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`"
+      "sql": "DROP PROCEDURE `differs_hand_proc`"
     },
     {
       "sql": "DROP TRIGGER `differs_hand_trigger`"
     }
   ],
   "error": {
-    "message": "apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1370 (42000): alter routine command denied to user 'harness_login_show_routine'@'%' for routine 'harness_differs_login_show_routine_mysql.differs_hand_fn'\nSQL: DROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`"
+    "message": "apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1370 (42000): alter routine command denied to user 'harness_login_show_routine'@'%' for routine 'harness_differs_login_show_routine_mysql.differs_hand_fn'\nSQL: DROP FUNCTION `differs_hand_fn`"
   },
   "failure": {
     "statement": 1,
@@ -31,13 +31,13 @@
         "state": "started",
         "sqlstate": "42000",
         "error_number": 1142,
-        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'192.168.107.8' for table 'ptah_schema_apply_log'"
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'172.21.0.9' for table 'ptah_schema_apply_log'"
       },
       {
         "state": "unknown",
         "sqlstate": "42000",
         "error_number": 1142,
-        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'192.168.107.8' for table 'ptah_schema_apply_log'"
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'172.21.0.9' for table 'ptah_schema_apply_log'"
       }
     ]
   }

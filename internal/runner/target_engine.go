@@ -19,9 +19,10 @@ const CodeTargetEngineMismatch = "target_engine_mismatch"
 // and nil when the two agree.
 //
 // The schema family holds its reads to the dialect Ptah reports in the drift
-// and plan documents. A migration document reports none, as of Ptah v0.35.2,
-// so the read is held to what decides that dialect's family: Ptah picks the
-// driver by the URL's scheme, a postgres URL reaches only a server that speaks
+// and plan documents. Ptah v0.44.0 names the server's dialect in a migration
+// document only once it has connected, and this refusal comes before the
+// child runs, so the read is held to what decides that dialect's family: Ptah
+// picks the driver by the URL's scheme, a postgres URL reaches only a server that speaks
 // PostgreSQL's protocol and a mysql or mariadb URL only one that speaks
 // MySQL's. The rule is the schema family's, dataplane.DialectMatches, so a
 // MySQL or MariaDB URL is admitted under engine MySQL. What the server then

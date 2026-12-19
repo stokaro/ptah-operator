@@ -342,17 +342,17 @@ func postgresMigrationHistoryStatement(statement, parameters string) bool {
 		switch statement {
 		case "-- ping", "SELECT version()", "SELECT current_schema()",
 			"SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb')",
-			postgresSearchPathRead, postgresHistoryCreate, postgresHistoryRead, postgresHistoryColumnsProbe:
+			postgresSearchPathRead, postgresSessionRead, postgresHistoryCreate, postgresHistoryRead, postgresHistoryColumnsProbe:
 			return true
 		}
 	}
 	// Since Ptah v0.30.0 History also asks whether the repeatable migration
 	// record exists, and reads it only where it does, which no fixture's does.
-	if statement == postgresHistoryExists && (parameters == "Parameters: $1 = 'schema_migrations'" ||
-		parameters == "Parameters: $1 = 'schema_migrations_repeatable'") {
+	if statement == postgresHistoryExists && (parameters == "Parameters: $1 = 'public', $2 = 'schema_migrations'" ||
+		parameters == "Parameters: $1 = 'public', $2 = 'schema_migrations_repeatable'") {
 		return true
 	}
-	const tableParameters = "Parameters: $1 = '', $2 = 'schema_migrations'"
+	const tableParameters = "Parameters: $1 = 'public', $2 = 'schema_migrations'"
 	if parameters == tableParameters && (statement == postgresHistoryOwner || statement == postgresHistoryVersionType) {
 		return true
 	}
@@ -370,12 +370,17 @@ func postgresMigrationHistoryStatement(statement, parameters string) bool {
 // resolve an unqualified name the way PostgreSQL does.
 const postgresSearchPathRead = `SELECT s FROM unnest(current_schemas(false)) WITH ORDINALITY AS path(s, n) ORDER BY n`
 
+// Ptah v0.44.0 reads the session's schema, login and search_path once more
+// when it opens the migrator, and names the revision table by its schema,
+// which it passes to the existence check as a parameter.
+const postgresSessionRead = `SELECT current_schema(), current_user, current_setting('search_path')`
+
 const postgresHistoryExists = `SELECT COUNT(*)
 FROM information_schema.tables
-WHERE table_schema = current_schema() AND table_name = $1 AND table_type = 'BASE TABLE'`
+WHERE table_schema = $1 AND table_name = $2 AND table_type = 'BASE TABLE'`
 
 // History reads the revision table's columns from an empty result.
-const postgresHistoryColumnsProbe = `SELECT * FROM "schema_migrations" WHERE 1 = 0`
+const postgresHistoryColumnsProbe = `SELECT * FROM "public"."schema_migrations" WHERE 1 = 0`
 
 const postgresHistoryOwner = `SELECT
   pg_catalog.pg_get_userbyid(c.relowner),
@@ -398,7 +403,7 @@ FROM information_schema.columns
 WHERE table_schema = COALESCE(NULLIF($1, ''), current_schema())
   AND table_name = $2 AND column_name = $3`
 
-const postgresHistoryCreate = `CREATE TABLE IF NOT EXISTS "schema_migrations" (
+const postgresHistoryCreate = `CREATE TABLE IF NOT EXISTS "public"."schema_migrations" (
     version BIGINT PRIMARY KEY,
     description TEXT NOT NULL,
     applied_at TIMESTAMP NOT NULL,
@@ -412,5 +417,5 @@ const postgresHistoryCreate = `CREATE TABLE IF NOT EXISTS "schema_migrations" (
 )`
 
 const postgresHistoryRead = `SELECT version, description, state, applied, total, COALESCE(error, ''), COALESCE(error_stmt, ''), execution_time_ms, checksum, applied_at
-FROM "schema_migrations"
+FROM "public"."schema_migrations"
 ORDER BY version`

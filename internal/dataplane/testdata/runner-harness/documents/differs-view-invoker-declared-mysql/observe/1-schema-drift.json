@@ -66,7 +66,7 @@
         "changes": {
           "security": "DEFINER -\u003e INVOKER"
         },
-        "previous_body": "select `harness_differs_view_invoker_declared_mysql`.`differs_notes`.`id` AS `id`,`harness_differs_view_invoker_declared_mysql`.`differs_notes`.`owner_name` AS `owner_name` from `harness_differs_view_invoker_declared_mysql`.`differs_notes`"
+        "previous_body": "select `differs_notes`.`id` AS `id`,`differs_notes`.`owner_name` AS `owner_name` from `differs_notes`"
       }
     ],
     "materialized_views_added": null,

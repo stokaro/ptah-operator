@@ -30,13 +30,26 @@ the target URL sets `client_connection_check_interval=0`. A script or alert
 that finds a failing schema read by `status.phase` `Failed` has to read the
 `ReconciliationFailed` condition or `status.activeOperation.attempt` instead:
 a read that is tried again keeps the phase of its claim.
-A migration plan may carry drift advice, so the CRD
-schema version moves from 28 to 29. Once this release's hook has updated the
+A migration plan may carry drift advice, and a schema's drift summary takes
+the categories Ptah v0.44.0 adds, so the CRD schema version moves from 28 to
+30. Once this release's hook has updated the
 CRDs, 0.2.21's CRD hook refuses [a rollback](../../use/operations/#rollback)
 to 0.2.21, since they are newer than 0.2.21 reads. The controller-state
 version and the runner protocol are those of 0.2.21. A history read that
 0.2.21 dispatched asks for no check, and this release rebuilds the same Job for
-it.
+it. The executor moves to Ptah v0.44.0, which retires the execution binding:
+approve again whatever was waiting, after the resource has read its database
+with v0.44.0 and planned. An Apply whose Job 0.2.21 created is waited for under
+the v0.35.2 binding it was dispatched under, as [0.2.20](#0220) describes. A
+migration directory that holds a file named like a migration in another
+format, such as `seed/0000000003_users.up.csv`, or a near miss at its top
+level, such as `0000000002_b.UP.json` or `1_seed.up.csv`, fails every History
+and Apply from this release on: rename such a file to `.sql` if it is a
+migration, or move it out of the directory, first. A MySQL or MariaDB table
+the database holds partitioned while the schema declares it without partitions
+reads as drift, and the plan removes the partitioning with a statement Ptah
+does not rate destructive, so `apply: Always` runs it unattended: declare the
+partitioning, or exclude the table, first.
 
 - **A migration plan shows drift before anyone approves it.** Under
   `spec.policy.driftCheck`, a history read that can publish a new plan runs
@@ -89,6 +102,47 @@ it.
   published before the upgrade that raised such a statement is planned again
   before its Apply. See
   [Plans that change privileges](../../reference/plans-and-approvals/#privilege-changes).
+- **Ptah v0.44.0 refuses a type change that would round stored values.** A
+  type change that keeps fewer digits after the point, or less of a time, or
+  that converts text to a number, stops the Plan with `PlanRefused` and the
+  code `rounded-values` while a row holds a value the new type would round or
+  cut. The saved plan lists such changes under `roundings`, and the Apply reads
+  the rows again before its first statement and refuses with the same code
+  when such a value arrived after the plan. The runner never asks Ptah to round
+  the values, and a saved plan that records `value_rounding_allowed` is refused
+  as `invalid_plan_output`. See
+  [A Plan that stops without saying why](../../troubleshoot/condition-reasons/#a-plan-that-stops-without-saying-why).
+- **A plan that would lose a moved table is refused.** A plan that drops a
+  table and creates one of the same name in another schema, or one whose name
+  differs only in letter case, or does the same to a column, stops with
+  `PlanRefused` and the code `moved-table`. Ptah's sentence in the Pod log names
+  the statement that keeps the data.
+- **An exclusion that names part of an undeclared table fails the Plan.**
+  Ptah keeps such a table rather than dropping it without the part. The Plan
+  reads `invalid_plan_output`, with Ptah's sentence in the Pod log, which
+  names the selector to use instead, such as `public.legacy`. Ptah's drift
+  report names such a table under the destructive category `removals_blocked`;
+  an Observe reads drift with no selection, so it reports the table under
+  `tables_removed`.
+- **The drift summary takes four more categories.** `removals_blocked`,
+  `constraints_disabled`, `denies_added` and `denies_removed` are published in
+  `status.target.driftFindings`. The last three come from engines outside the
+  operator's support window. See [Ptah compatibility](../ptah/).
+- **MySQL partitioning is planned.** A MySQL or MariaDB schema that declares
+  `PARTITION BY RANGE`, `LIST`, `HASH` or `KEY` is read, compared and planned,
+  and a plan that drops a partition is destructive. A table the database holds
+  partitioned while the schema declares none is drift, and the plan removes the
+  partitioning with `ALTER TABLE ... REMOVE PARTITIONING`, which rewrites the
+  table, keeps its rows and is not destructive. Subpartitions, MariaDB's
+  `SYSTEM_TIME` partitioning, `KEY ALGORITHM` and partition options still stop
+  the schema with `SchemaSourceUnreadable`. See
+  [A desired file Ptah could not read](../../troubleshoot/condition-reasons/#a-desired-file-ptah-could-not-read).
+- **The migration drift check replays in the run's transaction mode.** A MySQL
+  or MariaDB migration whose statements run outside a transaction, such as a
+  `CREATE VIEW`, replays under `spec.transactionMode: none` without
+  `-- +ptah no_transaction` in the file. With v0.35.2 the next drift-checked
+  Apply stopped with `DriftCheckUnsupported` at stage `replay`. See
+  [the drift check](../../use/migrations/#drift-check).
 - **The leader's state reading is timed.**
   `ptah_operator_unresolved_view_list_duration_seconds{kind}` records each of
   its four Lists, and a reading that misses its budget logs the List that ran

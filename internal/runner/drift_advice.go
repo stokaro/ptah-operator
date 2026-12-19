@@ -34,7 +34,7 @@ const (
 // DriftAdviceStopDelay is how long the check a history read runs for the
 // reviewer may take to stop once its bound has passed, before it is killed.
 //
-// Ptah v0.35.2 answers SIGTERM by canceling the replay and emptying the shadow
+// Ptah v0.44.0 answers SIGTERM by canceling the replay and emptying the shadow
 // on a cleanup context that keeps running for devclean.CleanupGrace, 30
 // seconds, after the cancel (internal/devclean/cleanup_context.go,
 // migration/internal/shadowdb/lease.go). A kill inside that window leaves the
@@ -192,7 +192,7 @@ func driftAdviceConfig(ctx context.Context, config Config) Config {
 }
 
 // driftExitExplained holds the exit status to what the check found, as Ptah
-// v0.35.2 exits: 0 after a clean check, 1 after a drifted one, and another
+// v0.44.0 exits: 0 after a clean check, 1 after a drifted one, and another
 // failure status after one that could not decide.
 func driftExitExplained(outcome string, exitCode int) bool {
 	switch outcome {

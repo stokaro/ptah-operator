@@ -12,6 +12,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/stokaro/ptah-operator/internal/ocireference"
 )
@@ -43,7 +45,10 @@ const (
 	// changes and a column whose character set converts, on MySQL and
 	// MariaDB, under the same number: a manager that predates them refuses a
 	// report or a frame that carries one, which is the refusal a version
-	// mismatch would give.
+	// mismatch would give. Ptah v0.44.0 adds, under the same number, a
+	// constraint the declaration disables and the server holds enabled, a SQL
+	// Server DENY added or removed, and a table the selection keeps whole
+	// because it holds an excluded part.
 	DriftFindingVocabularyVersion = 4
 
 	// SupportedDriftContract is the version of the document `ptah schema
@@ -73,11 +78,14 @@ var (
 		"columns_removed",
 		"comments_changed",
 		"constraints_added",
+		"constraints_disabled",
 		"constraints_removed",
 		"constraints_validated",
 		"data_rows_deleted",
 		"data_rows_inserted",
 		"data_rows_updated",
+		"denies_added",
+		"denies_removed",
 		"enum_values_added",
 		"enum_values_removed",
 		"enums_added",
@@ -96,6 +104,7 @@ var (
 		"materialized_views_added",
 		"materialized_views_modified",
 		"materialized_views_removed",
+		"removals_blocked",
 		"rls_enabled_tables_added",
 		"rls_enabled_tables_removed",
 		"rls_force_added",
@@ -387,10 +396,26 @@ type PlanFile struct {
 	// value appears here, which is what lets the operator read them, publish
 	// them and report on them while no declared value reaches status, an Event
 	// or an ordinary log.
-	ManagedRows     []PlanRowSet    `json:"managed_rows,omitempty"`
-	RowsFingerprint string          `json:"rows_fingerprint,omitempty"`
-	Destructive     bool            `json:"destructive"`
-	Statements      []PlanStatement `json:"statements"`
+	ManagedRows     []PlanRowSet `json:"managed_rows,omitempty"`
+	RowsFingerprint string       `json:"rows_fingerprint,omitempty"`
+	// Roundings are the column type changes of the plan that can lose
+	// fractional digits or a time zone, or that convert values Ptah cannot
+	// read, whose rows Ptah v0.37.0 and later read when it computed the plan
+	// and found no value the change would alter. `schema apply --plan` reads
+	// them again and refuses the plan with rounded-values while a row has come
+	// to hold such a value, so a row written between the plan and the Apply is
+	// not rounded unapproved. The operator carries the plan bytes as they are
+	// and decides nothing from them; they are declared so the strict decoder
+	// accepts every such plan.
+	Roundings []PlanRounding `json:"roundings,omitempty"`
+	// ValueRoundingAllowed records that Ptah computed the plan with
+	// --allow-value-rounding, so its Apply reads no row before a column type
+	// change and rounds what the rows hold. The runner never passes the flag,
+	// so a plan that records it is not one the operator asked for and is
+	// refused; it is declared so the refusal names it rather than the decoder.
+	ValueRoundingAllowed bool            `json:"value_rounding_allowed,omitempty"`
+	Destructive          bool            `json:"destructive"`
+	Statements           []PlanStatement `json:"statements"`
 	// Annotations are the notes Ptah writes beside the statements, each before
 	// the statement its position names, or after the last at the count of
 	// them. Since Ptah v0.30.0 a built-in engine's plan carries them too: a
@@ -440,6 +465,22 @@ type PlanOmission struct {
 	Detail    string `json:"detail,omitempty"`
 	Remedy    string `json:"remedy,omitempty"`
 	Commented bool   `json:"commented,omitempty"`
+}
+
+// PlanRounding is one column type change a plan records under roundings: the
+// column, the type the database held and the type the plan converts it to, as
+// Ptah v0.44.0 writes them. Collation and CodePageConversion describe a SQL
+// Server conversion, Temporal a time rather than a number, and Unread a
+// conversion whose values Ptah cannot read and checks for NULL only.
+type PlanRounding struct {
+	Table              string `json:"table"`
+	Column             string `json:"column"`
+	HeldType           string `json:"held_type"`
+	DeclaredType       string `json:"declared_type"`
+	Collation          string `json:"collation,omitempty"`
+	CodePageConversion bool   `json:"code_page_conversion,omitempty"`
+	Temporal           bool   `json:"temporal,omitempty"`
+	Unread             bool   `json:"unread,omitempty"`
 }
 
 // PlanScope is what the URL of a saved plan covered: "realm" for every schema of
@@ -753,7 +794,7 @@ func DecodeNotePlan(data []byte, expectedDialect string) (PlanFile, error) {
 	if len(plan.Annotations) == 0 {
 		return PlanFile{}, fmt.Errorf("plan contains no statements and no notes")
 	}
-	if len(plan.ManagedRows) != 0 || plan.RowsFingerprint != "" || plan.Destructive {
+	if len(plan.ManagedRows) != 0 || plan.RowsFingerprint != "" || plan.Destructive || len(plan.Roundings) != 0 {
 		return PlanFile{}, fmt.Errorf("a plan of notes describes a change")
 	}
 	return plan, nil
@@ -775,6 +816,12 @@ func decodePlanDocument(data []byte, expectedDialect string) (PlanFile, error) {
 	}
 	if !dialectMatches(expectedDialect, plan.Dialect) {
 		return PlanFile{}, fmt.Errorf("plan dialect %q does not match target engine %q", plan.Dialect, expectedDialect)
+	}
+	if plan.ValueRoundingAllowed {
+		return PlanFile{}, fmt.Errorf("plan was computed with --allow-value-rounding, which the runner does not pass")
+	}
+	if err := validateRoundings(plan); err != nil {
+		return PlanFile{}, err
 	}
 	// Ptah writes the notes in order, each at a statement or after the last,
 	// and each says something.
@@ -831,6 +878,36 @@ func validateManagedRows(plan PlanFile) error {
 		seen[qualified] = true
 	}
 	return nil
+}
+
+// maxPlanRoundingText bounds each name and type a rounding record carries. A
+// PostgreSQL identifier is at most 63 bytes and a MySQL one 64, so a qualified
+// name or a type spelled with its modifiers fits well inside it.
+const maxPlanRoundingText = 512
+
+// validateRoundings refuses a rounding record that does not name a column and
+// both of its types, or that carries text no catalog spells. The records are
+// not read for anything else: Ptah checks them against the plan's statements
+// when it reads the plan back, and the Apply reads the rows again.
+func validateRoundings(plan PlanFile) error {
+	for index, rounding := range plan.Roundings {
+		for _, text := range []string{rounding.Table, rounding.Column, rounding.HeldType, rounding.DeclaredType} {
+			if strings.TrimSpace(text) == "" || !planRoundingText(text) {
+				return fmt.Errorf("plan rounding %d does not name a column and both of its types", index)
+			}
+		}
+		if rounding.Collation != "" && !planRoundingText(rounding.Collation) {
+			return fmt.Errorf("plan rounding %d names an invalid collation", index)
+		}
+	}
+	return nil
+}
+
+// planRoundingText reports whether text is a bounded line with no control
+// character.
+func planRoundingText(text string) bool {
+	return len(text) <= maxPlanRoundingText && utf8.ValidString(text) &&
+		!strings.ContainsFunc(text, unicode.IsControl)
 }
 
 // planIdentifier is the shape a table or column name may take here. It is

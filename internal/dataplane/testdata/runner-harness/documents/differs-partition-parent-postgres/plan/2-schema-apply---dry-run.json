@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_bf49b7e91733",
-  "plan_digest": "sha256:0644675154a67815225347dc55135d9883e4f532410420113f324eb948a20b39",
+  "plan_name": "plan_e4e84e582099",
+  "plan_digest": "sha256:1f233216f55f42514154151758be51f45518b7601702a023ad2dcc505456e150",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"differs_events\" DETACH PARTITION \"public\".\"differs_e1\""

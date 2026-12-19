@@ -1,0 +1,1 @@
+error: compare database schema: cannot drop table "public.legacy": it would remove column public.legacy.note, which the selection excludes; declare the table in the desired schema to keep it, or exclude the whole table (--exclude public.legacy) to leave it alone

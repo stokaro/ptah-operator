@@ -1035,9 +1035,9 @@ func desiredSourceRows() []directRow {
 		// time default of its own, which Ptah refuses as a fault of the schema
 		// since v0.33.1 and names by the domain's schema in drift and plan.
 		validate("validate-relative-time-domain-column", "PostgreSQL", "relative-time-domain-column.sql", true),
-		// Since Ptah v0.34.0 a MySQL table that declares PARTITION BY does
-		// not load (stokaro/ptah#6375), where v0.33.1 planned the table
-		// without its partitions.
+		// Ptah v0.41.0 and later plan a MySQL table that declares PARTITION
+		// BY (stokaro/ptah#6357), and refuse by name a form they do not
+		// model, such as SUBPARTITION BY, as a fault of the file.
 		validate("validate-partition-mysql", "MySQL", "partition-mysql.sql", true),
 		scratch("scratch-directive", "migrations-directive", true),
 		scratch("scratch-name", "migrations-name", true),
@@ -1192,9 +1192,17 @@ func statementErrors(t *testing.T, l *lab) {
 			},
 		},
 		{
-			name: "my-cast-apply", want: `Incorrect integer value: 'row-value-not-a-number' for column '` + hidden + `' at row 1`, refuse: "MODIFY",
+			// The plan narrows bigint to integer, which Ptah plans as
+			// destructive without reading the rows, and MySQL refuses a value
+			// the new type cannot hold. A change from text to integer would
+			// not reach the server: since Ptah v0.41.0 the plan reads the rows
+			// of such a change and refuses it with rounded-values while one
+			// holds a value.
+			name: "my-cast-apply", want: `Out of range value for column '` + hidden + `' at row 1`, refuse: "MODIFY",
 			run: func(t *testing.T, name string) rowOutcome {
-				return apply(t, name, engineMySQL, name+".sql", []string{items, "INSERT INTO items VALUES (1, 'row-value-not-a-number')"})
+				return apply(t, name, engineMySQL, name+".sql", []string{
+					"CREATE TABLE items (id bigint PRIMARY KEY, qty bigint)", "INSERT INTO items VALUES (1, 1099511627776)",
+				})
 			},
 		},
 		{

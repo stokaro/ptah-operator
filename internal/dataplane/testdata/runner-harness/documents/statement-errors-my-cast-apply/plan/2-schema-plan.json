@@ -2,14 +2,14 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:d55963c540bf0ccc2e2e2d3a27ed3804795dd4c2f62e12d9dfc9cb3d049b5b71",
-  "plan_path": "/work/ptah-plan-output-1713037346/second.plan.json",
+  "plan_digest": "sha256:3ea1553069865e21bc169b6d6de64724074167761deae3e550d4da9a7bbf3e5f",
+  "plan_path": "/work/ptah-plan-output-4089972837/second.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_dafff52fec91",
+    "name": "plan_428aef25fd89",
     "dialect": "mysql",
-    "from_fingerprint": "sha256:dc0477f8f9fd84be702045acb32e42f86885cbd77394974dfd43801ce7561780",
-    "to_fingerprint": "sha256:716d160feb89b8b8278bc1140a5e556826b10e0cbdca33e90d6c25a419400a1c",
+    "from_fingerprint": "sha256:c8e3063435c6922e31bc8862e9a91af12333e685fb434124229c442710afc243",
+    "to_fingerprint": "sha256:f37765e9aeb8d3b2770217e4539dc1580df1fdbe685b3cc039f4b0562ef5a7b3",
     "scope": {
       "kind": "schema",
       "name": "harness_my_cast"
@@ -19,7 +19,7 @@
       {
         "sql": "ALTER TABLE `items` MODIFY COLUMN `qty` integer",
         "severity": "destructive",
-        "reason": "column type narrows from text to integer"
+        "reason": "column type narrows from bigint to integer"
       }
     ]
   }

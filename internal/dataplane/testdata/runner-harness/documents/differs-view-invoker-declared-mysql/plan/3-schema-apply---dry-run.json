@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_b1b47c10eb99",
-  "plan_digest": "sha256:09d33713596d7ebaa6841a28fbc898897acfd1033de4914903460ca8f25933de",
+  "plan_name": "plan_136ef46ef1bc",
+  "plan_digest": "sha256:9ecb921f92a60138bd0bdc07fe4b2882bdee97fd69999ea614649e175a8ca23b",
   "units": [
     {
       "sql": "CREATE OR REPLACE SQL SECURITY INVOKER VIEW `differs_notes_view` AS\nSELECT id, owner_name FROM differs_notes",

@@ -18,11 +18,14 @@ ERROR 1147, and the role keeps reading the table. v0.35.1 refuses the declared
 revoke with the code `declaration-refused` and names the grant to revoke
 instead (stokaro/ptah#6492 and #6512). `ptah schema validate --dialect=MySQL`
 on the same file, the check the runner makes next, printed nothing and exited
-0 with the same image. On December 11, 2026 the v0.35.2 release image that
-`support/ptah.json` now pins,
+0 with the same image. On December 11, 2026 the v0.35.2 release image,
 `ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
 ran both commands against a fresh server prepared the same way, on an arm64
-host, and printed both files byte for byte, with the same exit statuses.
+host, and printed both files byte for byte, with the same exit statuses. On December 19, 2026 the v0.44.0
+release image that `support/ptah.json` now pins,
+`ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674`,
+did the same against a fresh server prepared the same way, on an arm64 host,
+and printed both files byte for byte, with the same exit statuses.
 
 `schema-plan-mysql-8.4-v0.35.0.json` and `schema-plan-mysql-8.4-v0.35.0.stderr`
 are the same command run with the v0.35.0 release image,

@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -44,9 +45,9 @@
       "total": 1,
       "error": "failed to execute migration SQL: SQL execution failed: ERROR: could not create unique index \"orders_one_per_customer\" (SQLSTATE 23505)\nSQL: CREATE UNIQUE INDEX orders_one_per_customer ON orders (customer_id)",
       "error_stmt": "CREATE UNIQUE INDEX orders_one_per_customer ON orders (customer_id)",
-      "execution_time": 3000000,
+      "execution_time": 6000000,
       "checksum": "5b8001839097958a8872c003520d34c87c908caedff8d5c7d7858c9049608b37",
-      "applied_at": "2026-11-14T16:41:05.060135Z",
+      "applied_at": "2026-12-19T18:16:22.649113Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -56,8 +57,8 @@
         "version_key": "1",
         "description": "Change",
         "checksum": "5b8001839097958a8872c003520d34c87c908caedff8d5c7d7858c9049608b37",
-        "applied_at": "2026-11-14T16:41:05.060135Z",
-        "execution_time_ms": 3,
+        "applied_at": "2026-12-19T18:16:22.649113Z",
+        "execution_time_ms": 6,
         "state": "dirty"
       }
     ],

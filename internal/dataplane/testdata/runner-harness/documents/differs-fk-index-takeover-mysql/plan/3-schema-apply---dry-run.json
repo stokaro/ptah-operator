@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_1626488a9556",
-  "plan_digest": "sha256:d13c634716f53f314ecb2217f3a97c14f72389fe8b337457be678133d41e31d3",
+  "plan_name": "plan_3561a435e1e9",
+  "plan_digest": "sha256:c916de5e491576d668f03eed8f50f99ab2e1a1495c26227715710ecf943f0140",
   "units": [
     {
       "sql": "ALTER TABLE `differs_child` DROP INDEX `differs_child_parent`, ADD CONSTRAINT `differs_child_parent_unique` UNIQUE (`parent_id`)"

@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_6ad675147ea2",
-  "plan_digest": "sha256:0de960ef5dd1ffb0a9fca24eb04b4c67db7748662af3a35d984c3fe5d928ebdf",
+  "plan_name": "plan_ce2f49a74a6e",
+  "plan_digest": "sha256:64a065efae86d837193d967f1faae891cfb0bf7bf8f64afb5248da294a663d10",
   "units": [
     {
       "sql": "CREATE PUBLICATION \"differs_notes_pub\" FOR TABLE ONLY \"public\".\"differs_notes\""

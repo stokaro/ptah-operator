@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "mysql",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -45,9 +46,9 @@
       "total": 1,
       "error": "failed to execute migration SQL: SQL execution failed: Error 1062 (23000): Duplicate entry 'declared-literal-in-plan@example.com' for key 'orders.customer_email'\nSQL: INSERT INTO orders (id, customer_email) VALUES (2, 'declared-literal-in-plan@example.com')",
       "error_stmt": "INSERT INTO orders (id, customer_email) VALUES (2, 'declared-literal-in-plan@example.com')",
-      "execution_time": 5000000,
+      "execution_time": 16000000,
       "checksum": "e79a2c2ea5d73f816e8f835d9840280a8254419cc9437d3f4a2e2d58431bc8ac",
-      "applied_at": "2026-11-14T16:40:48Z",
+      "applied_at": "2026-12-19T18:15:44Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -57,8 +58,8 @@
         "version_key": "1",
         "description": "Change",
         "checksum": "e79a2c2ea5d73f816e8f835d9840280a8254419cc9437d3f4a2e2d58431bc8ac",
-        "applied_at": "2026-11-14T16:40:48Z",
-        "execution_time_ms": 5,
+        "applied_at": "2026-12-19T18:15:44Z",
+        "execution_time_ms": 16,
         "state": "dirty"
       }
     ],

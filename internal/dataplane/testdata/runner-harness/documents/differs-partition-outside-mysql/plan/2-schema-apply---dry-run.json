@@ -1,0 +1,12 @@
+{
+  "contract_version": 4,
+  "command": "schema apply",
+  "outcome": "dry-run",
+  "plan_name": "plan_1d5f1be12a3d",
+  "plan_digest": "sha256:a6786192cf7d900b5ce7109b2c6fcbf9f58136243c0368bc9e091e52027d9aa4",
+  "units": [
+    {
+      "sql": "ALTER TABLE `differs_events` REMOVE PARTITIONING"
+    }
+  ]
+}

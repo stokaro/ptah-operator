@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_d31b92904437",
-  "plan_digest": "sha256:6730b0d5426135da93cc99487f7edbff073774e086d8209cca8d783029beebbe",
+  "plan_name": "plan_fbece7d93584",
+  "plan_digest": "sha256:ccc0fb8c01e0a99469adcb77a1e2d926dcb4e0216ad70ec8234bd312ff1aaade",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"differs_events\" ALTER COLUMN \"happened_at\" TYPE timestamp(0)"

@@ -266,8 +266,13 @@ func mysqlMigrationHistoryStatement(command, statement, database string) bool {
 		// Since Ptah v0.33.1 each connection reads the session's sql_mode
 		// first (stokaro/ptah#6342), to learn whether a backslash in a
 		// string literal escapes. Since v0.35.0 it also asks which database
-		// the session is in (stokaro/ptah#6454).
-		case "SELECT VERSION()", "SELECT @@SESSION.restrict_fk_on_non_standard_key", "SELECT @@SESSION.sql_mode", "SELECT DATABASE()", mysqlHistoryCreate,
+		// the session is in (stokaro/ptah#6454). Ptah v0.44.0 also reads
+		// whether the server folds names, the connection's character set and
+		// collation, and, before each migration lock, whether the binary log
+		// lets the login create routines.
+		case "SELECT VERSION()", "SELECT @@SESSION.restrict_fk_on_non_standard_key", "SELECT @@SESSION.sql_mode", "SELECT DATABASE()",
+			"SELECT @@lower_case_table_names <> 0", "SELECT @@character_set_connection, @@collation_connection",
+			"SELECT @@GLOBAL.log_bin, @@GLOBAL.log_bin_trust_function_creators", mysqlHistoryCreate,
 			"SELECT * FROM `schema_migrations` WHERE 1 = 0",
 			"SHOW CREATE TABLE `" + database + "`.`schema_migrations`",
 			"SELECT version, description, state, applied, total, COALESCE(error, ''), COALESCE(error_stmt, ''), execution_time_ms, checksum, applied_at\nFROM `" + database + "`.`schema_migrations`\nORDER BY version":

@@ -1,11 +1,18 @@
 {
   "contract_version": 1,
   "command": "schema drift",
-  "drift": false,
-  "failed": false,
+  "drift": true,
+  "failed": true,
   "failure_threshold": "all",
-  "highest_severity": "safe",
+  "highest_severity": "destructive",
   "dialect": "mysql",
+  "findings": [
+    {
+      "category": "feature_changes:ptah.run/mysql/table-partition-change",
+      "count": 1,
+      "severity": "destructive"
+    }
+  ],
   "inventory": [
     {
       "kind": "columns",
@@ -23,14 +30,6 @@
       "observed": 1
     }
   ],
-  "not_compared": [
-    {
-      "kind": "table partitioning",
-      "name": "differs_events",
-      "table": "differs_events",
-      "reason": "Ptah does not model MySQL or MariaDB partitioning (stokaro/ptah#6357), so no comparison sees the partitions, and SQL written from this read creates the table without them"
-    }
-  ],
   "diff": {
     "identifier_semantics": {
       "default_schema": "harness_differs_partition_outside_mysql",
@@ -41,7 +40,58 @@
     },
     "tables_added": null,
     "tables_removed": null,
-    "tables_modified": null,
+    "tables_modified": [
+      {
+        "table_name": "differs_events",
+        "columns_added": null,
+        "columns_removed": null,
+        "columns_modified": null,
+        "constraints_added": null,
+        "constraints_removed": null,
+        "feature_changes": [
+          {
+            "subject": {
+              "kind": "table",
+              "schema": {
+                "source": "harness_differs_partition_outside_mysql",
+                "normalized": "harness_differs_partition_outside_mysql",
+                "defaulted": true
+              },
+              "name": {
+                "source": "differs_events",
+                "normalized": "differs_events"
+              }
+            },
+            "value": {
+              "format": 1,
+              "owner": "ptah.run/mysql",
+              "kind": "ptah.run/mysql/table-partition-change",
+              "representation": "change",
+              "version": 1,
+              "definition": "sha256:7864bf4076d868a3ef2e78b56a2ac852ab98c1a10531101d41299df527d88969",
+              "payload": {
+                "before": {
+                  "columns": [
+                    "at"
+                  ],
+                  "method": "RANGE",
+                  "partitions": [
+                    {
+                      "name": "p2026",
+                      "values": "'2027-01-01'"
+                    },
+                    {
+                      "name": "prest",
+                      "values": "MAXVALUE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
     "enums_added": null,
     "enums_removed": null,
     "enums_modified": null,

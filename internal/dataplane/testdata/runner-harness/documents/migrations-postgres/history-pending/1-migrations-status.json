@@ -16,6 +16,7 @@
   "has_pending_changes": true,
   "contract_version": 2,
   "command": "migrations status",
+  "dialect": "postgres",
   "migrations": [
     {
       "version": 1,

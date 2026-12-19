@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "applied",
   "planned": [
@@ -60,8 +61,8 @@
         "checksum": "44e397b37c9d58e87055f263ddcecc884c114fdfb63e7650fd2dbd8db9723807",
         "applied_checksum": "44e397b37c9d58e87055f263ddcecc884c114fdfb63e7650fd2dbd8db9723807",
         "checkpoint": true,
-        "applied_at": "2026-11-14T16:45:45.304811Z",
-        "execution_time_ms": 6,
+        "applied_at": "2026-12-19T18:12:28.493181Z",
+        "execution_time_ms": 5,
         "state": "applied"
       },
       {
@@ -70,8 +71,8 @@
         "description": "Recolor First Widget",
         "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
         "applied_checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
-        "applied_at": "2026-11-14T16:45:45.310762Z",
-        "execution_time_ms": 5,
+        "applied_at": "2026-12-19T18:12:28.495946Z",
+        "execution_time_ms": 1,
         "state": "applied"
       }
     ],
