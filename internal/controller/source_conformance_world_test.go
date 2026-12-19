@@ -28,6 +28,8 @@ import (
 	"github.com/stokaro/ptah-operator/internal/runner"
 	"github.com/stokaro/ptah-operator/internal/sourcebinding"
 	"github.com/stokaro/ptah-operator/internal/sourcecontent"
+	"github.com/stokaro/ptah-operator/internal/sourceview"
+	"github.com/stokaro/ptah-operator/internal/statusview"
 	"github.com/stokaro/ptah-operator/test/runnerharness"
 )
 
@@ -84,6 +86,9 @@ type conformanceWorld struct {
 	read func() client.Object
 	// recorded reads what the resource recorded of its source.
 	recorded func() recordedSource
+	// sourceFailure is the failure kubectl ptah reads from the stored
+	// resource's conditions, the one its Source failure line prints.
+	sourceFailure func() *sourceview.Failure
 	// settleCycle stores the resource as a finished cycle leaves it: at rest,
 	// its source read an hour ago, and, for a schema, a plan computed from
 	// what the source resolved to.
@@ -325,6 +330,9 @@ func newSchemaConformanceWorld(t *testing.T, spec operatorv1alpha1.SourceSpec, o
 		return string(operation.Type), operation.JobName, operation.Attempt
 	}
 	w.recorded = func() recordedSource { return schemaRecorded(stored()) }
+	w.sourceFailure = func() *sourceview.Failure {
+		return sourceview.SchemaFailure(statusview.FromConditions(stored().Status.Conditions))
+	}
 	w.settleCycle = func() {
 		w.clearClaim()
 		actual := stored()
@@ -416,6 +424,14 @@ func newMigrationConformanceWorld(t *testing.T, spec operatorv1alpha1.SourceSpec
 		return string(operation.Type), operation.JobName, operation.Attempt
 	}
 	w.recorded = func() recordedSource { return migrationRecorded(stored()) }
+	w.sourceFailure = func() *sourceview.Failure {
+		migration := stored()
+		operation := ""
+		if migration.Status.ActiveOperation != nil {
+			operation = string(migration.Status.ActiveOperation.Type)
+		}
+		return sourceview.MigrationFailure(statusview.FromConditions(migration.Status.Conditions), operation, migration.Status.Artifact != nil)
+	}
 	w.settleCycle = func() {
 		w.clearClaim()
 		actual := stored()

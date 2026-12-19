@@ -4,6 +4,7 @@ Ready:                False, Suspended: Reconciliation is suspended
 ReconciliationFailed: True, ApplyOutcomeUnknown: dispatched Apply Job is missing and will not be recreated
 Suspended:            True, Requested: New database operations are suspended
 Policy:               apply OnApproval, allowDestructive true, driftSeverity all
+Source:               OCI oci://e2e-registry.ptah-test-a-1-37-0-sql-life-retry-b1a2-54dfe93b6d.svc.cluster.local:5000/e2e-alert-schema:postgresql@sha256:9da1e17a362904446eebadedc9f2bb32568d026100c00b7db02ccb3fe3016b1d
 Artifact:             oci://e2e-registry.ptah-test-a-1-37-0-sql-life-retry-b1a2-54dfe93b6d.svc.cluster.local:5000/e2e-alert-schema@sha256:9da1e17a362904446eebadedc9f2bb32568d026100c00b7db02ccb3fe3016b1d
 Verified:             true
 Observed:             2026-10-02T00:06:20Z
@@ -11,6 +12,7 @@ Drift:                1 in 1 categories, highest warning
   columns_added                           1  warning
 
 Plan ptah-plan-c2dc44db7340fe78d0485dff, 1 statement, stored 2026-10-02T00:06:31Z
+  computed from the content resolved now
   approved by e2e-alert-schema-postgresql-original at 2026-10-02T00:06:32Z by kubernetes-admin
   ApprovalRequired: False, Satisfied: Current plan approval requirements are satisfied
 

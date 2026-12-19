@@ -946,6 +946,15 @@ Any other failure of these steps names only the step and its exit status, as
 for the `fetch-schema` step above, and so does a step whose runner writes no
 refusal record, such as one from an earlier release.
 
+`kubectl ptah schema` and `kubectl ptah migration` print either message on a
+`Source failure` line, as
+[Where the content came from](../../use/read-a-plan/#source) shows, when it
+stopped a Resolve or a read: an Observe or a Plan, or a migration's Verify or
+History read. An Apply stopped there prints no such line, since it ends
+uncertain; the read that settles it does. The step that installs the runner
+reads no source, so its failure prints no such line, during a Resolve or any
+other operation.
+
 An S3 read that the endpoint refuses, or that returns other bytes or too many,
 is `s3_source_refused`. At a Resolve its message is the status's: the code and
 the sentence the endpoint answered, or both digests, or the bound, redacted

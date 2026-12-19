@@ -1,6 +1,7 @@
 Migration:            application/orders
 Phase:                InSync
 Ready:                True, HistoryMatched: The database has every migration this artifact carries
+Source:               OCI oci://e2e-registry.ptah-test-a-1-36-4-enh920-mig-8a3858119c.svc.cluster.local:5000/migrations-faults/postgresql-uncertain
 Artifact:             oci://e2e-registry.ptah-test-a-1-36-4-enh920-mig-8a3858119c.svc.cluster.local:5000/migrations-faults/postgresql-uncertain@sha256:d973ecdbeaac7a0bdf13060e190a59edb8abbd9e406ecf38a252925a2c779845
 History read:         2026-11-12T18:29:25Z
 Current version:      3
@@ -11,6 +12,7 @@ Last run:             Applied, started 2026-11-12T18:23:43Z, finished 2026-11-12
   Job:                ptah-m-apply-e2e-isolated-node-postgresql-14958256c429b79a, UID 9a16608b-4be0-4a73-bbec-23e628ffa147
   Operation:          sha256:065d4435d418c50b8c095faa55a8185fa4db2410b9d129782a1aecfd5e18734a
   Plan:               ptah-mplan-68ad16dd88b86de4dd89e8bc, fingerprint sha256:68ad16dd88b86de4dd89e8bc4dc9b8158ba5db3f24298136b45b44cc5e02ebd0
+  Source:             the content resolved now
   Authorized:         spec.policy.apply Always, with no approval
   Read back:          InSync at version 3, 2026-11-12T18:29:25Z
   Versions:           1, 2, 3

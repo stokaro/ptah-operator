@@ -93,6 +93,15 @@ it.
   `ptah_operator_unresolved_view_list_duration_seconds{kind}` records each of
   its four Lists, and a reading that misses its budget logs the List that ran
   out of time.
+- **`kubectl ptah` says where a resource's content came from.**
+  `kubectl ptah schema` and `kubectl ptah migration` print the kind of source,
+  its address without user information, query or fragment, the reference a
+  schema's OCI source asked for or a migration's spec asks for, and the UID,
+  `resourceVersion` and file of a ConfigMap source. The plan, a schema's applied plan and a migration's last
+  run say whether they were computed from the content resolved now, and
+  `Source failure` says why the last read, fetch or verification of the
+  source failed. `-o json` carries the same. See
+  [Where the content came from](../../use/read-a-plan/#source).
 
 ## 0.2.21
 
