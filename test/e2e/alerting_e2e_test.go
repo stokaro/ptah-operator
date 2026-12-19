@@ -89,6 +89,10 @@ type alertingRun struct {
 	workDir     string
 	credentials registryCredentials
 
+	// beforeFatal reports on the window now open. fatalf runs it once, ahead
+	// of the failure message, and clears it.
+	beforeFatal func()
+
 	// The installed manager: its Deployment, how many replicas it asks for,
 	// the labels its Pods carry, the Service Prometheus discovers them behind,
 	// and the registry its image came from.
@@ -156,6 +160,10 @@ func (a *alertingRun) scenario(body func()) func(*testing.T) {
 
 func (a *alertingRun) fatalf(format string, arguments ...any) {
 	a.t.Helper()
+	if report := a.beforeFatal; report != nil {
+		a.beforeFatal = nil
+		report()
+	}
 	a.t.Fatalf("e2e alerting: "+format, arguments...)
 }
 
