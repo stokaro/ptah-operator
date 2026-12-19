@@ -166,8 +166,10 @@ DROP TABLE "public"."e2e_excluded_policy_keep";
 The plugin also reads each statement, by the rules the manager reads a plan
 with, and rates destructive any that has a `DROP` or a `TRUNCATE` in it, an
 `ALTER COLUMN ... TYPE`, a MySQL `MODIFY COLUMN` or `CHANGE COLUMN` whatever it
-changes, a `DISABLE ROW LEVEL SECURITY` or a `DELETE FROM pg_enum`, whatever
-Ptah said. It rates a PostgreSQL `DETACH PARTITION` destructive too, unless the
+changes, a MySQL statement that rewrites a table's partitioning (`REMOVE
+PARTITIONING`, `PARTITION BY` in an `ALTER TABLE`, `REORGANIZE` or `COALESCE
+PARTITION`, `ADD PARTITION PARTITIONS`), a `DISABLE ROW LEVEL SECURITY` or a
+`DELETE FROM pg_enum`, whatever Ptah said. It rates a PostgreSQL `DETACH PARTITION` destructive too, unless the
 next statement that moves the same table attaches it to the same parent, as a
 bound change does: a detached partition keeps its rows, and the parent stops
 returning them. Since v0.26.0 Ptah rates that statement destructive too
@@ -200,6 +202,20 @@ which the content digest and an approval cover.
 
 ```text
 Note: WARNING: Generated column public.tasks.code changed, but ALTER COLUMN SET EXPRESSION requires target capability alter_generated_column_expression, unavailable on this target (PostgreSQL added it in 17); manual migration required.
+```
+
+A type change that keeps fewer digits after the point, or less of a time, or
+that converts a value another way, is listed under `roundings` in the plan:
+Ptah read the table's rows when it planned the change and found no value it
+would alter. A plan with roundings adds a `Roundings:` line that counts them,
+and prints each one on a line of its own before the statements, with the table,
+the column, the type the database held and the type the plan converts it to.
+The Apply reads those rows again and refuses with `rounded-values` while one
+holds a value the change would alter. A rounding is not SQL, and `-o sql`
+leaves it out.
+
+```text
+Rounding 1 of 1: table public.events, column happened_at, from timestamp(6) without time zone to timestamp(0) without time zone
 ```
 
 A plan of notes and no statement is never published: the schema reads

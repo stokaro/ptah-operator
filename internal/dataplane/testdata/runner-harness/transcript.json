@@ -5402,6 +5402,664 @@
     }
   },
   {
+    "name": "differs-login-narrowing-mysql/apply",
+    "operation": "apply",
+    "source": "none",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema apply",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-<random>.hcl",
+          "--auto-approve",
+          "--json",
+          "--run-reference=sha256:0c56aaa25c80418b03d02db51c79977e19bf1ce875100ff7a473b9fad6569c0d"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_narrowing'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=applied error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_narrowing'@'<address>' for table 'ptah_schema_apply_log'\"\nSchema apply completed successfully.\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/apply/0-schema-apply.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "mutationStarted": true,
+      "operation": "apply",
+      "operationId": "sha256:0c56aaa25c80418b03d02db51c79977e19bf1ce875100ff7a473b9fad6569c0d",
+      "planContentDigest": "sha256:de81b01d1a1447c2e6bd6cb12bbe9df4616830c011bda32ae2bd9816ff071219",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:3a80896169e03918237cbce51975c6b83076312f2154962899288363a0c742f3",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:d39a368d1bc5061b26810f3cf72c433d9a381e68bab19785a879e8256fdfdf15",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/observe-applied",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe-applied/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe-applied/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:17c95520416ef16e42eec21795f0f5aef9b14fd963ac6060133be92d2955361e",
+      "observedDialect": "mysql",
+      "operation": "observe",
+      "operationId": "sha256:88eae4138246a381cbac6495bd1942a57dc3de114d72d885a081df06a0d23596",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/1-schema-plan.json"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/second.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/2-schema-plan.json"
+      },
+      {
+        "command": "schema apply --dry-run",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--auto-approve",
+          "--json",
+          "--dry-run"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/3-schema-apply---dry-run.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "operation": "plan",
+      "operationId": "sha256:89fa8406ae6a42ead2e659e38b87fbe583524bd681fe60155f7d928273afd184",
+      "planContentDigest": "sha256:de81b01d1a1447c2e6bd6cb12bbe9df4616830c011bda32ae2bd9816ff071219",
+      "planOutcome": "Changes",
+      "protocolVersion": 1,
+      "stdout": "<sealed plan>",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    },
+    "savedPlan": "runner-harness/documents/differs-login-narrowing-mysql/plan/4-saved-plan.json"
+  },
+  {
+    "name": "differs-login-narrowing-mysql/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:1a954dec0687ac16b65e37407c3c84b9deea6f4f7aa9b596b08d47dc6eeeb49e",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:a817d0f5a52c225280485452e6d0d7d53c6829f128af26b396756af41868eaf7",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/apply",
+    "operation": "apply",
+    "source": "none",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema apply",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-<random>.hcl",
+          "--auto-approve",
+          "--json",
+          "--run-reference=sha256:74a68059dd0839c1f2a6357acdd44a398c218890e4205576cf0700c0acad5644"
+        ],
+        "exit": 2,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=failed error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'<address>' for table 'ptah_schema_apply_log'\"\nerror: apply schema changes: lock table \"differs_events\" against writers: SQL execution failed: Error 1044 (42000): Access denied for user 'harness_login_unlocked'@'%' to database 'harness_differs_login_narrowing_unlocked_mysql'\nSQL: LOCK TABLES `differs_events` WRITE\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/apply/0-schema-apply.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 2,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "error": {
+        "code": "apply_failed",
+        "message": "ptah reported that the apply failed before it sent any statement"
+      },
+      "mutationStarted": true,
+      "operation": "apply",
+      "operationId": "sha256:74a68059dd0839c1f2a6357acdd44a398c218890e4205576cf0700c0acad5644",
+      "planContentDigest": "sha256:2be1bfb1510f92afaae4aa21ffa31fbacbf6e4bd699f4489589dc6fc538f444f",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2",
+      "uncertain": true
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:57a0aad7548d3ac93ea771d97ceae6220f1f19f59d4d85f22b8b73bb42bc40cb",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:7cf2517538c9e09021e53368c4c61ea93db6b0379ac90f2ae07465324cd2cac0",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/observe-applied",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe-applied/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe-applied/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:57a0aad7548d3ac93ea771d97ceae6220f1f19f59d4d85f22b8b73bb42bc40cb",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:c94814fbe90970778056e7e7e94c611a9e160390ac666dc62dc079cfcc421509",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/1-schema-plan.json"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/second.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/2-schema-plan.json"
+      },
+      {
+        "command": "schema apply --dry-run",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--auto-approve",
+          "--json",
+          "--dry-run"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/3-schema-apply---dry-run.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "operation": "plan",
+      "operationId": "sha256:f53af32c5085eff9d860217e67717e241a8bcfaba1106dafa257635cc8eaa8c2",
+      "planContentDigest": "sha256:2be1bfb1510f92afaae4aa21ffa31fbacbf6e4bd699f4489589dc6fc538f444f",
+      "planOutcome": "Changes",
+      "protocolVersion": 1,
+      "stdout": "<sealed plan>",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    },
+    "savedPlan": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/4-saved-plan.json"
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:8b781b37fd4b1277c226e8a7fa97daf1d7704aed1dc05acc1aaf8663b9eaa10f",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:1edf3e9412160daf5f4fee2dcc93d274c5947f488b0be6498c9f4345c6a87af9",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
     "name": "differs-login-no-show-view-mysql/observe",
     "operation": "observe",
     "source": "oci",

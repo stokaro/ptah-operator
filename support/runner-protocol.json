@@ -610,12 +610,12 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:c48466c3b8c30b7e62fe381accea10214e4ad9939a3672f0dd9e40ca30ac456f",
-      "reason": "Run Ptah v0.44.0. The closed drift vocabulary gains the four categories it adds, removals_blocked, constraints_disabled, denies_added and denies_removed, in a drift report and in a result frame, and a manager that predates them refuses a report or a frame that carries one, which is the refusal a version mismatch would give. A saved plan may list roundings, which the runner checks and carries as Ptah wrote them, and a plan that records value_rounding_allowed, which the runner never asks for, is refused as invalid_plan_output. The refusal codes rounded-values and moved-table are named, and reach the frame as plan_refused or apply_refused with the code, as every other code does. The commands, the frame fields and their shape are as they were, so protocol 1 stays."
+      "sourceDigest": "sha256:e366db2f1ff714eebde3e6db601e73e63f04531e997807abb80987518ff37612",
+      "reason": "Run Ptah v0.44.0. The closed drift vocabulary gains the four categories it adds, removals_blocked, constraints_disabled, denies_added and denies_removed, in a drift report and in a result frame, and a manager that predates them refuses a report or a frame that carries one, which is the refusal a version mismatch would give. A saved plan may list roundings, which the runner checks and carries as Ptah wrote them, and a plan that records value_rounding_allowed, which the runner never asks for, is refused as invalid_plan_output. The refusal codes rounded-values and moved-table are named, and reach the frame as plan_refused or apply_refused with the code, as every other code does. A statement that removes, rewrites or reorganizes a MySQL or MariaDB table's partitioning is rated destructive, so such a plan waits for an approval under apply: Always. The commands, the frame fields and their shape are as they were, so protocol 1 stays."
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:b0bbc142c6d0f578018a1cd8fc5b48f72d3fd989449fa2a2d6ba83e1fb88317d",
+      "sourceDigest": "sha256:a9f88796eb0fac6aaf07484fa024adeda12aff0d8a290402a22427625318e905",
       "reason": "Read unmatched_exclude, the exclude selectors Ptah v0.44.0 lists as matching no object, from the plan report, the drift report and a migration run's drift check. Ptah splits each value on commas and lists each part as often as the values name it; the runner keeps each part it passed once. A plan report that lists anything else is invalid_plan_output, and a plan frame carries the parts both plan reads list. Where the read has run, an Observe, a migration Apply and the reviewer's check, an entry the runner did not pass goes to the Pod log and the outcome stands. A successful plan frame and a migration drift summary gain unmatchedExclude, at most 128 entries, and unmatchedExcludeOmitted, the count past them. The API package adds the fields that record them, which the runner does not read. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }
   ]

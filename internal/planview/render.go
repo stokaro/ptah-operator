@@ -130,7 +130,9 @@ func SourceLines(source *planread.Source, artifactDigest string) [][2]string {
 // Ptah gave. Those lines are for review, which is why `-o sql`,
 // the format a script reads or a reviewer diffs, carries none of them. The
 // plan's notes are review lines too, each where Ptah placed it, cleaned as
-// the reasons are.
+// the reasons are. So are its roundings, one line each before the statements:
+// the table, the column and both types of each change the plan records as able
+// to alter a value, which the Apply reads the rows for again.
 func RenderDisplay(out io.Writer, plan planread.DisplayPlan) error {
 	var text strings.Builder
 	field := func(name, value string) {
@@ -151,6 +153,9 @@ func RenderDisplay(out io.Writer, plan planread.DisplayPlan) error {
 	if len(plan.Notes) > 0 {
 		field("Notes", fmt.Sprintf("%d", len(plan.Notes)))
 	}
+	if len(plan.Roundings) > 0 {
+		field("Roundings", fmt.Sprintf("%d", len(plan.Roundings)))
+	}
 	field("Destructive", fmt.Sprintf("%t", plan.Destructive))
 	field("Privileges", privilegesLine(plan))
 	if len(plan.UnreadFields) > 0 {
@@ -165,6 +170,14 @@ func RenderDisplay(out io.Writer, plan planread.DisplayPlan) error {
 		field("Applied", plan.CompletedAt.UTC().Format("2006-01-02T15:04:05Z"))
 	}
 	text.WriteString("\n")
+	if len(plan.Roundings) > 0 {
+		for index, rounding := range plan.Roundings {
+			fmt.Fprintf(&text, "Rounding %d of %d: table %s, column %s, from %s to %s\n", index+1, len(plan.Roundings),
+				statusview.Clean(rounding.Table), statusview.Clean(rounding.Column),
+				statusview.Clean(rounding.HeldType), statusview.Clean(rounding.DeclaredType))
+		}
+		text.WriteString("\n")
+	}
 	writeStatements(&text, plan)
 	_, err := io.WriteString(out, text.String())
 	return err

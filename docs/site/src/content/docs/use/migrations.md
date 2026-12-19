@@ -246,6 +246,16 @@ as applied. Nothing rolls back for you.
 `file` is the other spelling, and it asks for the per-file transaction
 explicitly. It is what PostgreSQL gets when the field is unset.
 
+A migration file that carries Ptah's check `-- +ptah check kind=rounded-values`,
+as Ptah writes into a generated file whose statement keeps fewer digits of a
+value, reads the rows again just before that statement and holds the table
+while it does: PostgreSQL takes `SHARE ROW EXCLUSIVE` on the table, so writers
+wait, and MySQL and MariaDB take `LOCK TABLES ... WRITE`, so readers wait as
+well, through the read and the conversion. The read covers the whole table. On
+MySQL and MariaDB the login needs `LOCK TABLES` on the database
+([MySQL authority](../../support/databases/#mysql-authority)), and the file
+fails without it.
+
 Leaving the field out keeps today's behavior exactly, so an existing resource
 does not change when you upgrade.
 

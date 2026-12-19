@@ -1,0 +1,9 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0",
+  "digest": "sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0",
+  "satisfied": [
+    "require_digest_pin",
+    "artifact_types"
+  ],
+  "findings": []
+}

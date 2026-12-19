@@ -34,7 +34,7 @@ func TestDocumentedLoginIsTheOneThePageShows(t *testing.T) {
 func TestPageShowsRefusesAPageThatMovedApart(t *testing.T) {
 	t.Parallel()
 	const (
-		mysqlGrant    = "GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW ON `app`.* TO 'ptah'@'%';"
+		mysqlGrant    = "GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW, LOCK TABLES ON `app`.* TO 'ptah'@'%';"
 		routineGrant  = "```sql\nGRANT SHOW_ROUTINE ON *.* TO 'ptah'@'%';\n```\n"
 		applyLogGrant = "```sql\nGRANT INSERT ON `app`.`ptah_schema_apply_log` TO 'ptah'@'%';\n```\n"
 	)
@@ -76,7 +76,8 @@ func TestPageShowsRefusesAPageThatMovedApart(t *testing.T) {
 		{"a PostgreSQL schema privilege dropped", postgreSQLAuthoritySection, "USAGE, CREATE ON SCHEMA", "USAGE ON SCHEMA", 0, postgres},
 		{"the PostgreSQL statements moved out of their section", postgreSQLAuthoritySection, "```sql\nCREATE ROLE", "```text\nCREATE ROLE", 0, postgres},
 		{"a MySQL privilege dropped", mySQLAuthoritySection, "EXECUTE, SHOW VIEW", "SHOW VIEW", mySQLGrantBlock, mysql},
-		{"a MySQL privilege added", mySQLAuthoritySection, "SHOW VIEW ON", "SHOW VIEW, CREATE VIEW ON", mySQLGrantBlock, mysql},
+		{"a MySQL privilege added", mySQLAuthoritySection, "LOCK TABLES ON", "LOCK TABLES, CREATE VIEW ON", mySQLGrantBlock, mysql},
+		{"LOCK TABLES dropped from the MySQL grant", mySQLAuthoritySection, "SHOW VIEW, LOCK TABLES ON", "SHOW VIEW ON", mySQLGrantBlock, mysql},
 		{"the MySQL grant widened to every database", mySQLAuthoritySection, "ON `app`.*", "ON *.*", mySQLGrantBlock, mysql},
 		{"the MySQL grant removed, leaving the global one first", mySQLAuthoritySection, "```sql\n" + mysqlGrant + "\n```\n", "", mySQLGrantBlock, mysql},
 		{"the apply log grant widened to the database", mySQLAuthoritySection, "ON `app`.`ptah_schema_apply_log`", "ON `app`.*", mySQLApplyLogGrantBlock, applyLog},
@@ -123,16 +124,16 @@ func TestDocumentedLoginReadingsRefuseWiderLogins(t *testing.T) {
 		// The statements and CREATE on the database, for a trusted extension.
 		extension = "f|f|f|f|f|t|0|t|t|t|t|t"
 		// An account made with the page's grant.
-		mysqlDocumented = "ALTER,CREATE,DROP,EXECUTE,INDEX,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
+		mysqlDocumented = "ALTER,CREATE,DROP,EXECUTE,INDEX,LOCK TABLES,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
 		// The audit account the MySQL rows connected as: ALL PRIVILEGES on one
 		// database.
 		mysqlAll = "ALTER,ALTER ROUTINE,CREATE,CREATE ROUTINE,CREATE TEMPORARY TABLES,CREATE VIEW,DELETE,DROP,EVENT," +
 			"EXECUTE,INDEX,INSERT,LOCK TABLES,REFERENCES,SELECT,SHOW VIEW,TRIGGER,UPDATE|0|USAGE|0|0"
 		// The page's privileges granted on the name with its underscores
 		// unescaped, which MySQL reads as a pattern covering other databases:
-		// the query counts all nine as held on another name. Read on MySQL
-		// 8.4.13 with partial_revokes off.
-		mysqlUnescaped = "|9|USAGE|0|0"
+		// the query counts all ten as held on another name. Read on MySQL
+		// 8.4.11 with partial_revokes off.
+		mysqlUnescaped = "|10|USAGE|0|0"
 	)
 	if got := documentedPostgreSQLLoginReading(false); got != documented {
 		t.Errorf("the documented login reads %q, and the guard expects %q", documented, got)
@@ -196,12 +197,12 @@ func TestDocumentedMySQLApplyLogGrantReadingsRefuseOtherGrants(t *testing.T) {
 	const (
 		database = "e2e_mysql_approved_drift"
 		// The documented account before the apply log grant.
-		before = "ALTER,CREATE,DROP,EXECUTE,INDEX,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
+		before = "ALTER,CREATE,DROP,EXECUTE,INDEX,LOCK TABLES,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
 		// The same account after it.
-		after       = "ALTER,CREATE,DROP,EXECUTE,INDEX,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|1|0"
+		after       = "ALTER,CREATE,DROP,EXECUTE,INDEX,LOCK TABLES,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|1|0"
 		tableGrants = "e2e_mysql_approved_drift.ptah_schema_apply_log.INSERT.NO"
 		// INSERT granted on the database rather than on the table.
-		onTheDatabase = "ALTER,CREATE,DROP,EXECUTE,INDEX,INSERT,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
+		onTheDatabase = "ALTER,CREATE,DROP,EXECUTE,INDEX,INSERT,LOCK TABLES,REFERENCES,SELECT,SHOW VIEW,TRIGGER|0|USAGE|0|0"
 		// INSERT and UPDATE on the table, WITH GRANT OPTION.
 		wider = "e2e_mysql_approved_drift.ptah_schema_apply_log.INSERT.YES,e2e_mysql_approved_drift.ptah_schema_apply_log.UPDATE.YES"
 	)

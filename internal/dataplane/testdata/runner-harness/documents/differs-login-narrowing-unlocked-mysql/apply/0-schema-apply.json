@@ -1,0 +1,32 @@
+{
+  "contract_version": 4,
+  "command": "schema apply",
+  "outcome": "failed",
+  "plan_name": "plan_b8e9f0b32f25",
+  "plan_digest": "sha256:2be1bfb1510f92afaae4aa21ffa31fbacbf6e4bd699f4489589dc6fc538f444f",
+  "units": [
+    {
+      "sql": "ALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL"
+    }
+  ],
+  "error": {
+    "message": "apply schema changes: lock table \"differs_events\" against writers: SQL execution failed: Error 1044 (42000): Access denied for user 'harness_login_unlocked'@'%' to database 'harness_differs_login_narrowing_unlocked_mysql'\nSQL: LOCK TABLES `differs_events` WRITE"
+  },
+  "apply_log": {
+    "written": 0,
+    "lost": [
+      {
+        "state": "started",
+        "sqlstate": "42000",
+        "error_number": 1142,
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'172.21.0.10' for table 'ptah_schema_apply_log'"
+      },
+      {
+        "state": "failed",
+        "sqlstate": "42000",
+        "error_number": 1142,
+        "message": "Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'172.21.0.10' for table 'ptah_schema_apply_log'"
+      }
+    ]
+  }
+}

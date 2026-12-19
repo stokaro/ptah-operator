@@ -1,0 +1,3 @@
+Pulled oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0 to /source/schema.hcl, /source/managed-data.json
+Digest: sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0
+Not parsed: the next command that reads the file reports what it cannot read.

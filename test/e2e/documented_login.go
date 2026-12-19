@@ -33,7 +33,7 @@ func documentedPostgreSQLLogin(login, database string) []string {
 // documentedMySQLPrivileges is the grant the page's MySQL authority section
 // shows, in its order.
 var documentedMySQLPrivileges = []string{
-	"SELECT", "CREATE", "ALTER", "DROP", "INDEX", "REFERENCES", "TRIGGER", "EXECUTE", "SHOW VIEW",
+	"SELECT", "CREATE", "ALTER", "DROP", "INDEX", "REFERENCES", "TRIGGER", "EXECUTE", "SHOW VIEW", "LOCK TABLES",
 }
 
 // documentedMySQLGrant is the page's grant on database to account, an account

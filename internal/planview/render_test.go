@@ -338,6 +338,86 @@ func TestRenderTextPrintsEachNoteWhereThePlanPlacesIt(t *testing.T) {
 	}
 }
 
+// A reviewer sees each change the plan records as able to alter a value before
+// the statements, with its table, column and both types, in the plan's order,
+// cleaned as a note is. Text a terminal would act on is printed as text, and the
+// record of a newer Ptah's display read carries the same lines. -o sql carries
+// none of them.
+func TestRenderTextNamesEachRounding(t *testing.T) {
+	t.Parallel()
+	var decoded map[string]any
+	if err := json.Unmarshal(planreadtest.Document(t, []string{
+		`ALTER TABLE "public"."prices" ALTER COLUMN "amount" TYPE numeric(10,2)`,
+		`ALTER TABLE "public"."events" ALTER COLUMN "at" TYPE timestamp(0)`,
+	}), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	decoded["roundings"] = []any{
+		map[string]any{"table": "public.prices", "column": "amount", "held_type": "numeric(10,4)", "declared_type": "numeric(10,2)"},
+		map[string]any{
+			"table": "public.events", "column": "at", "held_type": "timestamp(6) without time zone",
+			"declared_type": "timestamp(0) without time zone", "temporal": true,
+		},
+	}
+	document, err := json.Marshal(decoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lab := planreadtest.NewLab(t, "storefront")
+	lab.SetCurrent(t, lab.PublishDocument(t, document, "v1"))
+	view := load(t, lab, planread.Current)
+
+	var rendered bytes.Buffer
+	if err := planview.Render(&rendered, view, planview.Text); err != nil {
+		t.Fatalf("Render(text) error = %v", err)
+	}
+	text := rendered.String()
+	order := []string{
+		"Roundings:      2\n",
+		"\nRounding 1 of 2: table public.prices, column amount, from numeric(10,4) to numeric(10,2)\n",
+		"Rounding 2 of 2: table public.events, column at, from timestamp(6) without time zone to timestamp(0) without time zone\n",
+		"\nStatement 1 of 2",
+		"Statement 2 of 2",
+	}
+	at := 0
+	for _, want := range order {
+		found := strings.Index(text[at:], want)
+		if found < 0 {
+			t.Fatalf("the text output does not carry %q after byte %d:\n%s", want, at, text)
+		}
+		at += found + len(want)
+	}
+
+	rendered.Reset()
+	if err := planview.Render(&rendered, view, planview.SQL); err != nil {
+		t.Fatalf("Render(sql) error = %v", err)
+	}
+	if strings.Contains(rendered.String(), "Rounding") || strings.Contains(rendered.String(), "numeric(10,4)") {
+		t.Fatalf("-o sql prints a rounding:\n%s", rendered.String())
+	}
+}
+
+// A rounding whose text a terminal would act on is printed as text. The
+// decoder refuses a control character in a record, so the display is given one
+// directly.
+func TestRenderTextCleansARounding(t *testing.T) {
+	t.Parallel()
+	var rendered bytes.Buffer
+	plan := planread.DisplayPlan{
+		Namespace: "shop", Schema: "storefront", Selection: planread.Current,
+		Roundings: []planread.Rounding{{Table: "public.prices\x1b[2J", Column: "amount", HeldType: "numeric(10,4)", DeclaredType: "numeric(10,2)"}},
+	}
+	if err := planview.RenderDisplay(&rendered, plan); err != nil {
+		t.Fatalf("RenderDisplay() error = %v", err)
+	}
+	if want := `Rounding 1 of 1: table public.prices\x1b[2J, column amount, from numeric(10,4) to numeric(10,2)` + "\n"; !strings.Contains(rendered.String(), want) {
+		t.Fatalf("the text output does not carry %q:\n%s", want, rendered.String())
+	}
+	if strings.Contains(rendered.String(), "\x1b") {
+		t.Fatalf("the text output carries an escape byte:\n%q", rendered.String())
+	}
+}
+
 // The text output says what a plan was computed from, in the lines and with the
 // labels a migration plan's review uses, after the plan's own digest and
 // dialect: a source with its revision, the digest of its files and of the

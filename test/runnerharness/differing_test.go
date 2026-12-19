@@ -143,6 +143,10 @@ type differingReading struct {
 	// applyFrame is the code of an Apply the runner refused before it started
 	// Ptah, which then ran no `schema apply`.
 	applyFrame string
+	// applyUnsent says the Apply's refusal came before Ptah sent a statement of
+	// the plan, which Ptah reports as failed and the runner frames as
+	// apply_failed on MySQL too, where a refusal after a statement is unknown.
+	applyUnsent bool
 	// driftsAfterApply says the read after the Apply still reports drift.
 	driftsAfterApply bool
 	// undecided is what the Plan's frame names among the declared objects Ptah
@@ -803,8 +807,9 @@ func differingRows() []differingRow {
 // read reports the partitions as a feature change and lists nothing under
 // not_compared, and the plan removes the partitioning. Ptah rates that
 // statement a warning: it rewrites every row into the new layout and keeps
-// them. So the manager reads the plan as not destructive, and apply: Always
-// runs it with nobody looking.
+// them. It also holds writes to the table while it runs, so the manager reads
+// the plan as destructive, and apply: Always waits for allowDestructive and an
+// approval.
 func mysqlPartitionRows() []differingRow {
 	return []differingRow{
 		{
@@ -824,6 +829,7 @@ func mysqlPartitionRows() []differingRow {
 				findings:    []string{"feature_changes:ptah.run/mysql/table-partition-change"},
 				notCompared: []string{},
 				statements:  []string{"ALTER TABLE `differs_events` REMOVE PARTITIONING"},
+				destructive: true,
 			},
 		},
 	}
@@ -1015,16 +1021,23 @@ func partitionRows() []differingRow {
 func authorityRows() []differingRow {
 	const (
 		// before is the MySQL login the databases page documented before Ptah
-		// v0.23.0, and documented is the one it documents now.
+		// v0.23.0, and documented is the one it documents now. unlocked is
+		// documented without LOCK TABLES, which Ptah v0.44.0 takes to narrow a
+		// column.
 		before     = "SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES"
-		documented = before + ", TRIGGER, EXECUTE, SHOW VIEW"
-		kept       = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
-		notes      = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
-		view       = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
-		function   = "CREATE FUNCTION differs_hand_fn() RETURNS int DETERMINISTIC RETURN 1"
-		procedure  = "CREATE PROCEDURE differs_hand_proc() SELECT 1"
-		trigger    = "CREATE TRIGGER differs_hand_trigger BEFORE INSERT ON differs_kept FOR EACH ROW SET NEW.id = NEW.id"
-		refused    = "cannot see everything in database"
+		unlocked   = before + ", TRIGGER, EXECUTE, SHOW VIEW"
+		documented = unlocked + ", LOCK TABLES"
+		// The narrowing rows store whole seconds, so Ptah plans the change and
+		// the Apply reads the rows again under LOCK TABLES ... WRITE.
+		events    = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
+		event     = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05')"
+		kept      = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
+		notes     = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
+		view      = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
+		function  = "CREATE FUNCTION differs_hand_fn() RETURNS int DETERMINISTIC RETURN 1"
+		procedure = "CREATE PROCEDURE differs_hand_proc() SELECT 1"
+		trigger   = "CREATE TRIGGER differs_hand_trigger BEFORE INSERT ON differs_kept FOR EACH ROW SET NEW.id = NEW.id"
+		refused   = "cannot see everything in database"
 	)
 	account := func(name, grants string) []string {
 		return []string{
@@ -1071,6 +1084,34 @@ func authorityRows() []differingRow {
 			want: differingReading{
 				findings:   []string{"columns_added"},
 				statements: []string{"ADD COLUMN `note` varchar(64)"},
+			},
+		},
+		// The documented login narrows a column: Ptah locks the table while it
+		// reads the rows again and converts the column, which LOCK TABLES lets
+		// it do, and the read after the Apply finds the database converged.
+		{
+			name: "login-narrowing", engine: engineMySQL, declared: "precision-mysql.sql", seed: []string{events, event},
+			server: account("harness_login_narrowing", documented), login: "harness_login_narrowing",
+			want: differingReading{
+				findings:    []string{"column_types_narrowed", "columns_modified"},
+				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
+				destructive: true,
+			},
+		},
+		// Without LOCK TABLES the same change fails at the lock, before Ptah
+		// sends the plan's statement, so the runner frames it as apply_failed,
+		// and the column keeps its type.
+		{
+			name: "login-narrowing-unlocked", engine: engineMySQL, declared: "precision-mysql.sql", seed: []string{events, event},
+			server: account("harness_login_unlocked", unlocked), login: "harness_login_unlocked",
+			want: differingReading{
+				findings:    []string{"column_types_narrowed", "columns_modified"},
+				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
+				destructive: true,
+				applyRefusal: "Access denied for user 'harness_login_unlocked'@'%' to database 'harness_differs_login_narrowing_unlocked_mysql'\n" +
+					"SQL: LOCK TABLES `differs_events` WRITE",
+				applyUnsent:      true,
+				driftsAfterApply: true,
 			},
 		},
 		// EXECUTE lists only the routines the account could call, and reads the
@@ -1594,7 +1635,7 @@ func (row differingRow) checkApply(captures runnerharness.Captures) error {
 	switch {
 	case row.want.applyRefusalCode != "":
 		refused = "apply_refused"
-	case row.engine == enginePostgres:
+	case row.engine == enginePostgres, row.want.applyUnsent:
 		refused = "apply_failed"
 	}
 	var problems []error
