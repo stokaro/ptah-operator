@@ -411,6 +411,9 @@ type mysqlNetworkDSN struct {
 	username  string
 	password  string
 	queryText string
+	// querySeparator is a DSN that opens a query after its database, even an
+	// empty one.
+	querySeparator bool
 }
 
 // endpoint is the route the DSN names, as the target identity binds it.
@@ -486,7 +489,7 @@ func parseMySQLNetworkDSN(raw string) (mysqlNetworkDSN, error) {
 	network := strings.ToLower(scoped[:open])
 	address := scoped[open+1 : close]
 	databaseAndParams := scoped[close+2:]
-	escapedDatabase, queryText, _ := strings.Cut(databaseAndParams, "?")
+	escapedDatabase, queryText, querySeparator := strings.Cut(databaseAndParams, "?")
 	if escapedDatabase == "" || strings.Contains(escapedDatabase, "/") {
 		return mysqlNetworkDSN{}, errors.New("MySQL network DSN has an invalid database name")
 	}
@@ -496,7 +499,7 @@ func parseMySQLNetworkDSN(raw string) (mysqlNetworkDSN, error) {
 	}
 	return mysqlNetworkDSN{
 		network: network, address: address, database: database, username: username,
-		password: password, queryText: queryText,
+		password: password, queryText: queryText, querySeparator: querySeparator,
 	}, nil
 }
 

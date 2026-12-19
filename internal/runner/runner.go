@@ -273,6 +273,16 @@ func Run(ctx context.Context, config Config) Result {
 			return result
 		}
 	}
+	// Every check reads the target URL as the user wrote it, and only the copy
+	// a child receives asks the server to bound its sessions
+	// (childEnvironment). A URL the bounds cannot be added to is refused here,
+	// before any child is built.
+	if databaseURL := values[envDatabaseURL]; databaseURL != "" {
+		if _, err := boundedDatabaseURL(databaseURL); err != nil {
+			setResultError(&result, "invalid_target", err, redactor, config.Diagnostics)
+			return result
+		}
+	}
 	// How long a stopped child may take is part of the same authority. The
 	// deadlines above say when the child has to be stopped; the grace says how
 	// long stopping it may take before the Pod is killed around it.

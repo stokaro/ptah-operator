@@ -19,6 +19,7 @@ func TestConditionReasonWireContract(t *testing.T) {
 		{"apply disabled", operatorv1alpha1.ReasonApplyDisabled, "ApplyDisabled"},
 		{"apply outcome unknown", operatorv1alpha1.ReasonApplyOutcomeUnknown, "ApplyOutcomeUnknown"},
 		{"apply pending", operatorv1alpha1.ReasonApplyPending, "ApplyPending"},
+		{"apply unaccounted", operatorv1alpha1.ReasonApplyUnaccounted, "ApplyUnaccounted"},
 		{"approval revoked", operatorv1alpha1.ReasonApprovalRevoked, "ApprovalRevoked"},
 		{"approved plan", operatorv1alpha1.ReasonApprovedPlan, "ApprovedPlan"},
 		{"artifact unverified", operatorv1alpha1.ReasonArtifactUnverified, "ArtifactUnverified"},

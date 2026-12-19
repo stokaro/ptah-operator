@@ -20,6 +20,7 @@ decision.
 | `ApplyDisabled` | Policy records plans but forbids Apply. |
 | `ApplyOutcomeUnknown` | Apply failed without proof of whether mutation occurred, including an Apply whose runner reported it could not open the target: one Pod's report does not speak for its Job. |
 | `ApplyPending` | A plan that destroys nothing and changes no privilege is eligible for automatic Apply. |
+| `ApplyUnaccounted` | An Apply's Pod has not been Ready for five minutes, so the operator cannot tell whether it still writes: the node lifecycle controller marks the Pods of a node that stopped reporting not Ready, and a node cut off from the API server may still reach the database. `Ready` on a schema, or `Progressing` on a migration, is `False` and names the Pod, its node and when it stopped being Ready. The claim stays, and the database Lease stays held until the Pod is proven stopped. A Pod that is Ready again takes the reason back. See [An Apply whose node stopped reporting](../../use/recovery/#apply-unaccounted). |
 | `ApprovalRevoked` | A reserved approval became invalid before dispatch. |
 | `ApprovedPlan` | The exact current approved plan is applying. |
 | `ArtifactUnverified` | No plan is usable because artifact verification did not succeed. |

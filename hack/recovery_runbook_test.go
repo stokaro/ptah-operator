@@ -98,11 +98,13 @@ func TestTheRecoveryRunbookQuotesFieldsTheAPIStillHas(t *testing.T) {
 	}
 }
 
-// And a resource a command reads has to be one the cluster serves.
+// And a resource a command reads has to be one the cluster serves. The core
+// resources are the Leases a restore checks and the Nodes a person reads before
+// marking one out of service.
 func TestTheRecoveryRunbookCommandsNameServedResources(t *testing.T) {
 	t.Parallel()
 	runbook := string(readRecoveryRunbook(t))
-	served := map[string]bool{"leases": true}
+	served := map[string]bool{"leases": true, "nodes": true}
 	for _, crd := range shippedCRDs(t) {
 		served[crd.Spec.Names.Plural] = true
 	}

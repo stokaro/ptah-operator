@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-12T18:58:17.728514+00:00",
+  "frozenAt": "2026-12-19T01:57:25.297640+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "963b7fc03fe8ae62338a776377237811d9552ed01382a7759c488b3c4f7860f3"
+      "sha256": "6e702b3e87ec536f1fba618f2ddaaea9f7eb057e9c6d297214f5cbd8aeba8c9e"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.21 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 155,
+  "revision": 156,
   "supersedes": {
-    "freezeCommit": "2d3ab9ba4850f61c149ba8c9b61f8cf91e923c84",
-    "sha256": "b8dec25ad4c4e25a841e3001a62d091a111b254e76a9e8f972817517c22e0d10"
+    "freezeCommit": "df38e4e7f3533fd22ae353ce693e73ba193e9510",
+    "sha256": "47a2752130934cf730bd58fa761c7279199c643118d3d48bc8c9a62082bbe88e"
   },
-  "revisionReason": "Declare the published v0.2.21 in support/ptah.json, as the release procedure asks once the tag exists, and record v0.2.21 as the published predecessor of the next candidate. The row's executor pin, measured scope and limitations are the development row's as the tag holds it, Ptah v0.35.2. The profile, its targets and every other input are unchanged."
+  "revisionReason": "The databases page gains its Session bounds section: the PostgreSQL startup parameters and the MySQL wait_timeout the runner adds to every Ptah child's URL, what each was measured to bound on PostgreSQL 17 and MySQL 8.4, what a pooler does with them, and the lock_wait_timeout recommendation for MySQL. Lines, images, evidence runs, suites, cells, platforms, the profile and its targets are unchanged."
 }

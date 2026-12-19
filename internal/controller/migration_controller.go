@@ -3666,12 +3666,13 @@ func (r *MigrationReconciler) reportMigrationPodAdmission(
 		return nil
 	}
 	change, err := judgePodAdmission(ctx, r.directReader(), job, r.now(),
-		meta.FindStatusCondition(migration.Status.Conditions, operatorv1alpha1.ConditionMigrationProgressing))
+		meta.FindStatusCondition(migration.Status.Conditions, operatorv1alpha1.ConditionMigrationProgressing),
+		migrationOperation(operation).Mutating)
 	if err != nil || !change.changed {
 		return err
 	}
 	before := migration.DeepCopy()
-	if change.refused {
+	if change.reported {
 		setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationProgressing, metav1.ConditionFalse, change.reason, change.message)
 	} else {
 		setMigrationCondition(migration, operatorv1alpha1.ConditionMigrationProgressing, metav1.ConditionTrue,
@@ -3681,9 +3682,11 @@ func (r *MigrationReconciler) reportMigrationPodAdmission(
 		return err
 	}
 	switch {
-	case !change.refused:
+	case !change.reported:
 	case change.reason == operatorv1alpha1.ReasonPodConfigurationError:
 		r.event(migration, corev1.EventTypeWarning, "PodConfigurationError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonApplyUnaccounted:
+		r.event(migration, corev1.EventTypeWarning, "ApplyUnaccounted", "%s", change.message)
 	default:
 		r.event(migration, corev1.EventTypeWarning, "PodAdmissionRefused", "%s", change.message)
 	}

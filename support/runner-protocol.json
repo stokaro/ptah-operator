@@ -587,6 +587,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:806fb4460e34eb1657742d0cdea6817205727263f255247bb4da5bcf4e133448",
       "reason": "Doc comments in the API types the runner links now name HTTPS and S3 beside ConfigMap and Git where they say what a contract 2 plan is computed from and what its source binding holds (#1278). Comments only: no type, field, constant or code the runner compiles changed, and nothing it accepts, enforces or returns. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:467ad5fc448b3aececaa0cb1a8e7f38c3068d6026493b9202b5105d39631378d",
+      "reason": "The URL every Ptah child receives in PTAH_DB_URL now asks the server to bound the child's sessions, so a session whose Pod cannot be reached ends within minutes (#1005, #1010): tcp_keepalives_idle, tcp_keepalives_interval, tcp_keepalives_count, tcp_user_timeout and client_connection_check_interval on PostgreSQL, wait_timeout on MySQL and MariaDB. A setting the URL already makes keeps the URL's value. The identity, binding, engine and credential checks read the URL as the Secret holds it, so no target identity digest moves. A URL the bounds cannot be added to is refused as invalid_target before any child starts; the identity check already refuses each such URL. The API types the runner links gain the ApplyUnaccounted condition reason, which the runner does not read. No variable, code or frame field was added, and a Job an older manager created runs its own runner. Protocol 1 stays."
     }
   ]
 }
