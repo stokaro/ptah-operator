@@ -293,14 +293,22 @@ func featureLifecycle(t *testing.T, l *lab) {
 		ready(run)
 
 		run.schema.Spec.Policy.Exclude = []string{"e2e_policy_notes.e2e_policy_notes_owner[type=policy]"}
-		if planned := run.plan("plan-through-table", nil); planned.result.PlanOutcome != runner.PlanOutcomeNoChanges {
-			t.Errorf("the plan excluding %v reports %q, want %q", run.schema.Spec.Policy.Exclude,
-				planned.result.PlanOutcome, runner.PlanOutcomeNoChanges)
+		if planned := run.plan("plan-through-table", nil); planned.result.PlanOutcome != runner.PlanOutcomeNoChanges ||
+			len(planned.result.UnmatchedExclude) != 0 {
+			t.Errorf("the plan excluding %v reports %q with %q matching nothing, want %q and none", run.schema.Spec.Policy.Exclude,
+				planned.result.PlanOutcome, planned.result.UnmatchedExclude, runner.PlanOutcomeNoChanges)
 		}
 
 		run.schema.Spec.Policy.Exclude = []string{"public.e2e_policy_notes_owner[type=policy]"}
 		planned := run.plan("plan-by-schema", nil, savedAs("plan-policy-selector-by-schema.json"))
 		requireHeldPolicyDrop(t, planned, "e2e_policy_notes_owner")
+		// The schema-qualified spelling names no policy, so Ptah lists it as
+		// matching nothing, and the frame carries it beside the plan. The
+		// spelling through the table matched, and the plan above lists nothing.
+		if !slices.Equal(planned.result.UnmatchedExclude, run.schema.Spec.Policy.Exclude) {
+			t.Errorf("the plan excluding %v frames %q as matching nothing, want the selector",
+				run.schema.Spec.Policy.Exclude, planned.result.UnmatchedExclude)
+		}
 	})
 
 	for _, engine := range []string{enginePostgres, engineMySQL} {
