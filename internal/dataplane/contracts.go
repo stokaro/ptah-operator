@@ -330,10 +330,12 @@ type PlanStatement struct {
 	// Effects is what Ptah v0.26.0 records the statement does to the objects
 	// it changes, computed from the database the plan read
 	// (stokaro/ptah#5954): for a PostgreSQL view, its security options before
-	// the statement runs and after. A statement Ptah does not describe carries
-	// none, and neither does any statement of a plan from an earlier Ptah. The
-	// privilege reading takes a view's security_invoker from it and everything
-	// else from the SQL.
+	// the statement runs and after, and from Ptah v0.29.3 on, a MySQL or
+	// MariaDB view's sql_security (stokaro/ptah#6098). A statement Ptah does
+	// not describe carries none, and neither does any statement of a plan from
+	// an earlier Ptah. The privilege reading takes from it a PostgreSQL view's
+	// security_invoker and whether a MySQL or MariaDB view read with its
+	// readers' rights before and after, and everything else from the SQL.
 	Effects []PlanEffect `json:"effects,omitempty"`
 }
 

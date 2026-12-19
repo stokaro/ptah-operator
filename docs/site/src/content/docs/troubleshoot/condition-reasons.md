@@ -33,7 +33,7 @@ decision.
 | `DatabaseNotFound` | `DatabaseReachable` is false because the server has no database by the name the URL gives. |
 | `DatabaseUnreachable` | `DatabaseReachable` is false because the host did not resolve, refused the connection, or did not answer in time. |
 | `DesiredStateChanged` | New desired inputs arrived after older work completed. |
-| `DestructiveChangesDisabled` | A destructive plan is blocked by policy. |
+| `DestructiveChangesDisabled` | A destructive plan is blocked by policy. A `PtahSchema` carries it on `ApprovalRequired`, which is false, and on `Blocked`, which stays true until a later plan is one nothing refuses. |
 | `DifferenceNotPlannable` | The Plan found a difference Ptah cannot plan and saved only notes about it, such as a generated column's new expression on PostgreSQL before 17. `InSync` and `Ready` are false, nothing is published or applied, and `Ready` carries the notes. A read after an Apply that finds one ends the proof and records no Apply as converged. See [A difference Ptah cannot plan](#a-difference-ptah-cannot-plan). |
 | `DigestPinned` | A requested OCI reference resolved to immutable content. |
 | `DispatchCommitted` | One exact approval was consumed by an Apply dispatch boundary. |
@@ -70,12 +70,12 @@ decision.
 | `PodConfigurationError` | The operation's Pod exists and the kubelet cannot set up its credential volumes or start its container; the message carries the kubelet's words, such as `MountVolume.SetUp failed for volume "database-url" : secret "application-database" not found`. Those words hold names and no value. The operation stays claimed, the Job keeps its deadline, and the kubelet keeps trying, so a Secret that arrives lets the operation go on with no action. |
 | `PolicyBlocked` | Destructive-change policy blocks the current plan. |
 | `PolicyChanged` | Verification policy identity or bytes changed. |
-| `PolicyRefused` | Artifact verification policy explicitly refused the artifact. |
+| `PolicyRefused` | Artifact verification policy explicitly refused the artifact. `Blocked` is true with it until the artifact passes, the reference resolves to another digest, or the source is one with no verification policy. |
 | `PolicySatisfied` | Artifact type and verification policy checks succeeded. |
 | `PrivilegeChanges` | Apply policy `Always` waits for an approval because the plan changes privileges; the message names the kinds. |
 | `ProofInputsChanged` | Post-Apply proof will restart from its durable immutable binding. |
 | `ProofSettled` | A person gave up the post-Apply proof of an Apply whose target moved, so nothing established what that Apply did and none is recorded. The resource reads the database again under the URL the Secret holds. Under `apply: Always` the next plan applies with no approval unless it is destructive or changes privileges. |
-| `ProtectedTable` | The artifact asks for a change to a table `spec.policy.protectedTables` fences off. A read after an Apply that is refused this way ends the proof and records no Apply as converged. |
+| `ProtectedTable` | The artifact asks for a change to a table `spec.policy.protectedTables` fences off. `Blocked` is true with it until a later plan is one nothing refuses. A read after an Apply that is refused this way ends the proof and records no Apply as converged. |
 | `Published` | Exact plan bytes were committed to immutable storage. |
 | `RealmConflict` | More than one resource claims this database and at least one has not set `spec.target.sharedRealm`, or the `PtahRealm` they name admits one claimant at a time. |
 | `RealmNotAuthorized` | The `PtahRealm` in `spec.target.realmRef` does not admit this resource: it does not exist, does not list the resource's namespace, or names another engine. Nothing runs, and the resource is not counted against the ones the realm admits. |
@@ -1141,7 +1141,8 @@ of its own whose URL names it.
 ## A change a policy fences off
 
 `ProtectedTable` sets `Blocked=True` and leaves `Ready` false, publishes no
-plan, and dispatches nothing. `DriftDetected` is true with the same reason,
+plan, and dispatches nothing. `Blocked` stays true through the read at the next
+interval and turns false only when a plan comes back that nothing refuses. `DriftDetected` is true with the same reason,
 since Ptah refuses only a plan that would change the table. Unlike the
 destructive-change policy, it has no approval that overrides it: while the
 table is listed, no plan may change it, and the operator keeps reading at

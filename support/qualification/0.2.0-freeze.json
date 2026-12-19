@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T01:57:25.297640+00:00",
+  "frozenAt": "2026-12-19T03:54:02.370868+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "9d3be91872331c7f11f624244f9118374197cb703fee83683d78aa16362abfff"
+      "sha256": "e45721e9584389cb25052d8c3682d8d00c0fe1ec7c72d654f278b5808fd5b7c5"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.21 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 156,
+  "revision": 157,
   "supersedes": {
-    "freezeCommit": "df38e4e7f3533fd22ae353ce693e73ba193e9510",
-    "sha256": "47a2752130934cf730bd58fa761c7279199c643118d3d48bc8c9a62082bbe88e"
+    "freezeCommit": "98a0c6341d94d5e0d636c58aabe7298c61c4a593",
+    "sha256": "23d52cefce08de09eaee59a248c9a0a510bd85cc16decd7cd8365c8ea1a67942"
   },
   "revisionReason": "The databases page gains its Session bounds section: the PostgreSQL startup parameters and the MySQL wait_timeout the runner adds to every Ptah child's URL, what each was measured to bound on PostgreSQL 17 and MySQL 8.4, what a pooler does with them, and the lock_wait_timeout recommendation for MySQL. Lines, images, evidence runs, suites, cells, platforms, the profile and its targets are unchanged."
 }

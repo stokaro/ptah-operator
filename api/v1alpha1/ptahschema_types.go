@@ -1015,8 +1015,9 @@ type PtahSchemaStatus struct {
 
 	// Conditions are the readable verdicts: whether the engine is supported,
 	// the artifact resolved and verified, the database was reachable, drift was
-	// found, a plan is ready, an approval is required, the schema is in sync,
-	// and whether the last reconciliation failed.
+	// found, a plan is ready, an approval is required, a refusal blocks the
+	// schema, the schema is in sync, and whether the last reconciliation
+	// failed.
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 
 	// Journal is the bounded record of this schema's significant lifecycle
@@ -1857,6 +1858,15 @@ const (
 	ConditionReady                = "Ready"
 	ConditionSuspended            = "Suspended"
 	ConditionReconciliationFailed = "ReconciliationFailed"
+	// ConditionBlocked reports a refusal that holds the schema, as the
+	// migration's Blocked does: a plan with destructive changes the policy
+	// disallows (DestructiveChangesDisabled), a plan that would change a table
+	// spec.policy.protectedTables fences off (ProtectedTable), or an artifact
+	// its verification policy refused (PolicyRefused). The read that refreshes
+	// the schema leaves it alone. It turns False only on an answer that shows
+	// the refusal no longer holds: a plan nothing refuses, or an artifact that
+	// passed its policy or a source that has none.
+	ConditionBlocked = "Blocked"
 )
 
 // ConditionReason is the stable, machine-readable reason vocabulary emitted

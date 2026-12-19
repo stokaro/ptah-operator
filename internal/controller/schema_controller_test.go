@@ -1933,6 +1933,11 @@ func TestVerificationPolicyRefusalBlocksWithoutHotRetry(t *testing.T) {
 				!strings.Contains(verified.Message, test.requirement) {
 				t.Fatalf("status after verification refusal = %#v", actual.Status)
 			}
+			blocked := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionBlocked)
+			if blocked == nil || blocked.Status != metav1.ConditionTrue || blocked.Reason != "PolicyRefused" ||
+				blocked.Message != verified.Message {
+				t.Fatalf("Blocked = %#v, want True PolicyRefused with ArtifactVerified's words", blocked)
+			}
 			if contains(actual.Finalizers, activeOperationFinalizer) {
 				t.Fatal("policy refusal retained the transient finalizer")
 			}
@@ -1975,6 +1980,10 @@ func TestVerificationPolicyRefusalBlocksWithoutHotRetry(t *testing.T) {
 				refreshing.Status.ActiveOperation.Type != operatorv1alpha1.OperationResolve ||
 				refreshing.Status.Phase != operatorv1alpha1.PhaseResolving {
 				t.Fatalf("due verification-refusal refresh status = %#v", refreshing.Status)
+			}
+			// The read the refusal waits for has not answered it yet.
+			if !conditionMatches(refreshing.Status.Conditions, operatorv1alpha1.ConditionBlocked, metav1.ConditionTrue, operatorv1alpha1.ReasonPolicyRefused) {
+				t.Fatalf("the Resolve claim moved Blocked: %#v", findCondition(refreshing.Status.Conditions, operatorv1alpha1.ConditionBlocked))
 			}
 		})
 	}
