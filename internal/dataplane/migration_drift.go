@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 )
 
 // The outcomes of the drift check `migrations up --check-drift` reports, as
@@ -32,6 +33,10 @@ type MigrationDriftCheck struct {
 	Reason              string                  `json:"reason,omitempty"`
 	Message             string                  `json:"message,omitempty"`
 	Findings            []MigrationDriftFinding `json:"findings,omitempty"`
+	// UnmatchedExclude names the --drift-exclude selectors that matched no
+	// object, in Ptah's order. Ptah v0.44.0 writes it; the runner holds each
+	// entry to a selector it passed.
+	UnmatchedExclude []string `json:"unmatched_exclude,omitempty"`
 }
 
 // MigrationDriftFinding is one difference a drifted check found, or one object
@@ -51,6 +56,9 @@ type MigrationDriftSummary struct {
 	Findings            int    `json:"findings,omitempty"`
 	Replayed            int    `json:"replayed,omitempty"`
 	ReplayedRepeatables int    `json:"replayedRepeatables,omitempty"`
+	// UnmatchedExclude is the check's unmatched_exclude: selectors the
+	// resource's own spec wrote, so the frame may carry them.
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
 }
 
 // driftCode is a stage or a reason as Ptah spells them: a stage in kebab case
@@ -74,6 +82,7 @@ func (c *MigrationDriftCheck) Summary() *MigrationDriftSummary {
 	return &MigrationDriftSummary{
 		Outcome: c.Outcome, Stage: c.Stage, Reason: c.Reason, Findings: len(c.Findings),
 		Replayed: len(c.Replayed), ReplayedRepeatables: len(c.ReplayedRepeatables),
+		UnmatchedExclude: slices.Clone(c.UnmatchedExclude),
 	}
 }
 
@@ -87,6 +96,9 @@ func (s MigrationDriftSummary) Validate() error {
 	if s.Replayed < 0 || s.Replayed > maxDriftReplayed || s.ReplayedRepeatables < 0 || s.ReplayedRepeatables > maxDriftReplayed {
 		return fmt.Errorf("drift check reports %d replayed migrations and %d replayed repeatable migrations",
 			s.Replayed, s.ReplayedRepeatables)
+	}
+	if err := ValidateUnmatchedExclude(s.UnmatchedExclude); err != nil {
+		return fmt.Errorf("drift check: %w", err)
 	}
 	switch s.Outcome {
 	case MigrationDriftClean:

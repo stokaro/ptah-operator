@@ -296,6 +296,10 @@ type DriftReport struct {
 	// Inventory is absent from a Ptah that does not count, which the
 	// operator reads as a report with no inventory rather than an empty one.
 	Inventory []DriftInventoryEntry `json:"inventory,omitempty"`
+	// UnmatchedExclude names the --exclude selectors that matched no object,
+	// in Ptah's order. Ptah v0.44.0 writes it; the runner holds each entry to
+	// a selector it passed.
+	UnmatchedExclude []string `json:"unmatched_exclude,omitempty"`
 	// Error is present only on the failure document the command prints in
 	// place of a report, which DecodeDrift refuses and DecodeDriftFailure
 	// reads.

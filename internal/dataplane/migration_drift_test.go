@@ -1,6 +1,7 @@
 package dataplane_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stokaro/ptah-operator/internal/dataplane"
@@ -56,7 +57,7 @@ func TestDecodeMigrationRunHoldsTheDriftCheckToItsRun(t *testing.T) {
 				t.Fatalf("DecodeMigrationRun() error = %v", err)
 			}
 			got := report.DriftCheck.Summary()
-			if (got == nil) != (row.want == nil) || got != nil && *got != *row.want {
+			if (got == nil) != (row.want == nil) || got != nil && !reflect.DeepEqual(*got, *row.want) {
 				t.Fatalf("summary = %+v, want %+v", got, row.want)
 			}
 		})

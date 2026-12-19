@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -99,7 +100,7 @@ func TestAHistoryReadAskedForAdviceRunsTheDryRunCheck(t *testing.T) {
 				Operation: OperationMigrationHistory, Environment: environment, Executor: executor, Diagnostics: &diagnostics,
 			})
 			requireAdviceFrame(t, result, operationID)
-			if result.DriftAdvice == nil || result.DriftAdvice.Check == nil || *result.DriftAdvice.Check != row.want ||
+			if result.DriftAdvice == nil || result.DriftAdvice.Check == nil || !reflect.DeepEqual(*result.DriftAdvice.Check, row.want) ||
 				result.DriftAdvice.NotChecked != "" {
 				t.Fatalf("DriftAdvice = %+v, want the check %+v", result.DriftAdvice, row.want)
 			}

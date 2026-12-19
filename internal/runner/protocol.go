@@ -253,9 +253,14 @@ type Result struct {
 	// could not decide, each with Ptah's reason, cleaned as other free text is
 	// and within MaxUndecidedBytes. It is set on that outcome and on nothing
 	// else.
-	Undecided       string `json:"undecided,omitempty"`
-	MutationStarted bool   `json:"mutationStarted,omitempty"`
-	Uncertain       bool   `json:"uncertain,omitempty"`
+	Undecided string `json:"undecided,omitempty"`
+	// UnmatchedExclude names the exclude selectors the plan's read was given
+	// that matched no object, in the order Ptah lists them. Each is one the
+	// runner passed from the resource's own spec, so nothing secret is in it.
+	// A successful plan carries it, on every outcome; nothing else does.
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
+	MutationStarted  bool     `json:"mutationStarted,omitempty"`
+	Uncertain        bool     `json:"uncertain,omitempty"`
 	// MigrationHistory is the history a migration-history operation read, and
 	// MigrationRun the evidence a migration-apply operation left. Both are the
 	// documents Ptah produced, validated before they were carried here: the
@@ -1032,6 +1037,12 @@ func validateResult(result Result, options ParseOptions) error {
 	}
 	if result.Undecided != "" && result.PlanOutcome != PlanOutcomeUndecided {
 		return fmt.Errorf("%w: undecided objects are named outside an undecided plan outcome", ErrMalformedFrame)
+	}
+	if len(result.UnmatchedExclude) != 0 && result.PlanOutcome == "" {
+		return fmt.Errorf("%w: unmatched exclude selectors are named outside a successful plan", ErrMalformedFrame)
+	}
+	if err := dataplane.ValidateUnmatchedExclude(result.UnmatchedExclude); err != nil {
+		return fmt.Errorf("%w: %w", ErrMalformedFrame, err)
 	}
 	if result.Operation == OperationObserve && result.Error == nil {
 		if result.Stdout != "" || result.DriftReportDigest == "" || result.TargetIdentityDigest == "" ||

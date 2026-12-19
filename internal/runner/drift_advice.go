@@ -161,6 +161,9 @@ func driftAdvice(
 	if !sameHistory(history, status) {
 		return notChecked(DriftAdviceHistoryMoved, "the dry run read another history than the read did")
 	}
+	if err := driftCheckListsPassedSelectors(report.DriftCheck, inputs); err != nil {
+		return notChecked(DriftAdviceFailed, "its check lists an exclude selector it was not given")
+	}
 	check := report.DriftCheck.Summary()
 	if report.Outcome != dataplane.MigrationOutcomeDryRun || check == nil ||
 		len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 || report.Failure != nil {
