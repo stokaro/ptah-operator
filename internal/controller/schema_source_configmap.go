@@ -72,6 +72,7 @@ func (r *SchemaReconciler) resolveConfigMapSource(ctx context.Context, schema *o
 	// A ConfigMap source has no verification policy, and a condition saying
 	// it passed one would read as a gate it is not.
 	meta.RemoveStatusCondition(&schema.Status.Conditions, operatorv1alpha1.ConditionArtifactVerified)
+	liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonSnapshotTaken, schemaSourceResolvedMessage)
 	setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonOperationInProgress, "Observe operation is next")
 	if err := r.patchStatus(ctx, before, schema); err != nil {
 		return ctrl.Result{}, err

@@ -181,7 +181,7 @@ waived it would be the same `Always` again.
 | `Role` | `CREATE`, `ALTER` or `DROP` of a `ROLE`, `USER` or `GROUP`: attributes such as `SUPERUSER`, and per-role settings; `SET ROLE` and `SET SESSION AUTHORIZATION`, which change who the rest of the Apply runs as |
 | `Ownership` | `OWNER TO`, `REASSIGN OWNED`, `CREATE SCHEMA ... AUTHORIZATION` |
 | `RowSecurityPolicy` | `CREATE`, `ALTER` or `DROP POLICY`, and `DISABLE` or `NO FORCE ROW LEVEL SECURITY` |
-| `SecurityDefiner` | `SECURITY DEFINER` on a function or procedure; MySQL `SQL SECURITY DEFINER`, a MySQL or MariaDB `CREATE FUNCTION` or `PROCEDURE` that does not say `SQL SECURITY INVOKER`, and every MySQL or MariaDB `CREATE OR REPLACE VIEW` and `ALTER VIEW`; a PostgreSQL view's `security_invoker`, read from the effect Ptah records for the statement: changed on a view that existed or that the plan dropped and makes again, or on for a new one; and any view the plan makes after a drop that may have taken it and recorded nothing for it. A statement with no effect is read from its SQL: the option named by `ALTER VIEW`, `ALTER TABLE` or `CREATE OR REPLACE VIEW`, whatever its value, or reset, and set to `false` or `off` by `CREATE VIEW` |
+| `SecurityDefiner` | `SECURITY DEFINER` on a function or procedure; MySQL `SQL SECURITY DEFINER`, a MySQL or MariaDB `CREATE FUNCTION` or `PROCEDURE` that does not say `SQL SECURITY INVOKER`, and every MySQL or MariaDB `CREATE OR REPLACE VIEW` and `ALTER VIEW` except one that states `SQL SECURITY INVOKER` over a view whose `sql_security` effect is `INVOKER` before and after; a PostgreSQL view's `security_invoker`, read from the effect Ptah records for the statement: changed on a view that existed or that the plan dropped and makes again, or on for a new one; and any view the plan makes after a drop that may have taken it and recorded nothing for it. A statement with no effect is read from its SQL: the option named by `ALTER VIEW`, `ALTER TABLE` or `CREATE OR REPLACE VIEW`, whatever its value, or reset, and set to `false` or `off` by `CREATE VIEW` |
 | `Definer` | a MySQL `DEFINER =` clause on a view, routine, trigger or event |
 | `FunctionReplacement` | `CREATE OR REPLACE FUNCTION` or `PROCEDURE` |
 
@@ -313,13 +313,18 @@ is refused with the code `view-definer`
 ([stokaro/ptah#6109](https://github.com/stokaro/ptah/pull/6109),
 [stokaro/ptah#6124](https://github.com/stokaro/ptah/pull/6124)). The clause is
 raised as `Definer`. Since v0.29.3 each MySQL view statement also records its
-mode before and after the statement, as an `sql_security` effect. The operator
-does not read it, and a replacement of a view held or declared as `INVOKER`
-names no definer, so the login that runs it becomes the definer. Every MySQL or
-MariaDB `CREATE OR REPLACE VIEW` and `ALTER VIEW` is therefore raised as
-`SecurityDefiner`, and a plan that changes a view's body waits for an approval
-under `Always`. A new view is raised only when it states `SQL SECURITY
-DEFINER`. Declare the mode a view should keep, `CREATE SQL SECURITY INVOKER
+mode before and after the statement, as an `sql_security` effect. A view that
+runs with its reader's rights checks each reader's own rights, whoever defined
+it. So a statement that states `SQL SECURITY INVOKER` over a view whose effect
+records `INVOKER` before and after changes no rights and is not raised, and a
+change to the body of such a view does not wait for an approval under
+`Always`. Every other MySQL or MariaDB `CREATE OR REPLACE VIEW` and
+`ALTER VIEW` is raised as `SecurityDefiner`: one over a view that runs as its
+definer, which a replacement can give another definer, one that names no mode
+or `DEFINER`, and one whose effect is missing or does not plainly describe it.
+The effect is read under the same conditions as a PostgreSQL view's, with the
+view named as the SQL names it, the database included where the SQL names one.
+A new view is raised only when it states `SQL SECURITY DEFINER`. Declare the mode a view should keep, `CREATE SQL SECURITY INVOKER
 VIEW` in a SQL schema file or `security="INVOKER"` on a view annotation, so that
 a plan does not change it.
 

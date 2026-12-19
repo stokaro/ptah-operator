@@ -67,9 +67,9 @@ func Find(conditions []Condition, conditionType string) *Condition {
 }
 
 // holdTypes are the condition types whose True status the API documents as
-// something holding the resource: a history it cannot continue, a suspension
-// the spec asked for, and an operation that failed. Their False status says
-// nothing holds, so it is not one of them.
+// something holding the resource: a history it cannot continue or a refusal,
+// a suspension the spec asked for, and an operation that failed. Their False
+// status says nothing holds, so it is not one of them.
 var holdTypes = map[string]bool{
 	"Blocked":              true,
 	"Suspended":            true,

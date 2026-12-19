@@ -234,6 +234,9 @@ func TestAProofWhosePlanPtahCouldNotMakeEndsWithoutApplied(t *testing.T) {
 		reason operatorv1alpha1.ConditionReason
 		event  string
 		says   string
+		// blocked is whether the end is a refusal Blocked holds. A plan of
+		// notes refuses nothing, so a schema no refusal held gets no Blocked.
+		blocked bool
 	}{
 		{
 			name: "a plan of notes", ptah: notePlanPtah, code: runner.CodeDifferenceNotPlannable,
@@ -242,6 +245,7 @@ func TestAProofWhosePlanPtahCouldNotMakeEndsWithoutApplied(t *testing.T) {
 		{
 			name: "a fenced table", ptah: fencedPlanPtah, code: "protected_table",
 			reason: operatorv1alpha1.ReasonProtectedTable, event: "ProtectedTableRefused", says: "public.regions",
+			blocked: true,
 		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
@@ -293,6 +297,11 @@ func TestAProofWhosePlanPtahCouldNotMakeEndsWithoutApplied(t *testing.T) {
 			if failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed); failed != nil &&
 				failed.Status == metav1.ConditionTrue {
 				t.Fatalf("the proof's end was reported as a failure: %#v", failed)
+			}
+			blocked := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionBlocked)
+			if held := blocked != nil && blocked.Status == metav1.ConditionTrue && blocked.Reason == string(row.reason); held != row.blocked ||
+				!row.blocked && blocked != nil {
+				t.Fatalf("Blocked = %#v, want a refusal held: %v", blocked, row.blocked)
 			}
 			next := actual.Status.NextReconciliationTime
 			if next == nil || next.Sub(reconciler.now()) < interval(actual)-time.Second {

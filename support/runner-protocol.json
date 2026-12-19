@@ -590,7 +590,12 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:bc28d42a42b961182a8d64bf4f1c8f9a38e7f25a39d2b3239dce3c31edf74aea",
+      "sourceDigest": "sha256:8c20b11042541545c47324f4c6d3ac6e74aaf3334cd95e9757b17f811d5c71e0",
+      "reason": "The plan decoder the runner links reads a MySQL or MariaDB view statement's sql_security effect when it lists the privilege kinds a plan changes: a statement that states SQL SECURITY INVOKER over a view recorded as INVOKER before and after is not raised as SecurityDefiner. The runner decodes a plan only to accept or refuse it, and the reading refuses nothing, so every plan it accepted it still accepts, and it returns no privilege kinds: the manager reads them from the plan it stores. The API types it links gained the PtahSchema Blocked condition constant and doc comments. No variable, code or frame field was added. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:aaad871678675dba75cb84625962f9e0bba2d1d957d4996f4ae591ed9eff4323",
       "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read or changes the frame's other fields. The decoder takes a refused check beside a dry-run outcome; an Apply still refuses one beside any outcome but failed. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner, and it harvests only Jobs its binding rebuilds. Protocol 1 stays."
     }
   ]
