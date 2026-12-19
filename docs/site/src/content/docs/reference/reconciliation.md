@@ -609,6 +609,14 @@ is in the spec. A proof whose target moved keeps its claim: only its own read ru
 settles it. The runner refuses each of those reads before it connects to the moved
 target.
 
+A `PtahSchema` refused by its verification policy, by a destructive plan the
+policy disallows or by a plan that would change a protected table also carries
+the refusal on its `Blocked` condition, with the refusal's reason. The refresh
+leaves the condition as it is, while the phase moves through the pipeline, so a
+reader keeps the refusal for the whole read. It turns false when the answer
+that ends the refusal arrives: a plan nothing refuses, or an artifact the
+policy accepts or does not cover.
+
 ### Suspended, and losing a lock
 
 `spec.suspend` prevents new Jobs. A Job already applying is still observed to a

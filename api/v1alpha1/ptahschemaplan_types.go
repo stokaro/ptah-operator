@@ -47,8 +47,10 @@ type PlanChunkReference struct {
 //     row security switched off or unforced on a table.
 //   - SecurityDefiner: code set to run with its owner's rights rather than its
 //     caller's, which a MySQL or MariaDB routine does unless it says SQL
-//     SECURITY INVOKER, or a change to the rights an existing PostgreSQL view
-//     reads with.
+//     SECURITY INVOKER, or a change to the rights an existing view reads with:
+//     a PostgreSQL view's security_invoker, or a MySQL or MariaDB view a
+//     statement replaces, unless Ptah records that the view read with its
+//     readers' rights before and still does.
 //   - Definer: a MySQL DEFINER clause naming the account a view, routine,
 //     trigger or event runs as.
 //   - FunctionReplacement: CREATE OR REPLACE of a function or procedure, which

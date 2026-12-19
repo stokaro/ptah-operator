@@ -56,8 +56,9 @@ var viewPlans = []struct {
 // the effect property sql_security, a string, and before_plan beside it
 // (stokaro/ptah#6098, #6099). The plan is the one the runner harness captured
 // for a declaration of INVOKER over a view held as DEFINER. The effect decodes
-// with both values as Ptah wrote them, and the privilege reading still comes
-// from the SQL, which raises every MySQL view a plan replaces.
+// with both values as Ptah wrote them. The view read with its definer's rights
+// before the statement, so it is raised as the SQL raises it, and the plan
+// without its effect reads the same.
 func TestDecodePlanKeepsAMySQLViewsModeAndReadsTheSQL(t *testing.T) {
 	t.Parallel()
 

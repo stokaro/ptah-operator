@@ -339,8 +339,9 @@ func (r *read) add(member realmcensus.Member, phase string, conditions []metav1.
 }
 
 // blockedBy is what a status reports a resource Blocked with. A migration says
-// it with its Blocked condition. A schema has none: it reports the Blocked
-// phase, and its Ready condition carries the reason.
+// it with its Blocked condition. A schema's Blocked condition carries only the
+// refusals of a plan or of its verification policy, so a schema is read by
+// its Blocked phase, and its Ready condition carries the reason.
 func blockedBy(kind realmcensus.Kind, phase string, conditions []metav1.Condition) *Blocked {
 	if kind == realmcensus.Migration {
 		if blocked := meta.FindStatusCondition(conditions, operatorv1alpha1.ConditionMigrationBlocked); blocked != nil &&

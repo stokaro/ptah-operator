@@ -587,6 +587,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:806fb4460e34eb1657742d0cdea6817205727263f255247bb4da5bcf4e133448",
       "reason": "Doc comments in the API types the runner links now name HTTPS and S3 beside ConfigMap and Git where they say what a contract 2 plan is computed from and what its source binding holds (#1278). Comments only: no type, field, constant or code the runner compiles changed, and nothing it accepts, enforces or returns. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:8c20b11042541545c47324f4c6d3ac6e74aaf3334cd95e9757b17f811d5c71e0",
+      "reason": "The plan decoder the runner links reads a MySQL or MariaDB view statement's sql_security effect when it lists the privilege kinds a plan changes: a statement that states SQL SECURITY INVOKER over a view recorded as INVOKER before and after is not raised as SecurityDefiner. The runner decodes a plan only to accept or refuse it, and the reading refuses nothing, so every plan it accepted it still accepts, and it returns no privilege kinds: the manager reads them from the plan it stores. The API types it links gained the PtahSchema Blocked condition constant and doc comments. No variable, code or frame field was added. Protocol 1 stays."
     }
   ]
 }
