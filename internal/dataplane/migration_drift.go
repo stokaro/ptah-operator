@@ -34,8 +34,9 @@ type MigrationDriftCheck struct {
 	Message             string                  `json:"message,omitempty"`
 	Findings            []MigrationDriftFinding `json:"findings,omitempty"`
 	// UnmatchedExclude names the --drift-exclude selectors that matched no
-	// object, in Ptah's order. Ptah v0.44.0 writes it; the runner holds each
-	// entry to a selector it passed.
+	// object, in Ptah's order: each a comma-separated part of a value passed,
+	// as often as the values name it. Ptah v0.44.0 writes it; the runner holds
+	// it with HoldUnmatchedExclude.
 	UnmatchedExclude []string `json:"unmatched_exclude,omitempty"`
 }
 
@@ -56,9 +57,13 @@ type MigrationDriftSummary struct {
 	Findings            int    `json:"findings,omitempty"`
 	Replayed            int    `json:"replayed,omitempty"`
 	ReplayedRepeatables int    `json:"replayedRepeatables,omitempty"`
-	// UnmatchedExclude is the check's unmatched_exclude: selectors the
+	// UnmatchedExclude is the check's unmatched_exclude as the runner held it
+	// to the selectors it passed (HoldUnmatchedExclude): parts of values the
 	// resource's own spec wrote, so the frame may carry them.
 	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
+	// UnmatchedExcludeOmitted counts the parts the check listed past the
+	// first schemaselector.MaxItems, which UnmatchedExclude leaves out.
+	UnmatchedExcludeOmitted int `json:"unmatchedExcludeOmitted,omitempty"`
 }
 
 // driftCode is a stage or a reason as Ptah spells them: a stage in kebab case
@@ -97,7 +102,7 @@ func (s MigrationDriftSummary) Validate() error {
 		return fmt.Errorf("drift check reports %d replayed migrations and %d replayed repeatable migrations",
 			s.Replayed, s.ReplayedRepeatables)
 	}
-	if err := ValidateUnmatchedExclude(s.UnmatchedExclude); err != nil {
+	if err := ValidateUnmatchedExclude(s.UnmatchedExclude, s.UnmatchedExcludeOmitted); err != nil {
 		return fmt.Errorf("drift check: %w", err)
 	}
 	switch s.Outcome {
@@ -134,6 +139,10 @@ func (r MigrationRunReport) validateDriftCheck() error {
 		return nil
 	}
 	summary := r.DriftCheck.Summary()
+	// Ptah's list of the selectors that matched nothing is a record, which
+	// the runner holds to the selectors it passed (HoldUnmatchedExclude)
+	// whatever it says, so it does not decide whether the report is one.
+	summary.UnmatchedExclude = nil
 	if err := summary.Validate(); err != nil {
 		return err
 	}

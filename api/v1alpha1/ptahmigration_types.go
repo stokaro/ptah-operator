@@ -698,9 +698,12 @@ type MigrationRunStatus struct {
 
 	// UnmatchedDriftExclude names the policy.driftCheck.exclude selectors
 	// that matched no object in the run's drift check, in the order Ptah
-	// listed them. A selector that matches nothing leaves nothing out of the
-	// comparison. Absent for a run that ran no check, and when every
-	// selector matched something.
+	// listed them; Ptah splits a comma-separated value into its parts and
+	// lists each part. A selector that matches nothing leaves nothing out of
+	// the comparison. A selector the spec no longer holds is left out, and
+	// the list never changes the run's outcome. At most 128 selectors.
+	// Absent for a run that ran no check, and when every selector matched
+	// something.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=128

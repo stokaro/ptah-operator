@@ -1982,9 +1982,15 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	// undecided is what a Plan could not decide, which the Warning after the
 	// status write carries.
 	var undecided string
-	// unmatched is what a Plan's read listed as matching nothing, warned
-	// about once the status write that records it is done.
-	var unmatched []string
+	// unmatched is what a Plan's read listed as matching nothing where it
+	// differs from what the status showed, warned about once the status
+	// write that records it is done; unmatchedOmitted counts what the list
+	// left out, and unmatchedField names the list the selectors came from.
+	var (
+		unmatched        []string
+		unmatchedOmitted int
+		unmatchedField   string
+	)
 	// planEnded is how a proof's read ended that planned nothing, whose
 	// Warning follows the status write.
 	var planEnded *planEnd
@@ -2240,7 +2246,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			LastObservedAt: &now, HighestDriftSeverity: result.HighestDriftSeverity,
 			DriftFindingCount: result.DriftFindingCount, DriftFindings: findings,
 			Inventory:        objectInventory(result.DriftInventory),
-			UnmatchedExclude: keptUnmatchedExclude(schema.Status.Target, result),
+			UnmatchedExclude: keptUnmatchedExclude(schema.Status.Target, result, operation.ObservationExclude),
 		}
 		if err := r.markRecordedApprovalStale(ctx, schema); err != nil {
 			return ctrl.Result{}, err
@@ -2290,7 +2296,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		if result.CoordinationDigest != expectedCoordination || result.TargetIdentityDigest != expectedTarget {
 			return r.reobserveAfterStalePlan(ctx, schema, fmt.Errorf("planning target changed after observation"))
 		}
-		if err := unmatchedWithin(result.UnmatchedExclude, expectedExclude); err != nil {
+		if err := unmatchedWithin(result.UnmatchedExclude, operation.ObservationExclude); err != nil {
 			return r.retryOperation(ctx, schema, nil, err)
 		}
 		end, ended := planEndFor(operation.Type, result.Error)
@@ -2481,8 +2487,18 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			}
 		}
 		if !ended {
-			unmatched = slices.Clone(result.UnmatchedExclude)
-			schema.Status.Target.UnmatchedExclude = unmatched
+			// The Job was given operation.ObservationExclude, which on a proof
+			// is the policy the applied plan was computed with. The status
+			// shows the selectors the spec still holds.
+			recorded, _ := unmatchedInSpec(result.UnmatchedExclude, schema.Spec.Policy.Exclude)
+			if unmatchedExcludeChanged(schema.Status.Target.UnmatchedExclude, recorded) {
+				unmatched, unmatchedOmitted = recorded, result.UnmatchedExcludeOmitted
+				unmatchedField = "spec.policy.exclude"
+				if pending != nil {
+					unmatchedField = "status.pendingObservation.exclude"
+				}
+			}
+			schema.Status.Target.UnmatchedExclude = recorded
 		}
 		// A Plan retried after the database came back is the first operation to
 		// open it, and the next Observe may be a whole interval away. It goes
@@ -2558,7 +2574,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	}
 	if len(unmatched) != 0 {
 		r.event(schema, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
-			bounded(unmatchedExcludeMessage("spec.policy.exclude", unmatched), 512))
+			unmatchedExcludeMessage(unmatchedField, unmatched, unmatchedOmitted))
 	}
 	if planEnded != nil {
 		r.warnPlanEnd(schema, *planEnded)

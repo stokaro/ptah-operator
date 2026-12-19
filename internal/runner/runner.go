@@ -646,11 +646,8 @@ func decodeMigrationReport(
 		setResultError(result, "invalid_migration_run_output", err, redactor, config.Diagnostics)
 		return
 	}
-	if err := driftCheckListsPassedSelectors(report.DriftCheck, inputs); err != nil {
-		setResultError(result, "invalid_migration_run_output", err, redactor, config.Diagnostics)
-		return
-	}
 	report.DriftSummary = report.DriftCheck.Summary()
+	holdDriftCheckSelectors(report.DriftSummary, inputs, redactor, config.Diagnostics)
 	report.DriftCheck = nil
 	redactMigrationHistoryError(report.Status)
 	cleanListedRepeatables(report.Status, redactor)
@@ -686,24 +683,6 @@ func driftCheckAnswersRequest(report dataplane.MigrationRunReport, requested boo
 	case requested && report.DriftCheck == nil &&
 		(report.Outcome != dataplane.MigrationOutcomeFailed || len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 || report.Failure != nil):
 		return errors.New("migration run was asked for a drift check, reports none, and went on to run migrations")
-	}
-	return nil
-}
-
-// driftCheckListsPassedSelectors holds the selectors a drift check lists as
-// matching nothing to the ones the runner passed it with --drift-exclude, which
-// the Apply's check and the reviewer's dry run build from the same list. A run
-// with no check lists none.
-func driftCheckListsPassedSelectors(check *dataplane.MigrationDriftCheck, inputs Inputs) error {
-	if check == nil {
-		return nil
-	}
-	passed, err := driftExcludeSelectors(inputs.DriftExclude, true)
-	if err != nil {
-		return err
-	}
-	if err := dataplane.UnmatchedExcludeWithin(check.UnmatchedExclude, passed); err != nil {
-		return fmt.Errorf("migration drift check: %w", err)
 	}
 	return nil
 }
@@ -886,10 +865,20 @@ func runPlan(
 		reads[index] = read
 	}
 	if reads[0].outcome != reads[1].outcome || !bytes.Equal(reads[0].document, reads[1].document) ||
-		!reflect.DeepEqual(reads[0].undecided, reads[1].undecided) || !slices.Equal(reads[0].unmatched, reads[1].unmatched) {
+		!reflect.DeepEqual(reads[0].undecided, reads[1].undecided) {
 		setResultError(&result, "unstable_plan", errors.New("consecutive plan reads did not return identical bytes"), redactor, config.Diagnostics)
 		return result
 	}
+	// The list is a record for the reader and binds nothing, so the two reads
+	// need not agree on it: an object created between them in an excluded
+	// area changes it and not the plan. A selector is reported as matching
+	// nothing when neither read found an object for it.
+	second := make(map[string]struct{}, len(reads[1].unmatched))
+	for _, selector := range reads[1].unmatched {
+		second[selector] = struct{}{}
+	}
+	unmatched, omitted := dataplane.BoundUnmatchedExclude(slices.DeleteFunc(slices.Clone(reads[0].unmatched),
+		func(selector string) bool { _, both := second[selector]; return !both }))
 	// A plan that changes nothing has shown the database matches only where
 	// its comparison decided every declared object. One it could not decide
 	// is neither created nor shown to exist (stokaro/ptah#3850), so the plan
@@ -899,14 +888,14 @@ func runPlan(
 	if reads[0].outcome == dataplane.SchemaPlanOutcomeNoChanges && reads[0].document == nil && !reads[0].undecided.Empty() {
 		result.ChildExitCode = 0
 		result.PlanOutcome = PlanOutcomeUndecided
-		result.UnmatchedExclude = reads[0].unmatched
+		result.UnmatchedExclude, result.UnmatchedExcludeOmitted = unmatched, omitted
 		result.Undecided = undecidedSentence(reads[0].undecided, redactor)
 		return result
 	}
 	if reads[0].outcome == dataplane.SchemaPlanOutcomeNoChanges && reads[0].document == nil {
 		result.ChildExitCode = 0
 		result.PlanOutcome = PlanOutcomeNoChanges
-		result.UnmatchedExclude = reads[0].unmatched
+		result.UnmatchedExclude, result.UnmatchedExcludeOmitted = unmatched, omitted
 		return result
 	}
 	if reads[0].outcome == dataplane.SchemaPlanOutcomeNoChanges {
@@ -974,7 +963,7 @@ func runPlan(
 	result.Stdout = planOutput
 	result.PlanContentDigest = contentDigest
 	result.PlanOutcome = PlanOutcomeChanges
-	result.UnmatchedExclude = reads[0].unmatched
+	result.UnmatchedExclude, result.UnmatchedExcludeOmitted = unmatched, omitted
 	return result
 }
 
@@ -986,7 +975,7 @@ type nativePlan struct {
 	document  []byte
 	undecided dataplane.Undecided
 	// unmatched is the report's unmatched_exclude, held to the selectors
-	// the runner passed.
+	// the runner passed, each once.
 	unmatched []string
 }
 
@@ -1076,12 +1065,15 @@ func readNativePlan(
 		return nativePlan{}, false
 	}
 	noteReportedSuccess(outcome.exitCode, config.Diagnostics)
-	if err := dataplane.UnmatchedExcludeWithin(report.UnmatchedExclude, passed); err != nil {
-		setResultError(result, "invalid_plan_output", fmt.Errorf("plan report: %w", err), redactor, config.Diagnostics)
+	// Nothing has run yet, so a report that names a selector the read was not
+	// given is refused: it is not the account of this read.
+	unmatched := dataplane.HoldUnmatchedExclude(report.UnmatchedExclude, passed)
+	if len(unmatched.Foreign) != 0 {
+		setResultError(result, "invalid_plan_output", errors.New("plan report lists an exclude selector the runner did not pass"), redactor, config.Diagnostics)
 		return nativePlan{}, false
 	}
 	if report.Outcome == dataplane.SchemaPlanOutcomeNoChanges && report.PlanPath == "" {
-		return nativePlan{outcome: report.Outcome, undecided: report.Undecided, unmatched: report.UnmatchedExclude}, true
+		return nativePlan{outcome: report.Outcome, undecided: report.Undecided, unmatched: unmatched.Listed}, true
 	}
 	if report.PlanPath != outputPath {
 		setResultError(result, "invalid_plan_output", errors.New("ptah reported saving the plan somewhere other than the path it was given"), redactor, config.Diagnostics)
@@ -1096,7 +1088,7 @@ func readNativePlan(
 		setResultError(result, "invalid_plan_output", errors.New("the saved plan does not match the digest its report names"), redactor, config.Diagnostics)
 		return nativePlan{}, false
 	}
-	return nativePlan{outcome: report.Outcome, document: document, undecided: report.Undecided, unmatched: report.UnmatchedExclude}, true
+	return nativePlan{outcome: report.Outcome, document: document, undecided: report.Undecided, unmatched: unmatched.Listed}, true
 }
 
 // refusePlan frames a plan, or the dry run of a saved one, that Ptah refused
@@ -1553,11 +1545,9 @@ func runObserve(ctx context.Context, config Config, environment []string, inputs
 		return result
 	}
 	// The drift command was given no selector, so Ptah has none to list as
-	// matching nothing.
-	if err := dataplane.UnmatchedExcludeWithin(report.UnmatchedExclude, nil); err != nil {
-		setResultError(&result, "invalid_observed_state", fmt.Errorf("drift report: %w", err), redactor, config.Diagnostics)
-		return result
-	}
+	// matching nothing. The list binds nothing an observation records, so one
+	// that names a selector goes to the Pod log and the observation stands.
+	noteForeignSelectors("the drift report", dataplane.HoldUnmatchedExclude(report.UnmatchedExclude, nil).Foreign, redactor, config.Diagnostics)
 	severity, count, findings, err := normalizeDriftSummary(report)
 	if err != nil {
 		setResultError(&result, "invalid_observed_state", err, redactor, config.Diagnostics)

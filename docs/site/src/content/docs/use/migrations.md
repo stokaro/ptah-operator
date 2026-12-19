@@ -870,11 +870,14 @@ policy `orders_owner` on the table `orders`, and
 `public.orders_owner[type=policy]` names nothing since Ptah v0.29.2. A
 selector that matches nothing leaves nothing out and does not stop the run: the
 check still compares everything else, so read each selector against that scope.
-Ptah lists such a selector in the check's document, and the resource records
-it: a run's check in `status.lastRun.unmatchedDriftExclude`, and the check a
-history read runs for the reviewer in the plan's `driftAdvice.unmatchedExclude`
-and in `status.latestDriftAdvice`. Each new list is also a Warning Event with
-reason `ExcludeMatchedNothing` that names the selectors. Ptah's own warning on
+Ptah splits a comma-separated selector into its parts and lists each part that
+matched nothing in the check's document, and the resource records the list: a
+run's check in `status.lastRun.unmatchedDriftExclude`, and the check a history
+read runs for the reviewer in the plan's `driftAdvice.unmatchedExclude` and in
+`status.latestDriftAdvice`. A selector the spec no longer holds is left out,
+and the list never changes the run's outcome or the advice. A list that
+differs from the one the resource shows is also a Warning Event with reason
+`ExcludeMatchedNothing` that names the selectors. Ptah's own warning on
 standard error reaches neither the resource nor the Pod log.
 Ptah judges the grammar when the check runs, and a selector
 it refuses stops the run with `DriftCheckUnsupported` at stage `scope`. The API

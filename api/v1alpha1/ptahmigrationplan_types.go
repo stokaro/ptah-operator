@@ -323,8 +323,10 @@ type MigrationDriftAdvice struct {
 	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_-]*$`
 	CheckReason string `json:"checkReason,omitempty"`
 	// UnmatchedExclude names the policy.driftCheck.exclude selectors that
-	// matched no object in the check, in the order Ptah listed them. A
-	// selector that matches nothing leaves nothing out of the comparison.
+	// matched no object in the check, in the order Ptah listed them; Ptah
+	// splits a comma-separated value into its parts and lists each part. A
+	// selector that matches nothing leaves nothing out of the comparison. A
+	// selector the spec no longer holds is left out. At most 128 selectors.
 	// Absent when every selector matched something.
 	// +optional
 	// +listType=set

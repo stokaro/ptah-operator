@@ -255,12 +255,15 @@ type Result struct {
 	// else.
 	Undecided string `json:"undecided,omitempty"`
 	// UnmatchedExclude names the exclude selectors the plan's read was given
-	// that matched no object, in the order Ptah lists them. Each is one the
-	// runner passed from the resource's own spec, so nothing secret is in it.
-	// A successful plan carries it, on every outcome; nothing else does.
-	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
-	MutationStarted  bool     `json:"mutationStarted,omitempty"`
-	Uncertain        bool     `json:"uncertain,omitempty"`
+	// that matched no object in both of its reads, in the order Ptah lists
+	// them, each a comma-separated part of a value the runner passed from the
+	// resource's own spec, so nothing secret is in it. A successful plan
+	// carries it, on every outcome; nothing else does. It holds at most
+	// schemaselector.MaxItems, and UnmatchedExcludeOmitted counts the rest.
+	UnmatchedExclude        []string `json:"unmatchedExclude,omitempty"`
+	UnmatchedExcludeOmitted int      `json:"unmatchedExcludeOmitted,omitempty"`
+	MutationStarted         bool     `json:"mutationStarted,omitempty"`
+	Uncertain               bool     `json:"uncertain,omitempty"`
 	// MigrationHistory is the history a migration-history operation read, and
 	// MigrationRun the evidence a migration-apply operation left. Both are the
 	// documents Ptah produced, validated before they were carried here: the
@@ -1038,10 +1041,10 @@ func validateResult(result Result, options ParseOptions) error {
 	if result.Undecided != "" && result.PlanOutcome != PlanOutcomeUndecided {
 		return fmt.Errorf("%w: undecided objects are named outside an undecided plan outcome", ErrMalformedFrame)
 	}
-	if len(result.UnmatchedExclude) != 0 && result.PlanOutcome == "" {
+	if (len(result.UnmatchedExclude) != 0 || result.UnmatchedExcludeOmitted != 0) && result.PlanOutcome == "" {
 		return fmt.Errorf("%w: unmatched exclude selectors are named outside a successful plan", ErrMalformedFrame)
 	}
-	if err := dataplane.ValidateUnmatchedExclude(result.UnmatchedExclude); err != nil {
+	if err := dataplane.ValidateUnmatchedExclude(result.UnmatchedExclude, result.UnmatchedExcludeOmitted); err != nil {
 		return fmt.Errorf("%w: %w", ErrMalformedFrame, err)
 	}
 	if result.Operation == OperationObserve && result.Error == nil {

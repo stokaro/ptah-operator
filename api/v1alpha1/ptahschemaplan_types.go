@@ -194,11 +194,16 @@ type PtahSchemaPlanSpec struct {
 	// kubectl ptah plan rather than by fetching the chunks.
 	StatementCount int32 `json:"statementCount"`
 	// UnmatchedExclude names the spec.policy.exclude selectors that matched
-	// no object when this plan was computed, in the order Ptah listed them. A
-	// selector that matches nothing leaves nothing out, so the plan may change
-	// an object the selector was meant to keep out of it. It is a record for
-	// the reviewer: the fingerprint leaves it out, and an approval does not
-	// depend on it. Absent when every selector matched something.
+	// no object when the read that published this plan computed it, in the
+	// order Ptah listed them; Ptah splits a comma-separated value into its
+	// parts and lists each part. A selector that matches nothing leaves
+	// nothing out, so the plan may change an object the selector was meant to
+	// keep out of it. It is a record for the reviewer: the fingerprint leaves
+	// it out, and an approval does not depend on it. A later read that
+	// computes the same plan finds this one and leaves the list as the first
+	// read wrote it; the PtahSchema's status.target.unmatchedExclude shows
+	// the latest read's. At most 128 selectors. Absent when every selector
+	// matched something.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=128

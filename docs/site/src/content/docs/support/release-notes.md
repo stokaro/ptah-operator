@@ -126,14 +126,20 @@ partitioning, or exclude the table, first.
   an Observe reads drift with no selection, so it reports the table under
   `tables_removed`.
 - **An exclude selector that matches nothing is recorded.** Ptah v0.44.0
-  lists each selector that matched no object, and a selector like that
-  excludes nothing. A `PtahSchema` records the list its latest Plan found in
-  `status.target.unmatchedExclude`, and a plan it publishes records it in
-  `spec.unmatchedExclude`, outside the fingerprint. A `PtahMigration` records
+  splits each exclude value on commas and lists each part that matched no
+  object, and a selector like that excludes nothing. A `PtahSchema` records
+  the list of the latest Plan that finished in
+  `status.target.unmatchedExclude`, less any selector the spec no longer holds.
+  A plan it publishes records the list of the read that published it in
+  `spec.unmatchedExclude`, outside the fingerprint, and a later read that
+  computes the same plan leaves that list as it is. A `PtahMigration` records
   its drift check's list in `status.lastRun.unmatchedDriftExclude`, and the
   check a history read runs for the reviewer in `driftAdvice.unmatchedExclude`.
-  Each new list is a Warning Event with reason `ExcludeMatchedNothing` that
-  names the selectors.
+  A list holds at most 128 selectors. A Warning Event with reason
+  `ExcludeMatchedNothing` names a list when it differs from the one the
+  resource shows, and counts the selectors it does not name. The list is a
+  record: a migration run and the reviewer's check keep their outcome whatever
+  it says.
 - **The drift summary takes four more categories.** `removals_blocked`,
   `constraints_disabled`, `denies_added` and `denies_removed` are published in
   `status.target.driftFindings`. The last three come from engines outside the
