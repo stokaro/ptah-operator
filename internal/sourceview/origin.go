@@ -15,8 +15,11 @@ type Origin struct {
 	// kind, the object read, the content digest and the source policy.
 	Source *operatorv1alpha1.PlanSourceBinding `json:"source,omitempty"`
 	// Resolved reports that it is the content the source resolved to now,
-	// checked against the same source policy: the comparison the operator
-	// makes before it runs a plan.
+	// checked against the same source policy: the source half of the
+	// comparison the operator makes before it runs a plan. For an OCI
+	// artifact the operator also compares the verification policy, which
+	// this does not, so a plan can be resolved here and still be refused an
+	// approval after that policy changed.
 	Resolved bool `json:"resolved"`
 	// Relation says the same in words, and how the content differs when it
 	// does.
@@ -65,11 +68,18 @@ func originOf(nowArtifact string, now *operatorv1alpha1.PlanSourceBinding, artif
 // resolved now. The words follow the comparison sourcebinding makes: the
 // kind, the object read, the content digest and the source policy, in that
 // order, so the first difference is the one named.
+//
+// The source resolved now is an OCI artifact or a source binding, never
+// both: sourcebinding derives it so. A plan's CRD refuses a record with both,
+// but a status record has no such rule, so a record that holds both is named
+// as it is, before any case below that reads only one of them.
 func relation(nowArtifact string, now *operatorv1alpha1.PlanSourceBinding, artifact string, source *operatorv1alpha1.PlanSourceBinding) string {
 	recorded := contentOf(artifact, source)
 	switch {
 	case sourcebinding.SamePlanSource(nowArtifact, now, artifact, source):
 		return "the content resolved now"
+	case artifact != "" && source != nil:
+		return "OCI artifact " + artifact + " and " + recorded + ", not the content resolved now"
 	case nowArtifact == "" && now == nil:
 		return recorded + "; no source is resolved now"
 	case source == nil && now == nil:

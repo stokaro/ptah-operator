@@ -398,8 +398,10 @@ reference the resolution answered, a tag or a digest, then `Artifact`, the
 reference pinned to the digest it resolved to, and `Verified` once its
 verification policy accepted it. Every address on these lines is printed
 without user information, a query or a fragment, so a line can be pasted into
-a ticket. A schema read from a ConfigMap, a Git repository, an HTTPS download
-or an S3 object prints its source in place of the `Artifact` line:
+a ticket. An OCI reference that does not parse once those are left out is not
+printed, and `Source: OCI` then names the repository the artifact is in. A
+schema read from a ConfigMap, a Git repository, an HTTPS download or an S3
+object prints its source in place of the `Artifact` line:
 
 ```text
 Source:               Git https://git.example.com/acme/storefront.git
@@ -424,10 +426,13 @@ version every operation reads and empty for a bucket that keeps none,
 `Source policy` appears only when the resource names one.
 
 The plan's first line under its name says which content it was computed from,
-measured the way the operator measures it before it runs the plan: the kind of
-source, the object read, the content digest and the source policy.
+measured the way the operator measures the source before it runs the plan: the
+kind of source, the object read, the content digest and the source policy.
 `computed from the content resolved now` is the content the source lines
-above name. Anything else names the first difference:
+above name. For an OCI artifact the operator also compares the verification
+policy, which this line does not, so after that policy changes a plan can read
+`computed from the content resolved now` and still be refused an approval.
+Anything else names the first difference:
 
 ```text
   computed from other content of the same Git source, sha256:...
@@ -448,14 +453,24 @@ says why, after the source lines:
 Source failure:       ResolveFailed: source refused: the source policy refuses this source: allowedGitHosts does not name git.example.com
 ```
 
-It reads the conditions. `ArtifactResolved` names the source's failure, with
-`ResolveFailed` when nothing was resolved before and `RefreshFailed` when the
-source lines still show the content resolved before it, and the message is the
-failure itself from `ReconciliationFailed`. An Observe, a Plan or an Apply
-fetches the resolved content again in an init container, and one that stopped
-there prints `OperationFailed` with the message that names the step. An OCI
-artifact a verification policy refused prints `PolicyRefused` with the
-refusal. A failure of anything else, a database that refused the login for
+It reads the conditions. A Resolve that failed sets `ArtifactResolved` to
+`ResolveFailed` when nothing was resolved before, or to `RefreshFailed` when
+the source lines still show the content resolved before it, whatever stopped
+the Resolve. The line prints that reason with the message of
+`ReconciliationFailed` when its reason is `OperationFailed` or
+`ConfigurationError` and the message names no init container, or names one
+that reads the source. A Resolve stopped by the step that installs the runner,
+or refused by a runner of another protocol (`RunnerProtocolMismatch`), prints
+no such line. While `ReconciliationFailed` does not hold, the line prints
+`ArtifactResolved`'s own message.
+
+An Observe or a Plan fetches the resolved content again in an init container,
+and one that stopped there prints `OperationFailed` with the message that
+names the step. An Apply stopped there prints no such line: it ends
+uncertain, with `ApplyOutcomeUnknown` and a message that starts `apply result
+is uncertain:`, and the read that settles it meets the same step and prints
+it. An OCI artifact a verification policy refused prints `PolicyRefused` with
+the refusal. A failure of anything else, a database that refused the login for
 instance, prints no such line.
 [Condition reasons](../../troubleshoot/condition-reasons/#a-source-access-refused-before-the-fetch)
 lists the messages a refused fetch writes.
@@ -558,8 +573,9 @@ Migration:            application/orders
 Phase:                AwaitingApproval
 Ready:                False, AwaitingApproval: The plan is waiting for the approval its policy requires
 Policy:               apply OnApproval
-Source:               OCI oci://registry.example/acme/orders-migrations:v3
+Source:               OCI oci://registry.example/acme/orders-migrations
 Artifact:             oci://registry.example/acme/orders-migrations@sha256:...
+Spec reference:       oci://registry.example/acme/orders-migrations:v3
 History read:         2026-08-30T12:00:00Z
 Current version:      2
 Applied:              2
@@ -599,18 +615,29 @@ for a schema. `Policy` is `spec.policy.apply`.
 
 The source lines, the plan's `computed from` line and `Source failure` read as
 they do [for a schema](#source), with two differences. A migration's status
-records no requested reference, so `Source: OCI` names the reference the spec
-asks for now; when `Status for` says the status is behind the spec, the
-`Artifact` line may still be the answer to an earlier reference. And a
-migration has no `ArtifactResolved` condition. `Source failure` reads
-`Progressing`: while a Resolve that failed is tried again, while an operation
-that stopped in the step that fetches the source is, and when the controller
-refused the source before it started an operation, such as a missing
-ConfigMap or a source a source policy refuses. It also appears when a
-verification policy refused the artifact. The `Source` line under `Last run`
-says which content the run carried out, measured against the source resolved
-now, so a run of an earlier release reads `another OCI artifact`. `-o json`
-carries these as `sourceFailure`, and as `origin` on `plan` and `lastRun`.
+records no requested reference, so `Source: OCI` names the repository the
+artifact is in, and `Spec reference` the reference the spec asks for now,
+when it is not the artifact's own. Nothing records which reference the
+artifact answered: after the spec moves to another reference, `Artifact` and
+a plan `computed from the content resolved now` stay the earlier reference's
+until a Resolve of the new one succeeds, and `Status for` need not say so,
+since the claim of that Resolve records the new generation. `Source failure`
+says when that Resolve failed.
+
+And a migration has no `ArtifactResolved` condition. `Source failure` reads
+`Progressing` with `OperationFailed`: while a Resolve that failed is tried
+again, unless the step that installs the runner stopped it; while a Verify or
+a History read that stopped in a step that fetches or checks the source is;
+and when the controller refused the source before it started an operation,
+such as a missing ConfigMap or a source a source policy refuses. An Apply
+stopped in such a step ends as a run nobody accounted for, and prints no such
+line. It also appears when a verification policy refused the artifact.
+
+The `Source` line under `Last run` says which content the run carried out,
+measured against the source resolved now, so a run of an earlier release
+reads `another OCI artifact`. `-o json` carries these as
+`artifact.specReference`, `sourceFailure`, and as `origin` on `plan` and
+`lastRun`.
 
 `Last run` is the most recent execution: its outcome, when it started and
 finished, the Job it ran as by name and UID, the Apply claim it ran under, the

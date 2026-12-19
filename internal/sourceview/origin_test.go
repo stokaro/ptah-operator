@@ -82,6 +82,14 @@ func TestSchemaOriginSaysHowTheRecordedContentRelatesToTheSourceResolvedNow(t *t
 			want:   "the content resolved now, checked against no source policy, where one applies now",
 		},
 		{
+			// A status record has no rule against naming both, and the
+			// source policy and content match: without its own case the
+			// record would read as checked against another source policy.
+			name: "a record that names an artifact and a source", status: gitStatus(policy), artifact: ociDigest,
+			source: gitPlan("https://git.example.com/acme/app.git", "db/schema.sql", contentDigest, policy),
+			want:   "OCI artifact " + ociDigest + " and Git content " + contentDigest + ", not the content resolved now",
+		},
+		{
 			name: "a source policy no longer named", status: gitStatus(nil),
 			source: gitPlan("https://git.example.com/acme/app.git", "db/schema.sql", contentDigest, policy),
 			want:   "the content resolved now, checked against a source policy the resource no longer names",

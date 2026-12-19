@@ -69,23 +69,98 @@ func TestRenderSaysWhatThePlanAndTheLastRunWereComputedFrom(t *testing.T) {
 	}
 }
 
-// An OCI migration's request is in its spec, and the view prints it without
-// the user information or query the spec pattern does not refuse.
-func TestRenderNamesTheReferenceTheSpecAsksFor(t *testing.T) {
+// A migration resolved :v3, and its spec now asks for :v4, which does not
+// resolve. The claim moved observedGeneration, so no Status for line says the
+// status is behind, and the artifact is still the one :v3 named. The view names
+// the source by the repository the artifact is in, prints the spec's reference
+// on a line of its own, and the Resolve's failure beside the source resolved
+// before. It never prints :v4 as the source the artifact and the plan came
+// from.
+func TestRenderKeepsTheSpecReferenceApartFromTheResolvedArtifact(t *testing.T) {
 	t.Parallel()
 
 	migration, plan := fixture()
-	migration.Spec.Artifact.OCIRef = "oci://robot:s3cret@registry.example/acme/orders-migrations:v3?X-Amz-Signature=deadbeef"
-	_, text, document := loadAndRender(t, migration, plan)
-	if want := "Source:               OCI oci://registry.example/acme/orders-migrations:v3\n"; !strings.Contains(text, want) {
-		t.Fatalf("text view is missing %q:\n%s", want, text)
-	}
-	for _, printed := range []string{text, document} {
-		for _, refused := range []string{"robot", "s3cret", "X-Amz-Signature", "deadbeef"} {
-			if strings.Contains(printed, refused) {
-				t.Fatalf("the view prints %q:\n%s", refused, printed)
-			}
+	v3 := migration.Status.Artifact.Digest
+	plan.Spec.ArtifactDigest = v3
+	migration.Generation, migration.Status.ObservedGeneration = 4, 4
+	migration.Spec.Artifact.OCIRef = "oci://registry.example/acme/orders-migrations:v4"
+	migration.Status.ActiveOperation = &operatorv1alpha1.MigrationOperationStatus{Type: operatorv1alpha1.MigrationOperationResolve, Attempt: 2}
+	refused := "resolve oci://registry.example/acme/orders-migrations:v4: not found"
+	migration.Status.Conditions = append(migration.Status.Conditions, metav1.Condition{
+		Type: operatorv1alpha1.ConditionMigrationProgressing, Status: metav1.ConditionTrue,
+		Reason: string(operatorv1alpha1.ReasonOperationFailed), Message: refused,
+	})
+	view, text, document := loadAndRender(t, migration, plan)
+	for _, want := range []string{
+		"Source:               OCI oci://registry.example/acme/orders-migrations\n",
+		"Artifact:             oci://registry.example/acme/orders-migrations@" + v3 + "\n",
+		"Spec reference:       oci://registry.example/acme/orders-migrations:v4\n",
+		"Source failure:       OperationFailed: " + refused + "; the source above is the one resolved before\n",
+		"  computed from the content resolved now\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("text view is missing %q:\n%s", want, text)
 		}
+	}
+	for _, refusedLine := range []string{"Source:               OCI oci://registry.example/acme/orders-migrations:v4", "Status for:"} {
+		if strings.Contains(text, refusedLine) {
+			t.Fatalf("text view prints %q:\n%s", refusedLine, text)
+		}
+	}
+	if view.Artifact.Requested != "" || view.Artifact.SpecReference != migration.Spec.Artifact.OCIRef {
+		t.Fatalf("artifact view = %+v", view.Artifact)
+	}
+	var decoded migrationview.View
+	if err := json.Unmarshal([]byte(document), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Artifact == nil || decoded.Artifact.SpecReference != migration.Spec.Artifact.OCIRef {
+		t.Fatalf("json artifact = %+v", decoded.Artifact)
+	}
+}
+
+// The spec pattern admits user information and a query in an OCI reference.
+// The view prints a reference only as what is left without them, and only
+// when that parses as an OCI reference: user information that holds a slash
+// cannot be taken apart from the path, so nothing of that reference prints.
+func TestRenderPrintsNoCredentialOfTheSpecReference(t *testing.T) {
+	t.Parallel()
+
+	for _, row := range []struct {
+		name, reference, want string
+		refused               []string
+	}{
+		{
+			name:      "user information and a signed query",
+			reference: "oci://robot:s3cret@registry.example/acme/orders-migrations:v3?X-Amz-Signature=deadbeef",
+			want:      "Spec reference:       oci://registry.example/acme/orders-migrations:v3\n",
+			refused:   []string{"robot", "s3cret", "X-Amz-Signature", "deadbeef"},
+		},
+		{
+			name:      "user information that holds a slash",
+			reference: "oci://robot:s3/cret@registry.example/acme/orders-migrations:v3",
+			refused:   []string{"robot", "s3/cret", "cret@", "Spec reference"},
+		},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			migration, plan := fixture()
+			migration.Spec.Artifact.OCIRef = row.reference
+			_, text, document := loadAndRender(t, migration, plan)
+			if !strings.Contains(text, "Source:               OCI oci://registry.example/acme/orders-migrations\n") {
+				t.Fatalf("text view does not name the artifact's repository:\n%s", text)
+			}
+			if row.want != "" && !strings.Contains(text, row.want) {
+				t.Fatalf("text view is missing %q:\n%s", row.want, text)
+			}
+			for _, printed := range []string{text, document} {
+				for _, refused := range row.refused {
+					if strings.Contains(printed, refused) {
+						t.Fatalf("the view prints %q:\n%s", refused, printed)
+					}
+				}
+			}
+		})
 	}
 }
 
@@ -115,6 +190,12 @@ func TestRenderSaysWhyTheLastReadOfTheSourceFailed(t *testing.T) {
 		{name: "a History read the target refused", operation: operatorv1alpha1.MigrationOperationHistory, message: "authentication_failed"},
 		{
 			name: "the runner's install", operation: operatorv1alpha1.MigrationOperationApply,
+			message: workload.InitStepExit("install-runner", 1),
+		},
+		{
+			// A failed Resolve is the source's unless what stopped it reads
+			// no source.
+			name: "a Resolve the runner's install stopped", operation: operatorv1alpha1.MigrationOperationResolve,
 			message: workload.InitStepExit("install-runner", 1),
 		},
 	} {

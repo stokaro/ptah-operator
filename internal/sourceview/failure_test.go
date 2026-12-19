@@ -58,6 +58,16 @@ func TestSchemaFailureNamesTheSourcesFailure(t *testing.T) {
 			wantText: "RefreshFailed: " + gitRefused + "; the source above is the one resolved before",
 		},
 		{
+			// A Resolve whose source access check refused the credential.
+			name: "a Resolve a source step stopped",
+			conditions: []statusview.Condition{
+				condition("ArtifactResolved", "False", "ResolveFailed", "The S3 object could not be read"),
+				condition("ReconciliationFailed", "True", "OperationFailed", accessRefused),
+			},
+			want:     sourceview.Failure{Condition: "ArtifactResolved", Reason: "ResolveFailed", Message: accessRefused},
+			wantText: "ResolveFailed: " + accessRefused,
+		},
+		{
 			// The source resolved, and the Observe that fetched it again
 			// stopped in the step that fetches it.
 			name: "a fetch by a later operation that failed",
@@ -125,6 +135,22 @@ func TestSchemaFailureRecordsNoneWithoutASourceFailure(t *testing.T) {
 			conditions: []statusview.Condition{
 				condition("ReconciliationFailed", "True", "OperationFailed", runnerExited),
 				condition("ArtifactResolved", "True", "CommitResolved", "The Git ref resolved"),
+			},
+		},
+		{
+			// Every failed Resolve moves ArtifactResolved, and this one
+			// stopped before anything read the source.
+			name: "a Resolve the runner's install stopped",
+			conditions: []statusview.Condition{
+				condition("ArtifactResolved", "Unknown", "RefreshFailed", "The Git ref could not be resolved again"),
+				condition("ReconciliationFailed", "True", "OperationFailed", runnerExited),
+			},
+		},
+		{
+			name: "a Resolve a runner of another protocol refused",
+			conditions: []statusview.Condition{
+				condition("ArtifactResolved", "False", "ResolveFailed", "The S3 object could not be read"),
+				condition("ReconciliationFailed", "True", "RunnerProtocolMismatch", "runner_protocol_mismatch: the runner speaks protocol 2"),
 			},
 		},
 		{
@@ -222,6 +248,17 @@ func TestMigrationFailureRecordsNoneWithoutASourceFailure(t *testing.T) {
 			name:       "an init container that reads no source",
 			conditions: []statusview.Condition{condition("Progressing", "True", "OperationFailed", runnerExited)},
 			operation:  "Apply",
+		},
+		{
+			// The Resolve stopped before anything read the source.
+			name:       "a Resolve the runner's install stopped",
+			conditions: []statusview.Condition{condition("Progressing", "True", "OperationFailed", runnerExited)},
+			operation:  "Resolve",
+		},
+		{
+			name:       "a Resolve a runner of another protocol refused",
+			conditions: []statusview.Condition{condition("Progressing", "True", "RunnerProtocolMismatch", "runner_protocol_mismatch: the runner speaks protocol 2")},
+			operation:  "Resolve",
 		},
 		{
 			// A source step's failure retried under another reason is not

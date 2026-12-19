@@ -17,6 +17,9 @@ func TestSafeURLLeavesOutUserInformationQueryAndFragment(t *testing.T) {
 	}{
 		{name: "a password", raw: "https://robot:s3cret@git.example.com/acme/app.git", want: "https://git.example.com/acme/app.git"},
 		{name: "an SSH user", raw: "ssh://git@git.example.com:2222/acme/app.git", want: "ssh://git.example.com:2222/acme/app.git"},
+		// The authority ends at its last @, so an @ inside the user
+		// information is left out with the rest of it.
+		{name: "an @ in the user information", raw: "https://user@corp:pa55@git.example.com/x", want: "https://git.example.com/x"},
 		{
 			name: "a signed query and a fragment",
 			raw:  "https://artifacts.example.com/app.tar.gz?X-Amz-Signature=abc&X-Amz-Credential=key#part",
@@ -66,6 +69,19 @@ func TestViewsPrintNoUserInformationQueryOrFragment(t *testing.T) {
 				Digest:             ociDigest,
 			}),
 			want: []string{"oci://registry.example/acme/app:v1", "oci://registry.example/acme/app@" + ociDigest},
+		},
+		{
+			// SafeURL cannot take user information that holds a slash apart
+			// from the path, and what is left does not parse as an OCI
+			// reference, so the source is named by the artifact's
+			// repository instead.
+			name: "a schema's OCI reference with a slash in its user information",
+			view: sourceview.FromSchema(operatorv1alpha1.SchemaSourceStatus{
+				RequestedReference: "oci://robot:s3/cret@registry.example/acme/app:v1",
+				ResolvedReference:  "oci://registry.example/acme/app@" + ociDigest,
+				Digest:             ociDigest,
+			}),
+			want: []string{"oci://registry.example/acme/app@" + ociDigest},
 		},
 		{
 			name: "a migration's spec reference",

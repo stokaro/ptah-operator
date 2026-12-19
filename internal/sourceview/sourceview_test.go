@@ -139,6 +139,20 @@ func TestFromSchemaNamesTheKindItResolvedAndWhatItResolvedTo(t *testing.T) {
 				{"Verified", "true"},
 			},
 		},
+		{
+			// A request that does not parse once its user information is
+			// left out prints nothing of itself, and the repository the
+			// artifact is in names the source.
+			name: "an OCI request that does not parse",
+			status: operatorv1alpha1.SchemaSourceStatus{
+				RequestedReference: "oci://robot:s3/cret@registry.example/acme/app:v1.4.0",
+				ResolvedReference:  "oci://registry.example/acme/app@" + ociDigest, Digest: ociDigest,
+			},
+			want: []sourceview.Field{
+				{"Source", "OCI oci://registry.example/acme/app"},
+				{"Artifact", "oci://registry.example/acme/app@" + ociDigest},
+			},
+		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -183,7 +197,7 @@ func TestFromMigrationReadsTheArtifactBindingAndTheConfigMapBesideIt(t *testing.
 		artifact  *operatorv1alpha1.SourceAccessBinding
 		configMap *operatorv1alpha1.ConfigMapSourceRevision
 		policy    *operatorv1alpha1.SourcePolicyBinding
-		requested string
+		spec      string
 		want      *sourceview.View
 	}{
 		{
@@ -239,26 +253,44 @@ func TestFromMigrationReadsTheArtifactBindingAndTheConfigMapBesideIt(t *testing.
 			configMap: &operatorv1alpha1.ConfigMapSourceRevision{Name: "orders-migrations", UID: "cm-uid", ResourceVersion: "4711"},
 			// A spec reference is an OCI source's request, and a ConfigMap
 			// source has none.
-			requested: "oci://registry.example/acme/orders:v1.4.0",
+			spec: "oci://registry.example/acme/orders:v1.4.0",
 			want: &sourceview.View{
 				Kind: sourceview.KindConfigMap, ConfigMap: "orders-migrations", ConfigMapUID: "cm-uid", ConfigMapResourceVersion: "4711",
 				Snapshot: "ptah-src-ffffffffffffffffffffffff", ContentDigest: contentDigest,
 			},
 		},
 		{
-			name:      "an OCI artifact",
-			artifact:  &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
-			requested: "oci://registry.example/acme/orders:v1.4.0",
+			// The status records no requested reference, so the spec's is
+			// kept apart from what the artifact answered.
+			name:     "an OCI artifact",
+			artifact: &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
+			spec:     "oci://registry.example/acme/orders:v1.4.0",
 			want: &sourceview.View{
-				Kind: sourceview.KindOCI, Requested: "oci://registry.example/acme/orders:v1.4.0",
+				Kind: sourceview.KindOCI, SpecReference: "oci://registry.example/acme/orders:v1.4.0",
 				Reference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest,
+			},
+		},
+		{
+			name:     "an OCI artifact the spec pins by its digest",
+			artifact: &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
+			spec:     "oci://registry.example/acme/orders@" + ociDigest,
+			want: &sourceview.View{
+				Kind: sourceview.KindOCI, Reference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest,
+			},
+		},
+		{
+			name:     "an OCI artifact the spec names by its repository",
+			artifact: &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
+			spec:     "oci://registry.example/acme/orders",
+			want: &sourceview.View{
+				Kind: sourceview.KindOCI, Reference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest,
 			},
 		},
 		{name: "nothing resolved yet"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			if got := sourceview.FromMigration(row.artifact, row.configMap, row.policy, row.requested); !reflect.DeepEqual(got, row.want) {
+			if got := sourceview.FromMigration(row.artifact, row.configMap, row.policy, row.spec); !reflect.DeepEqual(got, row.want) {
 				t.Fatalf("view = %+v, want %+v", got, row.want)
 			}
 		})

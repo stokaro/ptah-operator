@@ -8,13 +8,15 @@
 // Everything comes from the resource's status and conditions, which record no
 // credential, and a migration's spec reference. Every address a view holds is
 // passed through SafeURL, so a view prints no user information, query or
-// fragment even where the API would have admitted one.
+// fragment even where the API would have admitted one, and an OCI reference
+// is printed only when what is left parses as one.
 package sourceview
 
 import (
 	"strings"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/ocireference"
 	"github.com/stokaro/ptah-operator/internal/statusview"
 )
 
@@ -38,15 +40,19 @@ const (
 type View struct {
 	Kind Kind `json:"kind"`
 
-	// Requested is the OCI reference that was asked for. A schema's status
-	// records the reference its resolution answered; a migration's status
-	// records none, so for a migration it is the reference the spec asks for
-	// now.
+	// Requested is the OCI reference a schema's resolution answered, as its
+	// status records it. A migration's status records none, so it is empty
+	// for a migration.
 	Requested string `json:"requested,omitempty"`
 	// Reference is an OCI artifact with its tag replaced by the digest it
 	// resolved to, and Digest that digest on its own.
 	Reference string `json:"reference,omitempty"`
 	Digest    string `json:"digest,omitempty"`
+	// SpecReference is the OCI reference a migration's spec asks for now,
+	// when it is not the reference Reference was resolved as. Nothing
+	// records which reference the artifact answered, so the artifact can be
+	// the answer to an earlier one until a Resolve of this one succeeds.
+	SpecReference string `json:"specReference,omitempty"`
 	// Verified says an OCI artifact's verification policy accepted it.
 	Verified bool `json:"verified,omitempty"`
 
@@ -119,7 +125,7 @@ func FromSchema(status operatorv1alpha1.SchemaSourceStatus) *View {
 		}
 	case status.ResolvedReference != "" || status.Digest != "":
 		return &View{
-			Kind: KindOCI, Requested: SafeURL(status.RequestedReference), Reference: SafeURL(status.ResolvedReference),
+			Kind: KindOCI, Requested: ociReference(status.RequestedReference), Reference: ociReference(status.ResolvedReference),
 			Digest: status.Digest, Verified: status.Verified,
 		}
 	default:
@@ -131,13 +137,13 @@ func FromSchema(status operatorv1alpha1.SchemaSourceStatus) *View {
 
 // FromMigration is the source a migration last resolved, or nil before the
 // first resolution. A migration's verification is a condition rather than a
-// status field, so an OCI view says nothing about it. requested is the OCI
-// reference the migration's spec names, read only for an OCI artifact.
+// status field, so an OCI view says nothing about it. specReference is the
+// OCI reference the migration's spec names, read only for an OCI artifact.
 func FromMigration(
 	artifact *operatorv1alpha1.SourceAccessBinding,
 	configMap *operatorv1alpha1.ConfigMapSourceRevision,
 	policy *operatorv1alpha1.SourcePolicyBinding,
-	requested string,
+	specReference string,
 ) *View {
 	if artifact == nil {
 		return nil
@@ -155,7 +161,10 @@ func FromMigration(
 	case artifact.Snapshot != nil:
 		view = configMapView(configMap, artifact.Snapshot)
 	default:
-		return &View{Kind: KindOCI, Requested: SafeURL(requested), Reference: SafeURL(artifact.ResolvedReference), Digest: artifact.Digest}
+		return &View{
+			Kind: KindOCI, Reference: ociReference(artifact.ResolvedReference), Digest: artifact.Digest,
+			SpecReference: otherSpecReference(specReference, artifact.ResolvedReference),
+		}
 	}
 	view.SourcePolicyDigest = policyDigest(policy)
 	return view
@@ -198,7 +207,8 @@ func policyDigest(policy *operatorv1alpha1.SourcePolicyBinding) string {
 // Fields are the lines a view prints, in order: the kind and where the source
 // is, what was asked of it, what it resolved to, and the content. An OCI
 // source has no content digest of its own: the artifact's digest is what a
-// plan computed from it binds.
+// plan computed from it binds. Without a requested reference, an OCI source
+// is named by the repository its artifact is in.
 func (v *View) Fields() []Field {
 	if v == nil {
 		return nil
@@ -206,9 +216,16 @@ func (v *View) Fields() []Field {
 	var fields []Field
 	switch v.Kind {
 	case KindOCI:
+		source := v.Requested
+		if source == "" {
+			source = ociRepository(v.Reference)
+		}
 		fields = append(fields,
-			Field{"Source", joinNonEmpty("OCI", v.Requested)},
+			Field{"Source", joinNonEmpty("OCI", source)},
 			Field{"Artifact", v.Reference})
+		if v.SpecReference != "" {
+			fields = append(fields, Field{"Spec reference", v.SpecReference})
+		}
 		if v.Verified {
 			fields = append(fields, Field{"Verified", "true"})
 		}
@@ -265,6 +282,40 @@ func configMapRevision(uid, resourceVersion string) string {
 	default:
 		return uid + ", resourceVersion " + resourceVersion
 	}
+}
+
+// ociReference is an OCI reference with its user information, query and
+// fragment left out, or nothing when what is left does not parse as one. The
+// parse is the resolution's own, which refuses credentials, so a reference
+// SafeURL cannot take apart, such as user information that holds a slash, is
+// not printed at all.
+func ociReference(raw string) string {
+	safe := SafeURL(raw)
+	if _, err := ocireference.Parse(safe); err != nil {
+		return ""
+	}
+	return safe
+}
+
+// ociRepository is the repository an OCI reference names, with no tag or
+// digest, or nothing when it does not parse.
+func ociRepository(reference string) string {
+	parsed, err := ocireference.Parse(reference)
+	if err != nil {
+		return ""
+	}
+	return "oci://" + parsed.Registry + "/" + parsed.Repository
+}
+
+// otherSpecReference is the reference a migration's spec asks for, when it
+// parses and is neither the resolved reference nor the repository the
+// artifact is in, which the Source line already names.
+func otherSpecReference(spec, resolved string) string {
+	asked := ociReference(spec)
+	if asked == "" || asked == ociReference(resolved) || asked == ociRepository(resolved) {
+		return ""
+	}
+	return asked
 }
 
 // SafeURL is an address with its user information, query and fragment left

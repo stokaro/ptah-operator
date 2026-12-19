@@ -12,6 +12,7 @@ import (
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/schemaview"
 	"github.com/stokaro/ptah-operator/internal/sourcebinding"
+	"github.com/stokaro/ptah-operator/internal/workload"
 )
 
 // loadAndRender reads one schema and prints it both ways.
@@ -111,19 +112,48 @@ func TestRenderSaysWhyTheLastReadOfTheSourceFailed(t *testing.T) {
 	}
 }
 
-// A schema whose source was read and whose target refused it has a failure,
-// and it is not the source's.
+// Each schema has a failure that is not the source's: a target that refused
+// the login after the source was read, and two Resolves that stopped before
+// anything read the source. A failed Resolve moves ArtifactResolved whatever
+// stopped it, so the view reads the cause.
 func TestRenderPrintsNoSourceFailureForAnotherFailure(t *testing.T) {
 	t.Parallel()
 
-	schema := fixture()
-	schema.Status.Conditions = []metav1.Condition{
-		{Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "OperationFailed", Message: "authentication_failed"},
-		{Type: "ArtifactResolved", Status: metav1.ConditionTrue, Reason: "DigestPinned", Message: "The reference resolved"},
-	}
-	view, text, _ := loadAndRender(t, schema)
-	if strings.Contains(text, "Source failure:") || view.SourceFailure != nil {
-		t.Fatalf("a target failure printed as the source's:\n%s", text)
+	for _, row := range []struct {
+		name       string
+		conditions []metav1.Condition
+	}{
+		{
+			name: "a target that refused the login",
+			conditions: []metav1.Condition{
+				{Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "OperationFailed", Message: "authentication_failed"},
+				{Type: "ArtifactResolved", Status: metav1.ConditionTrue, Reason: "DigestPinned", Message: "The reference resolved"},
+			},
+		},
+		{
+			name: "a Resolve the runner's install stopped",
+			conditions: []metav1.Condition{
+				{Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "OperationFailed", Message: workload.InitStepExit("install-runner", 1)},
+				{Type: "ArtifactResolved", Status: metav1.ConditionUnknown, Reason: "RefreshFailed", Message: "The requested OCI reference could not be refreshed"},
+			},
+		},
+		{
+			name: "a Resolve a runner of another protocol refused",
+			conditions: []metav1.Condition{
+				{Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "RunnerProtocolMismatch", Message: "runner_protocol_mismatch: the runner speaks protocol 2"},
+				{Type: "ArtifactResolved", Status: metav1.ConditionUnknown, Reason: "RefreshFailed", Message: "The requested OCI reference could not be refreshed"},
+			},
+		},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			schema := fixture()
+			schema.Status.Conditions = row.conditions
+			view, text, _ := loadAndRender(t, schema)
+			if strings.Contains(text, "Source failure:") || view.SourceFailure != nil {
+				t.Fatalf("a failure that is not the source's printed as one:\n%s", text)
+			}
+		})
 	}
 }
 
