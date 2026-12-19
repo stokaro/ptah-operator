@@ -84,6 +84,11 @@ func renderDetails(text *strings.Builder, view View) {
 	if plan := status.Plan; plan != nil {
 		statusview.WriteRecord(text, "Plan", statusview.Clean(plan.Name), "", plan)
 	}
+	if advice := status.LatestDriftAdvice; advice != nil {
+		statusview.WriteRecord(text, "Latest drift advice", statusview.Clean(string(advice.Advice.Outcome)),
+			"The drift check the latest history read to run one ran for the reviewer, and the plan that read "+
+				"published or found. It authorizes nothing.", advice)
+	}
 	if run := status.LastRun; run != nil {
 		statusview.WriteRecord(text, "Last run", statusview.Clean(string(run.Outcome)),
 			"The most recent run. A run nobody has accounted for is the unresolved run, a record of its own.", run)

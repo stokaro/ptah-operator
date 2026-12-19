@@ -602,6 +602,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:50127aa29809f3ee243217cf0fd64371fbfa1762a8ba423661515866e7a38e75",
       "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays. This digest is that change on top of the session bounds declared before it."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:b9dff3659f22d564ee4c2f48f4b837a12a3852ffbb88504dff6e22a03c36eb34",
+      "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded, its target URL bounded as every child's is; stopped there, it is killed 45 seconds after SIGTERM, past Ptah's 30-second cleanup, or at the ordinary delay once the Pod terminates. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }
   ]
 }

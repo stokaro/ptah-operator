@@ -266,6 +266,12 @@ type Result struct {
 	// its message, and a frame from a runner that predates it carries none.
 	MigrationHistory *dataplane.MigrationStatusReport `json:"migrationHistory,omitempty"`
 	MigrationRun     *dataplane.MigrationRunReport    `json:"migrationRun,omitempty"`
+	// DriftAdvice is what the drift check a history read ran for the reviewer
+	// found, or why it found nothing. Only a successful history read that was
+	// asked for the check (EnvDriftAdviceNotAfter) and holds a shadow carries
+	// it, and only when the history it read leaves something to run. It
+	// carries what MigrationRun's drift summary carries, and no text.
+	DriftAdvice *DriftAdvice `json:"driftAdvice,omitempty"`
 	// ApplyFailure is where a schema Apply that sent a statement stopped, as
 	// `schema apply --json` named it: the statement's position and the code
 	// the database answered with, and none of its text. It is present only
@@ -911,6 +917,15 @@ func validateResult(result Result, options ParseOptions) error {
 	}
 	if result.ShadowIdentityDigest != "" && result.Operation != OperationMigrationHistory && result.Operation != OperationMigrationApply {
 		return fmt.Errorf("%w: shadow identity on an operation that reads no shadow database", ErrMalformedFrame)
+	}
+	if advice := result.DriftAdvice; advice != nil {
+		if result.Operation != OperationMigrationHistory || result.Error != nil || result.MigrationHistory == nil ||
+			result.ShadowIdentityDigest == "" {
+			return fmt.Errorf("%w: drift advice outside a history read that holds a shadow database", ErrMalformedFrame)
+		}
+		if err := advice.Validate(); err != nil {
+			return fmt.Errorf("%w: %v", ErrMalformedFrame, err)
+		}
 	}
 	if report := result.MigrationRun; report != nil {
 		if report.DriftCheck != nil {

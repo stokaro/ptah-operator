@@ -80,6 +80,15 @@ migration's version, version key, checksum, checkpoint flag and transaction
 mode, the history fingerprint it was computed against, and the version the
 history stood at.
 
+A migration plan may also carry `spec.driftAdvice`, the result of the drift
+check its read ran for the reviewer. The fingerprint leaves it out, and no
+approval or Apply reads it. It records what one dry run without the lock saw,
+so it cannot stand for the schema at Apply time. The Apply runs its own check
+under the migration lock. A later read that finds the same plan keeps its own
+check in the PtahMigration's `status.latestDriftAdvice`, since the plan does
+not change. The
+[migrations guide](../../use/migrations/#drift-advice) describes each outcome.
+
 Those two transaction modes are different statements and both are bound. The
 one inside the sequence is what each file declares; the one inside the apply
 policy is what `spec.policy.transactionMode` asks Ptah to do, and unset is its

@@ -102,6 +102,14 @@ admission records your identity:
 kubectl ptah approve schema/application -n application
 ```
 
+For a migration under a drift check, the review also prints the drift check
+the plan's read ran, as `Drift check when the plan was published,` with the
+plan's `createdAt`, and the check of a later read of the same plan, as
+`Drift check of a later read,` with that read's time, when there is one. Each
+is advice about its moment and authorizes nothing: the Apply checks again under
+the migration lock
+([What the reviewer sees before approving](../migrations/#drift-advice)).
+
 It reads the schema once more before it sends anything, and approves nothing if
 a newer plan replaced the one shown, the schema was deleted and created again,
 its spec changed other than by a suspend or a resume, or the operator would

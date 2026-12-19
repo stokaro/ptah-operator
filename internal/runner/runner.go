@@ -47,6 +47,9 @@ type Config struct {
 	Executor       Executor
 	TempDir        string
 	Clock          func() time.Time
+	// DriftAdviceStopDelay replaces DriftAdviceStopDelay when positive, so a
+	// test can watch the delay pass without waiting out Ptah's grace.
+	DriftAdviceStopDelay time.Duration
 }
 
 type commandOutcome struct {
@@ -187,6 +190,13 @@ func Run(ctx context.Context, config Config) Result {
 			return result
 		}
 		result.ShadowIdentityDigest = shadowDigest
+	}
+	// The drift check for the reviewer is a history read's alone: it is
+	// advice about the plan that read may publish.
+	if inputs.DriftAdviceNotAfter != "" && config.Operation != OperationMigrationHistory {
+		setResultError(&result, "invalid_configuration",
+			errors.New("only a migration history read runs the drift check for the reviewer"), redactor, config.Diagnostics)
+		return result
 	}
 	// One authority block for both mutating families. A schema Apply and a
 	// migration Apply reach the same database through the same kind of Pod, so
@@ -426,8 +436,9 @@ func Run(ctx context.Context, config Config) Result {
 	}
 	spec.Env = childEnvironment(environment)
 	if config.Operation == OperationMigrationApply && inputs.ExpectedShadowDigest != "" {
-		// The one child the shadow reaches: the Apply BuildCommand passed
-		// --check-drift to, whose shadow the plan bound.
+		// The Apply BuildCommand passed --check-drift to, whose shadow the plan
+		// bound. The only other child the shadow reaches is a History read's
+		// check for the reviewer (driftAdvice).
 		spec.Env = append(spec.Env, EnvShadowDatabaseURL+"="+values[EnvShadowDatabaseURL])
 	}
 	if config.Operation == OperationApply {
@@ -508,6 +519,14 @@ func Run(ctx context.Context, config Config) Result {
 	// not read.
 	if config.Operation == OperationMigrationHistory || config.Operation == OperationMigrationApply {
 		decodeMigrationReport(ctx, &result, config, environment, inputs, outcome, redactor)
+	}
+	// After the read succeeded, and never in its way: the check's outcome is
+	// advice about the plan the read may publish, and the read stands
+	// however the check ends.
+	if config.Operation == OperationMigrationHistory && inputs.DriftAdviceNotAfter != "" &&
+		result.Error == nil && result.MigrationHistory != nil {
+		result.DriftAdvice = driftAdvice(ctx, config, environment, values, inputs, *result.MigrationHistory,
+			result.ShadowIdentityDigest != "", redactor)
 	}
 	if result.Error == nil {
 		switch config.Operation {
@@ -651,11 +670,15 @@ func decodeMigrationReport(
 // runner asked for one. A run that was asked and carries none ran no check, and
 // is accepted only when it applied nothing and failed: the expected-sequence
 // guard runs before the check, and a run that stopped before selecting ran
-// neither.
+// neither. A check that stopped an Apply stopped a run that reports failed:
+// the decoder also takes dry-run beside such a check, which is how the dry run
+// a history read checks with reports it, and an Apply is no dry run.
 func driftCheckAnswersRequest(report dataplane.MigrationRunReport, requested bool) error {
 	switch {
 	case !requested && report.DriftCheck != nil:
 		return errors.New("migration run reports a drift check nobody asked for")
+	case report.DriftCheck.Summary().Refused() && report.Outcome != dataplane.MigrationOutcomeFailed:
+		return fmt.Errorf("migration run reports %s beside a drift check that stopped it", report.Outcome)
 	case requested && report.DriftCheck == nil &&
 		(report.Outcome != dataplane.MigrationOutcomeFailed || len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 || report.Failure != nil):
 		return errors.New("migration run was asked for a drift check, reports none, and went on to run migrations")

@@ -4,7 +4,7 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "28"
+    operator.ptah.run/crd-schema-version: "29"
     operator.ptah.run/crd-schema-digest: "sha256:69edc914237dae0212ab2aefb6643cd9fbfd61d42d71071233ee1c52d211ae2f"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahschemaplans.operator.ptah.run

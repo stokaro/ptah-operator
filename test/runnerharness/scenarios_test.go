@@ -1,7 +1,9 @@
 package runnerharness_test
 
 import (
+	"cmp"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -19,6 +21,7 @@ import (
 	"github.com/stokaro/ptah-operator/test/e2e/gitfixture"
 	"github.com/stokaro/ptah-operator/test/e2e/gitrepo"
 	"github.com/stokaro/ptah-operator/test/runnerharness"
+	"github.com/stokaro/ptah-operator/test/runnerharness/recording"
 	"github.com/stokaro/ptah-operator/test/runnerharness/volumes"
 )
 
@@ -484,6 +487,11 @@ func migrationFailures(t *testing.T, l *lab) {
 // selector deeper than the URL's scope is one Ptah refuses at stage scope. A
 // policy no migration creates is left out by a selector that names it through
 // its table, and stops the run as drift under one that names it by its schema.
+//
+// The MySQL rows hold the history read's own check to the same history as
+// the read before it, on an engine whose revision table records its times
+// itself. Their shadow is on mysqlShadowHost, a server of its own, as the
+// documentation asks.
 func driftChecks(t *testing.T, l *lab) {
 	t.Helper()
 	// The lab's URL names no search_path, so Ptah reads every schema and a
@@ -502,6 +510,8 @@ func driftChecks(t *testing.T, l *lab) {
 	}
 	for _, row := range []struct {
 		name, stored string
+		// engine is the target's engine, PostgreSQL when empty.
+		engine string
 		// change is what happens to the two databases after the unchecked
 		// run and before the checked one.
 		change  func(t *testing.T, target, shadow string)
@@ -509,18 +519,21 @@ func driftChecks(t *testing.T, l *lab) {
 		code    string
 		// check holds the checked run to the row's claim beyond its code.
 		check func(t *testing.T, outcome rowOutcome)
+		// advised is the outcome of the check the pending read runs for the
+		// reviewer, which meets the databases the Apply's check meets.
+		advised string
 	}{
-		{name: "drift-clean-postgres", change: func(*testing.T, string, string) {}},
+		{name: "drift-clean-postgres", change: func(*testing.T, string, string) {}, advised: dataplane.MigrationDriftClean},
 		{
-			name: "drift-unmigrated-table-postgres", code: "child_exit",
+			name: "drift-unmigrated-table-postgres", code: "child_exit", advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) { unmigrated(t, target) },
 		},
 		{
-			name: "drift-excluded-postgres", exclude: excluded,
+			name: "drift-excluded-postgres", exclude: excluded, advised: dataplane.MigrationDriftClean,
 			change: func(t *testing.T, target, _ string) { unmigrated(t, target) },
 		},
 		{
-			name: "drift-excluded-drifted-postgres", exclude: excluded, code: "child_exit",
+			name: "drift-excluded-drifted-postgres", exclude: excluded, code: "child_exit", advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) {
 				unmigrated(t, target)
 				l.sql(t, enginePostgres, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname TEXT")
@@ -528,49 +541,73 @@ func driftChecks(t *testing.T, l *lab) {
 		},
 		{
 			name: "drift-exclude-refused-postgres", stored: "migrations-up-drift-exclude-refused-postgres.json",
-			exclude: []string{"public.e2e_migration_widgets.nickname.extra"}, code: "child_exit",
+			exclude: []string{"public.e2e_migration_widgets.nickname.extra"}, code: "child_exit", advised: dataplane.MigrationDriftUnable,
 			change: func(*testing.T, string, string) {},
 		},
 		{
 			name: "drift-policy-through-table-postgres", exclude: []string{"e2e_migration_widgets.harness_widgets_reader[type=policy]"},
-			change: func(t *testing.T, target, _ string) { strayPolicy(t, target) },
+			advised: dataplane.MigrationDriftClean,
+			change:  func(t *testing.T, target, _ string) { strayPolicy(t, target) },
 		},
 		{
 			name: "drift-policy-by-schema-postgres", exclude: []string{"public.harness_widgets_reader[type=policy]"}, code: "child_exit",
-			change: func(t *testing.T, target, _ string) { strayPolicy(t, target) },
-			check:  func(t *testing.T, outcome rowOutcome) { requireDriftNames(t, outcome, "harness_widgets_reader") },
+			advised: dataplane.MigrationDriftDrifted,
+			change:  func(t *testing.T, target, _ string) { strayPolicy(t, target) },
+			check:   func(t *testing.T, outcome rowOutcome) { requireDriftNames(t, outcome, "harness_widgets_reader") },
 		},
 		{
 			name: "drift-drifted-postgres", stored: "migrations-up-drifted-postgres.json", code: "child_exit",
+			advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) {
 				l.sql(t, enginePostgres, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname TEXT")
 			},
 		},
 		{
 			name: "drift-shadow-not-empty-postgres", stored: "migrations-up-drift-shadow-not-empty-postgres.json", code: "child_exit",
+			advised: dataplane.MigrationDriftUnable,
 			change: func(t *testing.T, _, shadow string) {
 				l.sql(t, enginePostgres, shadow, "CREATE TABLE left_behind (id INTEGER PRIMARY KEY)")
+			},
+		},
+		{name: "drift-clean-mysql", engine: engineMySQL, change: func(*testing.T, string, string) {}, advised: dataplane.MigrationDriftClean},
+		{
+			name: "drift-drifted-mysql", engine: engineMySQL, code: "child_exit", advised: dataplane.MigrationDriftDrifted,
+			change: func(t *testing.T, target, _ string) {
+				l.sql(t, engineMySQL, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname VARCHAR(64)")
 			},
 		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
+			engine := cmp.Or(row.engine, enginePostgres)
 			family := "migrations-" + row.name
 			database := "harness_" + strings.ReplaceAll(row.name, "-", "_")
-			l.createDatabase(t, enginePostgres, database)
-			l.createDatabase(t, enginePostgres, database+"_shadow")
-			older := l.publish(t, "migrations", "migrations/"+family, "v1", "--migrations-dir", "/fixtures/migrations-older-postgresql")
-			run := l.newMigration(t, family, enginePostgres, l.databaseURL(enginePostgres, database), ociSource(older))
+			l.createDatabase(t, engine, database)
+			shadowURL := l.databaseURL(engine, database+"_shadow")
+			if engine == engineMySQL {
+				l.createDatabaseOn(t, mysqlShadowHost, engine, database+"_shadow")
+				shadowURL = "mysql://root:" + l.databasePassword + "@" + mysqlShadowHost + ":3306/" + database + "_shadow"
+			} else {
+				l.createDatabase(t, engine, database+"_shadow")
+			}
+			older := l.publish(t, "migrations", "migrations/"+family, "v1", "--migrations-dir", "/fixtures/migrations-older-"+engineFile(engine))
+			run := l.newMigration(t, family, engine, l.databaseURL(engine, database), ociSource(older))
 			run.resolve("resolve-v1")
 			run.applyPlanned("apply-v1", pending(t, family, run.history("history-v1")))
 
-			current := l.publish(t, "migrations", "migrations/"+family, "v2", "--migrations-dir", "/fixtures/migrations-postgresql")
+			current := l.publish(t, "migrations", "migrations/"+family, "v2", "--migrations-dir", "/fixtures/migrations-"+engineFile(engine))
 			run.migration.Spec.Artifact = ociSource(current)
-			run.checkDrift(l.databaseURL(enginePostgres, database+"_shadow"))
+			run.checkDrift(shadowURL)
+			// The API's default rather than the lab's 300 seconds. The read's
+			// check is bounded from its claim, before half the deadline, and a
+			// row is claimed before it waits for a container slot: at 300 the
+			// bound left about a minute and a half for the wait and the replay.
+			run.migration.Spec.Execution.ActiveDeadlineSeconds = 900
 			run.migration.Spec.Policy.DriftCheck.Exclude = row.exclude
 			row.change(t, database, database+"_shadow")
 			run.resolve("resolve-v2")
 			before := run.history("history-pending")
+			requireDriftAdvice(t, before, row.advised)
 			var adjust []func(*rowSpec)
 			if row.stored != "" {
 				adjust = append(adjust, storedAs("migrations up --check-drift", row.stored))
@@ -585,6 +622,72 @@ func driftChecks(t *testing.T, l *lab) {
 			run.history("history-after")
 		})
 	}
+}
+
+// requireDriftAdvice holds a history read to the drift check it ran for the
+// reviewer: one dry run of `migrations up --check-drift`, a frame that reports
+// the check's outcome, and the read itself answered as it is without one. The
+// Apply's check runs after it against the same shadow, so a clean row whose
+// Apply succeeds proves the advisory check left the shadow empty.
+func requireDriftAdvice(t *testing.T, outcome rowOutcome, want string) {
+	t.Helper()
+	if outcome.result.Error != nil || outcome.result.MigrationHistory == nil {
+		t.Fatalf("the read that checked for the reviewer failed: %+v", outcome.result.Error)
+	}
+	if advice := outcome.result.DriftAdvice; advice == nil || advice.Check == nil || advice.Check.Outcome != want {
+		t.Fatalf("the read reports drift advice %s, want a check that came back %s%s",
+			describeDriftAdvice(advice), want, driftCheckMessages(outcome.children))
+	}
+	checks := 0
+	for _, child := range outcome.children {
+		if runnerharness.CommandWords(child.Args) == "migrations up --dry-run --check-drift" {
+			checks++
+		}
+	}
+	if checks != 1 {
+		t.Errorf("the read ran `ptah migrations up --dry-run --check-drift` %d times, want once", checks)
+	}
+}
+
+// describeDriftAdvice is what a failed expectation says about the advice a
+// read reported: why it was not checked, or the check's outcome with its
+// stage, reason and counts, which say why a check came back unable.
+func describeDriftAdvice(advice *runner.DriftAdvice) string {
+	switch {
+	case advice == nil:
+		return "none"
+	case advice.Check == nil:
+		return fmt.Sprintf("not checked (%s)", advice.NotChecked)
+	default:
+		check := advice.Check
+		return fmt.Sprintf("outcome %q, stage %q, reason %q, %d findings, %d replayed",
+			check.Outcome, check.Stage, check.Reason, check.Findings, check.Replayed)
+	}
+}
+
+// driftCheckMessages is what each advisory check printed as its drift check's
+// message, the sentence that names what Ptah refused, which the advice leaves
+// out. Each follows on a line of its own.
+func driftCheckMessages(children []recording.Child) string {
+	var text strings.Builder
+	for _, child := range children {
+		if runnerharness.CommandWords(child.Args) != "migrations up --dry-run --check-drift" {
+			continue
+		}
+		var document struct {
+			DriftCheck *struct {
+				Message string `json:"message"`
+			} `json:"drift_check"`
+		}
+		switch err := json.Unmarshal(child.Stdout, &document); {
+		case err != nil:
+			// Its stderr is left out: Ptah prints the URLs it connects with there.
+			fmt.Fprintf(&text, "\nthe check exited %d and printed no document: %v", child.Exit, err)
+		case document.DriftCheck != nil && document.DriftCheck.Message != "":
+			fmt.Fprintf(&text, "\nPtah: %s", document.DriftCheck.Message)
+		}
+	}
+	return text.String()
 }
 
 // requireDriftNames holds a checked run to a drifted check with a finding that

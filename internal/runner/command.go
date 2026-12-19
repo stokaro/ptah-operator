@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -81,7 +82,8 @@ const (
 	EnvDevelopmentDatabaseURL = "PTAH_DEV_URL"
 	// EnvShadowDatabaseURL carries the shadow database a migration drift
 	// check replays into. Ptah reads it as --shadow-db, so it reaches a child
-	// only on an Apply the runner passes --check-drift to.
+	// only where the runner passes --check-drift: an Apply's, and the dry run
+	// a history read runs for the reviewer.
 	EnvShadowDatabaseURL = "PTAH_SHADOW_DB"
 	// EnvOCIPassword carries a registry password to the child only.
 	EnvOCIPassword = "PTAH_OCI_PASSWORD"
@@ -109,11 +111,19 @@ const (
 	// in. Empty means the resource asked for nothing and the flag is left off,
 	// so Ptah chooses.
 	EnvTransactionMode = "PTAH_TRANSACTION_MODE"
-	// EnvDriftExclude is the selectors a migration Apply's drift check leaves
-	// out, as one CSV record. The runner passes each as --drift-exclude= and
-	// strips the variable from every child, since Ptah v0.28.0 would read it
-	// as that flag on its own.
+	// EnvDriftExclude is the selectors a migration drift check leaves out, as
+	// one CSV record: an Apply's check, or the one a history read runs for
+	// the reviewer. The runner passes each as --drift-exclude= and strips the
+	// variable from every child, since Ptah v0.28.0 would read it as that flag
+	// on its own.
 	EnvDriftExclude = "PTAH_DRIFT_EXCLUDE"
+	// EnvDriftAdviceNotAfter asks a migration history read to run the drift
+	// check for the reviewer of the plan it may publish, and says by when the
+	// check has to be over, as an RFC 3339 instant. The check is a dry run
+	// (BuildDriftAdviceCommand), and the read's own outcome never depends on
+	// it: one that does not finish in time, or fails, is reported as not
+	// checked. Only a history read carries the variable.
+	EnvDriftAdviceNotAfter = "PTAH_DRIFT_ADVICE_NOT_AFTER"
 
 	// EnvPlanSealPublicKey is the manager's ephemeral public key a Plan Job
 	// seals its plan payload to, base64-encoded (see internal/planseal). Only
@@ -152,6 +162,7 @@ const (
 	envMigrationsDir          = EnvMigrationsDir
 	envTransactionMode        = EnvTransactionMode
 	envDriftExclude           = EnvDriftExclude
+	envDriftAdviceNotAfter    = EnvDriftAdviceNotAfter
 	envPlanSealPublicKey      = EnvPlanSealPublicKey
 	envSealedPlanJobName      = EnvSealedPlanJobName
 )
@@ -183,6 +194,9 @@ type Inputs struct {
 	// DriftExclude is the CSV record EnvDriftExclude carries, decoded and
 	// checked where the command is built.
 	DriftExclude string
+	// DriftAdviceNotAfter is the instant EnvDriftAdviceNotAfter carries, read
+	// where the check runs.
+	DriftAdviceNotAfter string
 	// PlanSealPublicKey is the base64-encoded manager public key a Plan
 	// operation seals its plan payload to before writing the frame.
 	PlanSealPublicKey string
@@ -223,6 +237,7 @@ func InputsFromEnvironment(environment []string) Inputs {
 		MigrationsDir:              values[envMigrationsDir],
 		TransactionMode:            values[envTransactionMode],
 		DriftExclude:               values[envDriftExclude],
+		DriftAdviceNotAfter:        values[envDriftAdviceNotAfter],
 		PlanSealPublicKey:          values[envPlanSealPublicKey],
 		SealedPlanJobName:          values[envSealedPlanJobName],
 	}
@@ -318,9 +333,9 @@ func withRunReference(spec CommandSpec, operationID string) (CommandSpec, error)
 
 // Ptah v0.28.0 binds PTAH_CHECK_DRIFT and PTAH_DRIFT_EXCLUDE to the drift
 // check of `migrations up`. The check is asked for only by the arguments the
-// runner builds from the Job's expected shadow identity and EnvDriftExclude,
-// so both are removed from every child, and PTAH_SHADOW_DB from every child but
-// that Apply's.
+// runner builds from the Job's expected shadow identity, EnvDriftAdviceNotAfter
+// and EnvDriftExclude, so both are removed from every child, and PTAH_SHADOW_DB
+// from every child but the two that check.
 const ptahCheckDriftEnvironment = "PTAH_CHECK_DRIFT"
 
 // childEnvironment is the environment a Ptah child runs with: the runner's own
@@ -334,6 +349,7 @@ func childEnvironment(environment []string) []string {
 		ptahRunReferenceEnvironment,
 		ptahCheckDriftEnvironment,
 		EnvDriftExclude,
+		EnvDriftAdviceNotAfter,
 		EnvShadowDatabaseURL,
 		EnvOperationID,
 		EnvRequestedReference,
@@ -406,6 +422,31 @@ type CommandSpec struct {
 	Path string
 	Args []string
 	Env  []string
+}
+
+// closedChannel is a channel a receive never waits on.
+var closedChannel = func() chan struct{} {
+	channel := make(chan struct{})
+	close(channel)
+	return channel
+}()
+
+// killAfterAbort kills process delay after abort is closed, unless the child
+// finished first. A nil abort never closes, and the child's own stop delay is
+// the only bound.
+func killAfterAbort(process *os.Process, abort <-chan struct{}, delay time.Duration, finished <-chan struct{}) {
+	select {
+	case <-finished:
+		return
+	case <-abort:
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-finished:
+	case <-timer.C:
+		_ = process.Kill()
+	}
 }
 
 // BuildCommand constructs only fixed commands. It never uses a shell.
@@ -487,6 +528,13 @@ func BuildCommand(ptahBinary string, operation Operation, inputs Inputs) (Comman
 		if checked {
 			spec.Args = append(spec.Args, "--check-drift")
 		}
+		// A history read asked to check for the reviewer hands the list to
+		// that check, which reads it (BuildDriftAdviceCommand); `migrations
+		// status` takes no --drift-exclude. Any other read that carries one
+		// is refused, as an Apply that checks nothing is.
+		if operation == OperationMigrationHistory && inputs.DriftAdviceNotAfter != "" {
+			break
+		}
 		exclude, err := driftExcludeSelectors(inputs.DriftExclude, checked)
 		if err != nil {
 			return CommandSpec{}, err
@@ -496,6 +544,37 @@ func BuildCommand(ptahBinary string, operation Operation, inputs Inputs) (Comman
 		}
 	default:
 		return CommandSpec{}, fmt.Errorf("unsupported operation %q", operation)
+	}
+	return spec, nil
+}
+
+// BuildDriftAdviceCommand is the drift check a migration history read runs for
+// the reviewer of the plan it may publish: `migrations up --dry-run
+// --check-drift` over the directory the read listed. Ptah v0.35.2 takes no
+// migration lock for a dry run and runs no pending migration; the check
+// replays the applied history into the shadow, compares it with the target,
+// and empties the shadow again. What it finds authorizes nothing: the Apply
+// runs its own check under the migration lock.
+//
+// It carries the selectors EnvDriftExclude names, as the Apply's check does,
+// so both checks compare the same objects.
+func BuildDriftAdviceCommand(ptahBinary string, inputs Inputs) (CommandSpec, error) {
+	if ptahBinary == "" {
+		return CommandSpec{}, errors.New("ptah binary path is empty")
+	}
+	if err := validateMigrationsDir(inputs.MigrationsDir); err != nil {
+		return CommandSpec{}, err
+	}
+	spec := CommandSpec{
+		Path: ptahBinary,
+		Args: []string{"migrations", "up", "--migrations-dir", inputs.MigrationsDir, "--json", "--dry-run", "--check-drift"},
+	}
+	exclude, err := driftExcludeSelectors(inputs.DriftExclude, true)
+	if err != nil {
+		return CommandSpec{}, err
+	}
+	for _, selector := range exclude {
+		spec.Args = append(spec.Args, "--drift-exclude="+selector)
 	}
 	return spec, nil
 }
@@ -599,6 +678,16 @@ type Executor interface {
 // the child every credential the runner holds.
 type OSExecutor struct {
 	StopDelay time.Duration
+	// DeadlineStopDelay, when longer than StopDelay, is how long a child may
+	// take to stop when the context's own deadline stopped it. A context
+	// canceled before its deadline is a Pod that is terminating, and the child
+	// gets StopDelay, which is what the Pod's grace leaves room for.
+	DeadlineStopDelay time.Duration
+	// Abort ends the longer wait: a Pod that starts terminating while a child
+	// stopped at its deadline is still running kills it StopDelay later, so
+	// the runner still writes its frame within the Pod's grace. Nil never
+	// ends it early.
+	Abort context.Context
 }
 
 func (e OSExecutor) Execute(ctx context.Context, spec CommandSpec, stdout, stderr io.Writer) (int, error) {
@@ -606,16 +695,31 @@ func (e OSExecutor) Execute(ctx context.Context, spec CommandSpec, stdout, stder
 	command.Env = append([]string{}, spec.Env...)
 	command.Stdout = stdout
 	command.Stderr = stderr
+	finished := make(chan struct{})
 	if e.StopDelay > 0 {
+		longest := max(e.StopDelay, e.DeadlineStopDelay)
 		// Sent once. Ptah treats a second SIGTERM as a request to stop at
 		// once, and the kill that follows the delay is that request already.
-		command.Cancel = func() error { return command.Process.Signal(syscall.SIGTERM) }
+		command.Cancel = func() error {
+			if longest > e.StopDelay {
+				var abort <-chan struct{}
+				switch {
+				case !errors.Is(ctx.Err(), context.DeadlineExceeded):
+					abort = closedChannel
+				case e.Abort != nil:
+					abort = e.Abort.Done()
+				}
+				go killAfterAbort(command.Process, abort, e.StopDelay, finished)
+			}
+			return command.Process.Signal(syscall.SIGTERM)
+		}
 		// The delay also bounds how long a child that exited may leave its
 		// output pipes open through a process it started, so what the child
 		// wrote is read either way.
-		command.WaitDelay = e.StopDelay
+		command.WaitDelay = longest
 	}
 	err := command.Run()
+	close(finished)
 	if err == nil {
 		return 0, nil
 	}

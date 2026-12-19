@@ -1,7 +1,9 @@
 // Package statusview holds what `kubectl ptah schema` and `kubectl ptah
 // migration` print the same way: the conditions the operator published, the
 // ones a reader reads first, the decisions people made about a resource, and
-// a list the reader was not allowed to read.
+// a list the reader was not allowed to read. It also holds what `kubectl ptah
+// migration` and `kubectl ptah approve` both say about a migration plan's
+// drift advice.
 //
 // Nothing here decides anything about a resource. Every value comes from a
 // field the operator or admission wrote, and the only judgments made are which

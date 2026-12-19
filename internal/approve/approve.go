@@ -116,6 +116,11 @@ type Review struct {
 	// MigrationPlan is the stored plan of a migration: versions, checksums
 	// and order. It holds no SQL, and nothing here claims to have shown any.
 	MigrationPlan *operatorv1alpha1.PtahMigrationPlan
+	// LaterDriftAdvice is the drift check of a history read that found
+	// MigrationPlan after the read that published it, as the PtahMigration's
+	// status records it (statusview.LaterDriftAdvice), and nil when there is
+	// none.
+	LaterDriftAdvice *operatorv1alpha1.MigrationDriftAdviceRecord
 
 	// Open says whether the operator would admit an approval now. Closed
 	// carries why not, in words a person acts on.
@@ -273,6 +278,7 @@ func identifyMigration(ctx context.Context, reader client.Reader, namespace, nam
 	review.Fingerprint = plan.Spec.Fingerprint
 	review.ContractVersion = plan.Spec.ContractVersion
 	review.MigrationPlan = plan
+	review.LaterDriftAdvice = statusview.LaterDriftAdvice(migration.Status.LatestDriftAdvice, plan.Name, plan.Spec.CreatedAt).DeepCopy()
 	review.Open, review.Closed = migrationOpen(migration, review.Reading)
 	return review, nil
 }

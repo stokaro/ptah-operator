@@ -5,6 +5,7 @@ package e2e
 import (
 	"errors"
 	"strings"
+	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -24,6 +25,8 @@ import (
 // one difference the column is. Once the column is dropped, an approval of the
 // plan the resource asks about again applies the third migration under the
 // same check, against a clean applied history and beside the excluded table.
+// The plan for the third migration carries the Clean advice of the read that
+// published it, which ran the same check without the lock.
 func (m *migrationRun) driftCheckProof() {
 	m.t.Helper()
 	name, database, shadow := "e2e-drift-"+m.engine.name, "ptah_e2e_drift", "ptah_e2e_drift_shadow"
@@ -84,6 +87,12 @@ func (m *migrationRun) driftCheckProof() {
 	if bound := m.migration(name).Status.History; bound == nil || !presentIs(plan.Spec.ShadowIdentityDigest, bound.ShadowIdentityDigest) {
 		m.fatalf("the plan %s does not bind the shadow identity the history read recorded", approved)
 	}
+	// The read that published the plan ran the check for the reviewer against
+	// the same shadow and exclude list. The excluded table would be two
+	// differences, so Clean also says the list reached that check.
+	if advice := plan.Spec.DriftAdvice; advice == nil || advice.Outcome != ptahv1alpha1.MigrationDriftAdviceClean {
+		m.fatalf("the plan %s carries drift advice %+v, want the Clean check its read ran", approved, advice)
+	}
 	m.closeApplyGate()
 	m.approveGated(name, approved, "drift")
 	jobUID := m.waitForRestoreApplyHeld(name)
@@ -127,6 +136,20 @@ func (m *migrationRun) driftCheckProof() {
 	fresh := m.planOf(again)
 	if versions := planVersionList(fresh); versions != "3" {
 		m.fatalf("after the refusal %s asks to approve [%s], and the history needs [3]", name, versions)
+	}
+	// The refused run dropped the plan, so the read after it checked again and
+	// recorded what it found on the resource, in the write that names the
+	// plan. The check may have run before or after the column went, so only
+	// the record is asserted, not its outcome. A read that found the plan the
+	// refused run carried leaves that plan's advice as it was published, and
+	// its own check is the newer one a reviewer is shown beside it.
+	record := asked.Status.LatestDriftAdvice
+	if record == nil || record.PlanName != again {
+		m.fatalf("after the refusal %s records the drift advice %+v, want the check of the read that names %s", name, record, again)
+	}
+	if again == approved && !record.CheckedAt.After(fresh.Spec.CreatedAt.Time) {
+		m.fatalf("the read after the refusal found the plan %s, published at %s, and dates its check %s, not after it",
+			again, fresh.Spec.CreatedAt.UTC().Format(time.RFC3339), record.CheckedAt.UTC().Format(time.RFC3339))
 	}
 	m.check(m.approve(name+"-current", name, fresh.Name, string(fresh.UID), fresh.Spec.Fingerprint),
 		"approve the plan the drift-checked migration asks about again")

@@ -65,6 +65,21 @@ func DecodeDocument(args []string, exit int, stdout []byte) error {
 			return errors.New("a run asked to check for drift reports no drift check")
 		}
 		return err
+	case "migrations up --dry-run --check-drift":
+		// The check a history read runs for the reviewer: a dry run, which
+		// takes no lock and runs nothing, and which Ptah reports as dry-run
+		// however the check ended, with the check beside it.
+		report, err := dataplane.DecodeMigrationRun(stdout)
+		if err != nil {
+			return err
+		}
+		if report.DriftCheck == nil {
+			return errors.New("a dry run asked to check for drift reports no drift check")
+		}
+		if report.Outcome != dataplane.MigrationOutcomeDryRun || len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 {
+			return fmt.Errorf("a dry run asked to check for drift reports outcome %q with migrations applied", report.Outcome)
+		}
+		return nil
 	case "schema validate":
 		// Text for a person, which SchemaSourceProblem and
 		// SchemaStructuralProblem read for one shape each. A

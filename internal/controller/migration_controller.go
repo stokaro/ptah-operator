@@ -901,6 +901,13 @@ func (r *MigrationReconciler) claimMigration(
 		}
 		operation.CoordinationDigest = coordinationDigest
 		operation.Target = new(databaseTargetBinding(migration.Spec.Target))
+		// Decided once, here, so the Job this claim builds and every rebuild
+		// of it agree, and a retry of the claim keeps it.
+		asks, askErr := r.migrationAsksForDriftAdvice(ctx, migration)
+		if askErr != nil {
+			return ctrl.Result{}, askErr
+		}
+		operation.DriftAdvice = asks
 	}
 	if r.Jobs == nil {
 		return r.claimRefused(ctx, migration, errors.New("Job builder is not configured"))
@@ -1530,8 +1537,10 @@ func (r *MigrationReconciler) consumeMigrationResult(
 	operation := migration.Status.ActiveOperation
 	before := migration.DeepCopy()
 	// The history document a plan is computed from, held until the status it
-	// was read into has been persisted. Nothing else may set it.
+	// was read into has been persisted, with the drift advice the plan carries.
+	// Nothing else may set them.
 	var pendingPlanReport *dataplane.MigrationStatusReport
+	var pendingDriftAdvice *operatorv1alpha1.MigrationDriftAdvice
 	switch operation.Type {
 	case operatorv1alpha1.MigrationOperationResolve:
 		if git := migration.Spec.Artifact.Git; git != nil {
@@ -1685,6 +1694,7 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		// the guard being right.
 		if migration.Status.Phase == operatorv1alpha1.MigrationPhasePlanning {
 			pendingPlanReport = result.MigrationHistory
+			pendingDriftAdvice = migrationDriftAdvice(migration, operation, result)
 		} else {
 			migration.Status.Plan = nil
 			endMigrationApprovalRequirement(migration)
@@ -1738,8 +1748,18 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		// pass (migrationPublicationUnfinished) rather than acting on a plan
 		// nobody published or waiting out an interval with the gate closed.
 		planned := migration.DeepCopy()
-		if err := r.publishMigrationPlan(ctx, migration, *pendingPlanReport); err != nil {
+		if err := r.publishMigrationPlan(ctx, migration, *pendingPlanReport, pendingDriftAdvice); err != nil {
 			return r.migrationOperationFailure(ctx, migration, err)
+		}
+		// In the write that names the plan: a plan found already published
+		// keeps the advice of the read that published it, and this read's own
+		// check would be lost.
+		if operation.DriftAdvice && pendingDriftAdvice != nil {
+			migration.Status.LatestDriftAdvice = &operatorv1alpha1.MigrationDriftAdviceRecord{
+				CheckedAt: migration.Status.History.ObservedAt,
+				PlanName:  migration.Status.Plan.Name,
+				Advice:    *pendingDriftAdvice.DeepCopy(),
+			}
 		}
 		// Before the status names the plan, for the reason a refusal does. A pass
 		// that stops here finds the old plan's evidence moved and reads again.
@@ -2409,10 +2429,16 @@ func (r *MigrationReconciler) reportOrphanedRepeatables(
 // and records it. The plan's name is derived from its fingerprint, so
 // publishing the same decision twice is the same object rather than a second
 // copy of one decision.
+//
+// The drift advice describes the read that publishes the plan and is outside
+// the fingerprint. A plan published already under the same fingerprint keeps
+// the advice of the read that published it: the plan is immutable, and the
+// read that found it again ran no check of its own.
 func (r *MigrationReconciler) publishMigrationPlan(
 	ctx context.Context,
 	migration *operatorv1alpha1.PtahMigration,
 	report dataplane.MigrationStatusReport,
+	driftAdvice *operatorv1alpha1.MigrationDriftAdvice,
 ) error {
 	binding := migration.Status.ExecutionBinding
 	history := migration.Status.History
@@ -2496,6 +2522,7 @@ func (r *MigrationReconciler) publishMigrationPlan(
 		ExecutorImage:            binding.ExecutorImage,
 		RunnerImage:              runnerImage,
 		RunnerProtocolVersion:    binding.RunnerProtocolVersion,
+		DriftAdvice:              driftAdvice,
 		CreatedAt:                metav1.NewTime(r.now()),
 	})
 	if err != nil {

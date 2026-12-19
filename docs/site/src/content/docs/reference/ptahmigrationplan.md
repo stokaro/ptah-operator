@@ -243,6 +243,66 @@ spec:
   controllerStateVersion: 2
 ```
 
+### A plan whose read found drift
+
+A migration that declares `spec.policy.driftCheck` binds its shadow database by
+`shadowIdentityDigest`, and the read that published the plan ran the drift
+check for the reviewer against that shadow. Here it found one difference
+between the database and the schema its twelve applied migrations produce.
+The advice authorizes nothing and the fingerprint leaves it out: the Apply runs
+the check again under the migration lock and stops with `SchemaDrifted` if the
+difference is still there.
+
+```yaml
+apiVersion: operator.ptah.run/v1alpha1
+kind: PtahMigrationPlan
+metadata:
+  name: ptah-mplan-7d1e9c4b2a5f8e3d6c0b9a14
+  namespace: application
+  ownerReferences:
+    - apiVersion: operator.ptah.run/v1alpha1
+      kind: PtahMigration
+      name: orders
+      uid: 8d3f6c2b-1a4e-4f90-b7c5-2e6a8d0b3f41
+      controller: true
+spec:
+  migrationRef:
+    name: orders
+    uid: 8d3f6c2b-1a4e-4f90-b7c5-2e6a8d0b3f41
+  fingerprint: sha256:7d1e9c4b2a5f8e3d6c0b9a1427e5f3c8d6b0a9e2f4c7d1b8a5e3f6c0d9b2a7e4
+  createdAt: "2026-09-21T08:40:12Z"
+  currentVersion: 12
+  historyFingerprint: sha256:4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5
+  migrations:
+    - version: 13
+      versionKey: "0013"
+      description: add order status index
+      checksum: sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea
+      transactionMode: file
+  shadowIdentityDigest: sha256:9f2b6c4e1d8a7f3b5e0c2d9a6b4f8e1c3d7a5b9f0e2c4d6a8b1f3e5c7d9a0b2e
+  driftAdvice:
+    outcome: Drifted
+    findings: 1
+    replayed: 12
+  contractVersion: 1
+  artifactDigest: sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35
+  verificationPolicyUID: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+  verificationPolicyDigest: sha256:084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5
+  coordinationDigest: sha256:e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683
+  targetIdentityDigest: sha256:67586e98fad27da0b9968bc039a1ef34c939b9b8e523a8bef89d478608c5ecf6
+  policyFingerprint: sha256:fcde2b2edba56bf408601fb721fe9b5c338d10ee429ea04fae5511b68fbf8fb9
+  ptahVersion: v0.35.2
+  executorImage: ghcr.io/stokaro/ptah@sha256:1b4f0e9851971998e732078544c96b36c3d01cedf7caa332359d6f1d83567014
+  runnerImage: ghcr.io/stokaro/ptah-runner@sha256:60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752
+  runnerProtocolVersion: 1
+  controllerImage: ghcr.io/stokaro/ptah-operator@sha256:fd61a03af4f77d870fc21e05e7e80678095c92d808cfb3b5c279ee04c74aca13
+  controllerStateVersion: 2
+```
+
+`kubectl ptah migration` and `kubectl ptah approve` print the advice in a
+sentence. Another outcome reads `Clean`, or `NotChecked` with a `reason`. The
+[migrations guide](../../use/migrations/#drift-advice) lists each reason.
+
 ## spec
 
 | Field | Type | What it does |
@@ -255,6 +315,14 @@ spec:
 | `spec.coordinationDigest` | `string`, required | CoordinationDigest is the database realm this plan takes its turn in. |
 | `spec.createdAt` | `string`, required | CreatedAt is when the controller published this plan. |
 | `spec.currentVersion` | `integer`, required | CurrentVersion is the version the history stood at when the plan was made, published so an operator can read the plan's premise. |
+| `spec.driftAdvice` | `object` | This resource requires: where `driftAdvice` is set, driftAdvice needs the shadowIdentityDigest of the shadow database the check replayed into. DriftAdvice is what the drift check found when the history read that published this plan ran it for the reviewer, against the shadow ShadowIdentityDigest names, or why that read reports no finding. It describes that read and nothing later: the schema can change after it. It is advice. It authorizes nothing and an approval does not depend on it; the Apply runs its own check under the migration lock. The fingerprint leaves it out. Absent on a plan whose migration declares no drift check, and on a plan a release without the field published. |
+| `spec.driftAdvice.checkReason` | `string` | CheckReason is Ptah's reason code beside CheckStage, in snake case, such as "not_clean". Ptah treats its reasons as an open set. |
+| `spec.driftAdvice.checkStage` | `string` | CheckStage is the stage at which Ptah could not decide the check, in kebab case, such as "claim" or "schema-match". It is set exactly when Reason is ShadowDatabaseUnavailable or DriftCheckUnsupported. Ptah treats its stages as an open set. |
+| `spec.driftAdvice.findings` | `integer` | Findings counts the differences a Drifted check found, or the objects a check Ptah could not decide could not compare. |
+| `spec.driftAdvice.outcome` | `string`, required, one of `Clean`, `Drifted`, `NotChecked` | Outcome is what the check concluded. |
+| `spec.driftAdvice.reason` | `string`, one of `NotRequested`, `TimedOut`, `CheckFailed`, `HistoryMoved`, `ShadowDatabaseUnavailable`, `DriftCheckUnsupported` | Reason says why the read reports no finding. It is set exactly when Outcome is NotChecked. |
+| `spec.driftAdvice.replayed` | `integer` | Replayed counts the applied migrations the check replayed into the shadow. |
+| `spec.driftAdvice.replayedRepeatables` | `integer` | ReplayedRepeatables counts the applied repeatable migrations the check replayed after the versions. |
 | `spec.executionBindingID` | `string`, required | ExecutionBindingID is the execution epoch the plan was computed under. It changes whenever a component that decides what the run means changes -- the controller-state version, the Ptah version, the executor image or the runner protocol -- even when a rollout returns to byte-identical versions. A manager upgrade that changes none of them keeps it. |
 | `spec.executorImage` | `string`, required | ExecutorImage is the digest-pinned image that ran Ptah. |
 | `spec.fingerprint` | `string`, required | Fingerprint binds this plan to everything that decided it. An approval names it, and a changed input produces a different plan rather than a changed one. |
@@ -277,7 +345,7 @@ spec:
 | `spec.repeatables[].identity` | `string`, required | Identity names the repeatable migration: the part of its file name between R__ and .sql. The database records it under this name, so a renamed file is a different repeatable migration. |
 | `spec.runnerImage` | `string`, required | RunnerImage is the digest-pinned runner image of the manager that published this plan, recorded and not bound. |
 | `spec.runnerProtocolVersion` | `integer`, required | RunnerProtocolVersion is the runner protocol the plan binds: what the runner enforces inside the Pod and the result frame it returns. |
-| `spec.shadowIdentityDigest` | `string` | ShadowIdentityDigest identifies the shadow database the drift check replays into, when the policy asks for one. The Apply refuses to run against another. |
+| `spec.shadowIdentityDigest` | `string` | This resource requires: where `driftAdvice` is set, driftAdvice needs the shadowIdentityDigest of the shadow database the check replayed into. ShadowIdentityDigest identifies the shadow database the drift check replays into, when the policy asks for one. The Apply refuses to run against another. |
 | `spec.source` | `object` | This resource requires: contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source. Source is the ConfigMap, Git, HTTPS or S3 source this plan reads its files from: its revision and the content digest of the selected files. |
 | `spec.source.contentDigest` | `string`, required | ContentDigest is the content digest of the files the plan was computed from. |
 | `spec.source.kind` | `string`, required, one of `ConfigMap`, `Git`, `HTTPS`, `S3` | Kind of source the plan was computed from. |
