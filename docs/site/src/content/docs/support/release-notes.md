@@ -126,7 +126,7 @@ partitioning, or exclude the table, first.
   `tables_removed`.
 - **The drift summary takes four more categories.** `removals_blocked`,
   `constraints_disabled`, `denies_added` and `denies_removed` are published in
-  `status.drift.categories`. The last three come from engines outside the
+  `status.target.driftFindings`. The last three come from engines outside the
   operator's support window. See [Ptah compatibility](../ptah/).
 - **MySQL partitioning is planned.** A MySQL or MariaDB schema that declares
   `PARTITION BY RANGE`, `LIST`, `HASH` or `KEY` is read, compared and planned,
