@@ -45,7 +45,11 @@ migration directory that holds a file named like a migration in another
 format, such as `seed/0000000003_users.up.csv`, or a near miss at its top
 level, such as `0000000002_b.UP.json` or `1_seed.up.csv`, fails every History
 and Apply from this release on: rename such a file to `.sql` if it is a
-migration, or move it out of the directory, first.
+migration, or move it out of the directory, first. A MySQL or MariaDB table
+the database holds partitioned while the schema declares it without partitions
+reads as drift, and the plan removes the partitioning with a statement Ptah
+does not rate destructive, so `apply: Always` runs it unattended: declare the
+partitioning, or exclude the table, first.
 
 - **A migration plan shows drift before anyone approves it.** Under
   `spec.policy.driftCheck`, a history read that can publish a new plan runs
@@ -126,7 +130,10 @@ migration, or move it out of the directory, first.
   operator's support window. See [Ptah compatibility](../ptah/).
 - **MySQL partitioning is planned.** A MySQL or MariaDB schema that declares
   `PARTITION BY RANGE`, `LIST`, `HASH` or `KEY` is read, compared and planned,
-  and a plan that drops a partition is destructive. Subpartitions, MariaDB's
+  and a plan that drops a partition is destructive. A table the database holds
+  partitioned while the schema declares none is drift, and the plan removes the
+  partitioning with `ALTER TABLE ... REMOVE PARTITIONING`, which rewrites the
+  table, keeps its rows and is not destructive. Subpartitions, MariaDB's
   `SYSTEM_TIME` partitioning, `KEY ALGORITHM` and partition options still stop
   the schema with `SchemaSourceUnreadable`. See
   [A desired file Ptah could not read](../../troubleshoot/condition-reasons/#a-desired-file-ptah-could-not-read).
