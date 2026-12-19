@@ -244,10 +244,14 @@ const (
 	// MigrationDriftAdviceNotRequested means the read that published the plan
 	// did not run the check. The controller asks for it only on a read that
 	// can publish a new plan, so a read that published one it did not expect,
-	// such as after the history moved under a plan, ran none.
+	// such as after the history moved under a plan, ran none. Nor does it ask
+	// while a History Job an earlier claim let go of may still be using the
+	// shadow.
 	MigrationDriftAdviceNotRequested MigrationDriftAdviceReason = "NotRequested"
-	// MigrationDriftAdviceTimedOut means the check was not over within its
-	// bound, which sits well inside the read's Job deadline.
+	// MigrationDriftAdviceTimedOut means the check was still running at its
+	// bound, which sits before half the read's Job deadline, and was stopped.
+	// The shadow may still hold what it replayed, and an Apply's check refuses
+	// such a shadow until somebody empties it.
 	MigrationDriftAdviceTimedOut MigrationDriftAdviceReason = "TimedOut"
 	// MigrationDriftAdviceCheckFailed means the check ended without a report
 	// the operator accepts. The executor Pod's log says how.

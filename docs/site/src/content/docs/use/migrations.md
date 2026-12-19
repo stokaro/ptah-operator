@@ -772,7 +772,10 @@ The shadow is a database of its own, of the target's engine, empty before each
 check. Ptah refuses a shadow that holds anything and one that is the target
 under another URL, and the API refuses a shadow named by the target's own
 Secret key. Give every resource a shadow of its own: two checks that use one
-at the same time find each other's tables in it, and refuse.
+at the same time find each other's tables in it, and refuse. A History reading
+that can publish a plan checks too ([What the reviewer sees before
+approving](#drift-advice)), so two resources that share a shadow can make each
+other's Apply refuse, or each other's reviewer read `NotChecked`.
 
 Where the shadow can live depends on the engine, because every History and
 Apply Job of the resource mounts the shadow's login beside the target's. On
@@ -908,8 +911,8 @@ differences in `findings`. `NotChecked` gives a `reason`:
 
 | Reason | Meaning |
 | ------ | ------- |
-| `NotRequested` | The reading that published the plan did not run the check. The controller asks for it only when no published plan is current, so a reading that would find the same plan replays nothing. A reading that found the history moved under a current plan publishes a new one without a check. |
-| `TimedOut` | The check was not over within its own bound: half of `spec.execution.activeDeadlineSeconds`, less 30 seconds, after the reading's claim. The rest of the deadline is left for the reading. |
+| `NotRequested` | The reading that published the plan did not run the check. The controller asks for it only when no published plan is current, so a reading that would find the same plan replays nothing. It does not ask while the resource carries an unresolved run, since such a reading publishes no plan, or while a History Job of the resource that an earlier claim let go of has not finished, since that Job may still be replaying into the shadow. A reading that found the history moved under a current plan publishes a new one without a check. |
+| `TimedOut` | The check was still running at its own bound and was stopped. The bound is half of `spec.execution.activeDeadlineSeconds`, less 45 seconds, after the reading's claim, so the check is over by half the deadline even when it has to be killed. The rest of the deadline is left for the reading. The shadow may still hold what the check replayed; the next paragraphs say why and what to do. |
 | `CheckFailed` | The check ended without a report the operator accepts. |
 | `HistoryMoved` | The revision table changed between the reading and the check, so the check is about another history than the plan's. |
 | `ShadowDatabaseUnavailable` | Ptah could not use the shadow. `checkStage` and `checkReason` hold Ptah's codes, and an Apply that meets the same shadow stops with this reason. |
@@ -921,26 +924,47 @@ the plan says why there is no finding. Like a condition, the advice carries
 counts and Ptah's codes and never Ptah's text or an object's name. The
 reading's Pod log has the first line of Ptah's report, as an Apply's does.
 
-The advice describes the reading that published the plan and nothing later.
+A plan's advice describes the reading that published it and nothing later.
 The plan is immutable, so a later reading that finds the same history, artifact
 and policy finds the same plan, and the plan keeps the advice it was published
-with. Read it beside the plan's `createdAt`.
+with. That happens after an Apply that its own check refused applied nothing:
+the next reading finds the same plan. Such a reading still runs the check when
+no published plan is current, and the PtahMigration keeps its result in
+`status.latestDriftAdvice`, with the time of the reading and the name of the
+plan it found:
+
+```yaml
+status:
+  latestDriftAdvice:
+    checkedAt: "2026-08-30T13:30:00Z"
+    planName: ptah-mplan-19581e27de7ced00ff1ce50b
+    advice:
+      outcome: Clean
+      replayed: 12
+```
 
 A plan published by a release without the field, or for a resource that
 declares no check, carries no advice. `kubectl ptah migration` prints the
 advice under the plan's versions, and `kubectl ptah approve` prints it before
-the plan's source:
+the plan's source. Each line is dated: the plan's advice by the plan's
+`createdAt`, and the advice of a later reading of the same plan, printed only
+when there is one, by that reading:
 
 ```text
-Drift check when the plan was published: Drifted: 1 difference between the database's schema and the one its applied migrations produce (12 applied migrations replayed). An Apply that meets this schema stops before it runs anything.
-This is advice from the read that published the plan. It authorizes nothing: the Apply runs the check again under the migration lock.
+Drift check when the plan was published, 2026-08-30T12:00:00Z: Drifted: 1 difference between the database's schema and the one its applied migrations produce (12 applied migrations replayed). An Apply that meets this schema stops before it runs anything.
+Drift check of a later read, 2026-08-30T13:30:00Z: Clean: the database's schema matched the one its applied migrations produce (12 applied migrations replayed).
+This is advice from a history read. It authorizes nothing: the Apply runs the check again under the migration lock.
 ```
 
-A check still running at its bound is stopped as any child is: SIGTERM, which
-Ptah answers by emptying the shadow, then a kill 20 seconds later. A check
-killed before Ptah emptied the shadow leaves the replay in it, and the next
-check, the Apply's included, refuses the shadow with
-`ShadowDatabaseUnavailable` at stage `claim` until it is emptied.
+A check still running at its bound gets SIGTERM, and is killed only 45 seconds
+later. Ptah answers SIGTERM by emptying the shadow, and bounds that cleanup at
+30 seconds. Emptying a large shadow can take minutes, so a check stopped at its
+bound may still leave its replay in the shadow, and so may a check whose Pod is
+deleted or evicted, which stops within the Pod's own termination grace. The
+next check, the Apply's included, then refuses the shadow with
+`ShadowDatabaseUnavailable` at stage `claim`, and keeps refusing it until a
+person empties it. `kubectl ptah approve` and `kubectl ptah migration` say so
+beside a `TimedOut` advice.
 
 ## Who the database's log names
 

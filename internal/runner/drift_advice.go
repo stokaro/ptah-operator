@@ -31,6 +31,22 @@ const (
 	DriftAdviceHistoryMoved DriftAdviceNotChecked = "history_moved"
 )
 
+// DriftAdviceStopDelay is how long the check a history read runs for the
+// reviewer may take to stop once its bound has passed, before it is killed.
+//
+// Ptah v0.35.2 answers SIGTERM by canceling the replay and emptying the shadow
+// on a cleanup context that keeps running for devclean.CleanupGrace, 30
+// seconds, after the cancel (internal/devclean/cleanup_context.go,
+// migration/internal/shadowdb/lease.go). A kill inside that window leaves the
+// replay in the shadow, and the Apply's own check then refuses the shadow as
+// not clean until somebody empties it. The fifteen seconds past the grace are
+// for Ptah to exit once its cleanup is over. Ptah's grace bounds the cleanup
+// itself, so a shadow too large to empty in 30 seconds can still be left full.
+//
+// The builder places the bound early enough that the check is over, killed
+// if it must be, by half the Job's deadline (EnvDriftAdviceNotAfter).
+const DriftAdviceStopDelay = 45 * time.Second
+
 // DriftAdvice is the drift check a migration history read ran for the
 // reviewer of the plan it may publish. Exactly one of Check and NotChecked is
 // set.
@@ -70,9 +86,11 @@ func (a DriftAdvice) Validate() error {
 // plan, so its read replays nothing.
 //
 // The child is bounded by notAfter, which the builder places well inside the
-// Job's deadline. A child still running then is stopped as any child is:
-// SIGTERM, then a kill after the stop delay. Ptah answers SIGTERM by
-// emptying the shadow, so a check stopped in time leaves it as it found it.
+// Job's deadline. A child still running then gets SIGTERM, and a kill only
+// DriftAdviceStopDelay later, so Ptah has its whole cleanup grace to empty the
+// shadow. A Pod that is terminating, before the bound or during that wait,
+// stops it as it stops any child, within what the Pod's grace leaves, so the
+// read's frame is still written.
 //
 // Its standard error is discarded: it lists what the check found by name, and
 // what the shadow's server answered. The document is read into the summary a
@@ -116,7 +134,7 @@ func driftAdvice(
 	}
 	checkContext, cancel := context.WithDeadline(ctx, notAfter)
 	defer cancel()
-	outcome := executeReportCommand(checkContext, config, spec, config.MaxResultBytes)
+	outcome := executeReportCommand(checkContext, driftAdviceConfig(ctx, config), spec, config.MaxResultBytes)
 	if outcome.err != nil {
 		if errors.Is(outcome.err, context.DeadlineExceeded) && ctx.Err() == nil {
 			return notChecked(DriftAdviceTimedOut, "it was stopped at the instant it had to be over by")
@@ -131,6 +149,18 @@ func driftAdvice(
 		return notChecked(DriftAdviceFailed, "its document failed strict validation")
 	}
 	logReportedError(report.Error, redactor, config.Diagnostics)
+	if report.Status == nil {
+		return notChecked(DriftAdviceFailed, "the dry run reports no history")
+	}
+	// The history first: one that moved can leave nothing pending, and Ptah
+	// then reports no check at all, which says nothing about the history the
+	// plan names.
+	status := *report.Status
+	redactMigrationHistoryError(&status)
+	cleanListedRepeatables(&status, redactor)
+	if !sameHistory(history, status) {
+		return notChecked(DriftAdviceHistoryMoved, "the dry run read another history than the read did")
+	}
 	check := report.DriftCheck.Summary()
 	if report.Outcome != dataplane.MigrationOutcomeDryRun || check == nil ||
 		len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 || report.Failure != nil {
@@ -139,16 +169,26 @@ func driftAdvice(
 	if !driftExitExplained(check.Outcome, outcome.exitCode) {
 		return notChecked(DriftAdviceFailed, fmt.Sprintf("ptah exited with code %d after a %s check", outcome.exitCode, check.Outcome))
 	}
-	if report.Status == nil {
-		return notChecked(DriftAdviceFailed, "the dry run reports no history")
-	}
-	status := *report.Status
-	redactMigrationHistoryError(&status)
-	cleanListedRepeatables(&status, redactor)
-	if !sameHistory(history, status) {
-		return notChecked(DriftAdviceHistoryMoved, "the dry run read another history than the read did")
-	}
 	return &DriftAdvice{Check: check}
+}
+
+// driftAdviceConfig is config with the executor the check runs under: the
+// Pod's own, which kills a child its deadline stopped DriftAdviceStopDelay
+// after the SIGTERM rather than after the Pod's ordinary stop delay, unless
+// ctx, the read's own context, ends first because the Pod is terminating. An
+// executor a caller supplied stops its children its own way and is kept.
+func driftAdviceConfig(ctx context.Context, config Config) Config {
+	executor, isOS := config.Executor.(OSExecutor)
+	if !isOS {
+		return config
+	}
+	executor.Abort = ctx
+	executor.DeadlineStopDelay = DriftAdviceStopDelay
+	if config.DriftAdviceStopDelay > 0 {
+		executor.DeadlineStopDelay = config.DriftAdviceStopDelay
+	}
+	config.Executor = executor
+	return config
 }
 
 // driftExitExplained holds the exit status to what the check found, as Ptah

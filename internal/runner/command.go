@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -420,6 +421,31 @@ type CommandSpec struct {
 	Env  []string
 }
 
+// closedChannel is a channel a receive never waits on.
+var closedChannel = func() chan struct{} {
+	channel := make(chan struct{})
+	close(channel)
+	return channel
+}()
+
+// killAfterAbort kills process delay after abort is closed, unless the child
+// finished first. A nil abort never closes, and the child's own stop delay is
+// the only bound.
+func killAfterAbort(process *os.Process, abort <-chan struct{}, delay time.Duration, finished <-chan struct{}) {
+	select {
+	case <-finished:
+		return
+	case <-abort:
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-finished:
+	case <-timer.C:
+		_ = process.Kill()
+	}
+}
+
 // BuildCommand constructs only fixed commands. It never uses a shell.
 func BuildCommand(ptahBinary string, operation Operation, inputs Inputs) (CommandSpec, error) {
 	if ptahBinary == "" {
@@ -649,6 +675,16 @@ type Executor interface {
 // the child every credential the runner holds.
 type OSExecutor struct {
 	StopDelay time.Duration
+	// DeadlineStopDelay, when longer than StopDelay, is how long a child may
+	// take to stop when the context's own deadline stopped it. A context
+	// canceled before its deadline is a Pod that is terminating, and the child
+	// gets StopDelay, which is what the Pod's grace leaves room for.
+	DeadlineStopDelay time.Duration
+	// Abort ends the longer wait: a Pod that starts terminating while a child
+	// stopped at its deadline is still running kills it StopDelay later, so
+	// the runner still writes its frame within the Pod's grace. Nil never
+	// ends it early.
+	Abort context.Context
 }
 
 func (e OSExecutor) Execute(ctx context.Context, spec CommandSpec, stdout, stderr io.Writer) (int, error) {
@@ -656,16 +692,31 @@ func (e OSExecutor) Execute(ctx context.Context, spec CommandSpec, stdout, stder
 	command.Env = append([]string{}, spec.Env...)
 	command.Stdout = stdout
 	command.Stderr = stderr
+	finished := make(chan struct{})
 	if e.StopDelay > 0 {
+		longest := max(e.StopDelay, e.DeadlineStopDelay)
 		// Sent once. Ptah treats a second SIGTERM as a request to stop at
 		// once, and the kill that follows the delay is that request already.
-		command.Cancel = func() error { return command.Process.Signal(syscall.SIGTERM) }
+		command.Cancel = func() error {
+			if longest > e.StopDelay {
+				var abort <-chan struct{}
+				switch {
+				case !errors.Is(ctx.Err(), context.DeadlineExceeded):
+					abort = closedChannel
+				case e.Abort != nil:
+					abort = e.Abort.Done()
+				}
+				go killAfterAbort(command.Process, abort, e.StopDelay, finished)
+			}
+			return command.Process.Signal(syscall.SIGTERM)
+		}
 		// The delay also bounds how long a child that exited may leave its
 		// output pipes open through a process it started, so what the child
 		// wrote is read either way.
-		command.WaitDelay = e.StopDelay
+		command.WaitDelay = longest
 	}
 	err := command.Run()
+	close(finished)
 	if err == nil {
 		return 0, nil
 	}

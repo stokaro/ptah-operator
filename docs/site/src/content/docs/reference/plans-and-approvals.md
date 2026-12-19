@@ -84,7 +84,9 @@ A migration plan may also carry `spec.driftAdvice`, the result of the drift
 check its read ran for the reviewer. The fingerprint leaves it out, and no
 approval or Apply reads it. It records what one dry run without the lock saw,
 so it cannot stand for the schema at Apply time. The Apply runs its own check
-under the migration lock. The
+under the migration lock. A later read that finds the same plan keeps its own
+check in the PtahMigration's `status.latestDriftAdvice`, since the plan does
+not change. The
 [migrations guide](../../use/migrations/#drift-advice) describes each outcome.
 
 Those two transaction modes are different statements and both are bound. The

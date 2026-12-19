@@ -304,7 +304,11 @@ Ready=False SchemaDrifted
   what Ptah needs to empty it or to read the replayed schema back (stage
   `re-introspect`). Check the URL the shadow Secret holds, the shadow user's
   privileges, and that the database is empty and belongs to this resource
-  alone.
+  alone. A shadow that holds the tables of this resource's migrations was
+  most likely left by a check that was stopped before Ptah emptied it, such as
+  a reviewer's check that reports `TimedOut`
+  ([What the reviewer sees before approving](../../use/migrations/#drift-advice)).
+  Nothing empties it for you: drop what it holds, and the next check uses it.
 
 In every case the run applied nothing and the revision table is as the plan
 read it. `Ready` and `Progressing` carry the reason, `status.lastRun` records

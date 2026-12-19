@@ -209,7 +209,10 @@ type MigrationOperationStatus struct {
 	// the reviewer of the plan it may publish. The controller sets it on a
 	// History claim of a migration that declares policy.driftCheck when no
 	// plan the evidence still supports is published, so the read can publish
-	// a new one. The claim keeps it so the Job it builds stays the same.
+	// a new one. It does not set it while an unresolved run keeps the read
+	// from planning, or while a History Job of this resource that an earlier
+	// claim let go of may still be using the shadow. The claim keeps it so the
+	// Job it builds stays the same.
 	// +optional
 	DriftAdvice bool `json:"driftAdvice,omitempty"`
 
@@ -286,12 +289,31 @@ type MigrationPolicy struct {
 	// pending migration runs. An Apply whose check does not come back clean
 	// runs nothing and leaves the history as it was. A history read that can
 	// publish a new plan runs the same check as a dry run, without the lock,
-	// and the plan records the result as its driftAdvice for the reviewer.
-	// The advice authorizes nothing.
+	// and the plan records the result as its driftAdvice for the reviewer,
+	// as status.latestDriftAdvice does. The advice authorizes nothing.
 	//
 	// Unset checks nothing, which is how every resource without it runs.
 	// +optional
 	DriftCheck *MigrationDriftCheck `json:"driftCheck,omitempty"`
+}
+
+// MigrationDriftAdviceRecord is the drift check one history read ran for the
+// reviewer, and the plan it is about.
+type MigrationDriftAdviceRecord struct {
+	// CheckedAt is when the read recorded the history the check is about, the
+	// same instant as that history's observedAt. Compared with a plan's
+	// createdAt, it says whether this check is newer than the plan's own
+	// advice.
+	CheckedAt metav1.Time `json:"checkedAt"`
+
+	// PlanName names the PtahMigrationPlan in this namespace that the read
+	// published or found.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	PlanName string `json:"planName"`
+
+	// Advice is what the check found, in the terms of a plan's driftAdvice.
+	Advice MigrationDriftAdvice `json:"advice"`
 }
 
 // MigrationDriftCheck names the database Ptah replays the applied history into.
@@ -304,9 +326,12 @@ type MigrationDriftCheck struct {
 	// executor Pod reads the URL, the way it reads the target's.
 	//
 	// Give each resource its own shadow: two checks that share one at the same
-	// time find each other's tables in it. A class shadow names a class other
-	// than the target's, since each URL is its own volume and one Pod would
-	// mount the class twice.
+	// time find each other's tables in it. Every Apply checks, and so does
+	// every history read that can publish a new plan, so two resources that
+	// share a shadow can each make the other's check refuse, or report a
+	// reviewer's check as not done. A class shadow names a class other than
+	// the target's, since each URL is its own volume and one Pod would mount
+	// the class twice.
 	Shadow DatabaseTargetRef `json:"shadow"`
 
 	// Exclude names schema objects the comparison leaves out on both sides,
@@ -995,6 +1020,15 @@ type PtahMigrationStatus struct {
 	// Plan names the immutable plan object the controller published for the
 	// current pending sequence, and is cleared once that sequence is gone.
 	Plan *ImmutableObjectReference `json:"plan,omitempty"`
+
+	// LatestDriftAdvice is what the drift check found that the latest history
+	// read to run one ran for the reviewer, with the plan that read published
+	// or found. A plan is immutable, so a read that finds its plan already
+	// published leaves that plan's driftAdvice as the read that published it
+	// wrote it, and this is where its own check is kept. It authorizes nothing,
+	// as the plan's advice authorizes nothing.
+	// +optional
+	LatestDriftAdvice *MigrationDriftAdviceRecord `json:"latestDriftAdvice,omitempty"`
 
 	// LastRun is the evidence of the most recent execution, kept across later
 	// reconciliations so an operator can see what happened without the Job.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -156,6 +157,9 @@ func TestADriftCheckForTheReviewerNeverFailsTheRead(t *testing.T) {
 	t.Parallel()
 	later := time.Now().Add(time.Hour)
 	movedStatus := `{"contract_version":2,"current_version":3,"total_migrations":4,"has_pending_changes":true}`
+	// Somebody ran the pending migrations between the read and the dry run,
+	// so Ptah found nothing to run and ran no check.
+	caughtUpStatus := `{"contract_version":2,"current_version":4,"total_migrations":4,"has_pending_changes":false}`
 	for _, row := range []struct {
 		name     string
 		notAfter string
@@ -176,6 +180,8 @@ func TestADriftCheckForTheReviewerNeverFailsTheRead(t *testing.T) {
 			stdout: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"dry-run","planned":[3,4],"drift_check":` + cleanCheck + `}`}},
 		{name: "a history moved between the read and the dry run", check: &scriptedResponse{stdout: adviceDocument(cleanCheck, movedStatus)},
 			want: DriftAdviceHistoryMoved},
+		{name: "a history moved so far that nothing is left to run", want: DriftAdviceHistoryMoved, check: &scriptedResponse{
+			stdout: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"up-to-date","status":` + caughtUpStatus + `}`}},
 		{name: "a child that could not be started", check: &scriptedResponse{err: io.ErrUnexpectedEOF}, want: DriftAdviceFailed},
 		{name: "an instant already past", notAfter: time.Now().Add(-time.Second).UTC().Format(time.RFC3339Nano), want: DriftAdviceTimedOut},
 		{name: "an instant that is no instant", notAfter: "soon", want: DriftAdviceFailed},
@@ -221,6 +227,125 @@ func TestADriftCheckForTheReviewerNeverFailsTheRead(t *testing.T) {
 		}
 		if elapsed := time.Since(started); elapsed > 30*time.Second {
 			t.Fatalf("the read took %s, want it over soon after the bound", elapsed)
+		}
+	})
+}
+
+// ptahCleanupGrace is devclean.CleanupGrace in the pinned Ptah, v0.35.2: how
+// long Ptah keeps emptying the shadow after its context was canceled.
+const ptahCleanupGrace = 30 * time.Second
+
+// The stop delay outlasts Ptah's cleanup grace, with time left for Ptah to exit
+// once the cleanup is over.
+func TestTheDriftCheckStopDelayOutlastsPtahsCleanupGrace(t *testing.T) {
+	t.Parallel()
+	if margin := DriftAdviceStopDelay - ptahCleanupGrace; margin < 10*time.Second {
+		t.Fatalf("DriftAdviceStopDelay = %s leaves %s past Ptah's %s cleanup grace, want at least 10s", DriftAdviceStopDelay, margin, ptahCleanupGrace)
+	}
+	if ChildStopDelay(DefaultTerminationGracePeriod) >= DriftAdviceStopDelay {
+		t.Fatalf("the ordinary stop delay %s is no shorter than the check's %s", ChildStopDelay(DefaultTerminationGracePeriod), DriftAdviceStopDelay)
+	}
+}
+
+// A check stopped at its bound is not killed at the Pod's ordinary stop delay:
+// Ptah empties the shadow after SIGTERM, and a kill inside its cleanup grace
+// leaves the replay there for the Apply's check to refuse. A Pod that is
+// terminating stops the check within the ordinary delay, which is what the
+// Pod's grace leaves room for. The child is real, since a signal is a property
+// of a process.
+func TestAStoppedDriftCheckForTheReviewerIsNotKilledBeforeItsStopDelay(t *testing.T) {
+	t.Parallel()
+	const ordinary, advisory = 100 * time.Millisecond, 2 * time.Second
+	config := func(child testChild, environment []string) Config {
+		return Config{
+			Operation:            OperationMigrationHistory,
+			Environment:          append(environment, child.spec.Env...),
+			PtahBinary:           child.spec.Path,
+			Executor:             OSExecutor{StopDelay: ordinary},
+			DriftAdviceStopDelay: advisory,
+		}
+	}
+	t.Run("at its bound", func(t *testing.T) {
+		t.Parallel()
+		child := newTestChild(t, childAdviceIgnoresTerm)
+		notAfter := time.Now().Add(1500 * time.Millisecond)
+		result := Run(context.Background(), config(child, adviceEnvironment(t, "advice-stop-delay", notAfter)))
+		stopped := time.Since(notAfter)
+		requireAdviceFrame(t, result, "advice-stop-delay")
+		if result.DriftAdvice == nil || result.DriftAdvice.NotChecked != DriftAdviceTimedOut {
+			t.Fatalf("DriftAdvice = %+v, want the check stopped at its bound", result.DriftAdvice)
+		}
+		if !child.sawTerm() {
+			t.Fatal("the check never received SIGTERM, so it had no chance to empty the shadow")
+		}
+		if stopped < advisory {
+			t.Fatalf("the check was killed %s after its bound, before its %s stop delay", stopped, advisory)
+		}
+		// The child sleeps a minute after SIGTERM, so a return well inside
+		// that is a kill rather than a wait.
+		if stopped > 30*time.Second {
+			t.Fatalf("the check outlived its stop delay by %s", stopped-advisory)
+		}
+	})
+	t.Run("in a Pod that is terminating", func(t *testing.T) {
+		t.Parallel()
+		child := newTestChild(t, childAdviceIgnoresTerm)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		canceled := make(chan time.Time, 1)
+		go func() {
+			// Only the dry run writes the file, so the cancel reaches it and
+			// not the status child.
+			for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+				if _, err := os.Stat(child.ready); err == nil {
+					break
+				}
+			}
+			canceled <- time.Now()
+			cancel()
+		}()
+		result := Run(ctx, config(child, adviceEnvironment(t, "advice-pod-stopped", time.Now().Add(time.Hour))))
+		stopped := time.Since(<-canceled)
+		if !child.sawTerm() {
+			t.Fatal("the check never received SIGTERM before the kill")
+		}
+		if result.DriftAdvice == nil || result.DriftAdvice.NotChecked != DriftAdviceFailed {
+			t.Fatalf("DriftAdvice = %+v, want a check that did not finish", result.DriftAdvice)
+		}
+		if stopped < ordinary || stopped >= advisory {
+			t.Fatalf("the check was killed %s after the Pod's stop, want the ordinary %s delay and not the %s one", stopped, ordinary, advisory)
+		}
+	})
+	t.Run("in a Pod that starts terminating while the check stops", func(t *testing.T) {
+		t.Parallel()
+		// A delay long enough that what is left of it after the cancel cannot
+		// pass for the ordinary one.
+		const advisory = 10 * time.Second
+		child := newTestChild(t, childAdviceIgnoresTerm)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		notAfter := time.Now().Add(1500 * time.Millisecond)
+		canceled := make(chan time.Time, 1)
+		go func() {
+			// The child notes SIGTERM at the bound; the Pod starts terminating
+			// after that.
+			child.awaitTerm()
+			canceled <- time.Now()
+			cancel()
+		}()
+		late := config(child, adviceEnvironment(t, "advice-pod-stopped-late", notAfter))
+		late.DriftAdviceStopDelay = advisory
+		result := Run(ctx, late)
+		stopped := time.Since(<-canceled)
+		if !child.sawTerm() {
+			t.Fatal("the check never received SIGTERM at its bound")
+		}
+		if result.DriftAdvice == nil || result.DriftAdvice.Check != nil {
+			t.Fatalf("DriftAdvice = %+v, want a check that did not finish", result.DriftAdvice)
+		}
+		if stopped < ordinary || stopped >= advisory/2 {
+			t.Fatalf("the check was killed %s after the Pod's stop, want the ordinary %s delay and not what is left of the %s one",
+				stopped, ordinary, advisory)
 		}
 	})
 }

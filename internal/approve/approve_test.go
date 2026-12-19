@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -996,11 +997,16 @@ func TestLoadShowsNoPlanUnderAnotherPlansIdentity(t *testing.T) {
 // advice shows no drift line.
 func TestRenderReviewShowsTheDriftAdvice(t *testing.T) {
 	t.Parallel()
-	review := func(t *testing.T, advice *operatorv1alpha1.MigrationDriftAdvice) string {
+	review := func(t *testing.T, advice *operatorv1alpha1.MigrationDriftAdvice, later func(*operatorv1alpha1.PtahMigrationPlan) *operatorv1alpha1.MigrationDriftAdviceRecord) (string, *operatorv1alpha1.PtahMigrationPlan) {
 		t.Helper()
-		api := planreadtest.NewClient(t, waitingMigration(func(_ *operatorv1alpha1.PtahMigration, p *operatorv1alpha1.PtahMigrationPlan) {
+		var plan *operatorv1alpha1.PtahMigrationPlan
+		api := planreadtest.NewClient(t, waitingMigration(func(m *operatorv1alpha1.PtahMigration, p *operatorv1alpha1.PtahMigrationPlan) {
 			p.Spec.ShadowIdentityDigest = "sha256:" + strings.Repeat("5", 64)
 			p.Spec.DriftAdvice = advice
+			if later != nil {
+				m.Status.LatestDriftAdvice = later(p)
+			}
+			plan = p
 		})...)
 		loaded, err := approve.Load(context.Background(), api, approve.Migration, "application", "shipments")
 		if err != nil {
@@ -1010,21 +1016,67 @@ func TestRenderReviewShowsTheDriftAdvice(t *testing.T) {
 		if err := approve.RenderReview(&out, loaded); err != nil {
 			t.Fatalf("RenderReview() error = %v", err)
 		}
-		return out.String()
+		return out.String(), plan
 	}
 	t.Run("drifted", func(t *testing.T) {
 		t.Parallel()
-		text := review(t, &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceDrifted, Findings: 2})
-		want := "\nDrift check when the plan was published: Drifted: 2 differences between the database's schema and " +
+		text, plan := review(t, &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceDrifted, Findings: 2}, nil)
+		want := "\nDrift check when the plan was published, " + plan.Spec.CreatedAt.UTC().Format(time.RFC3339) + ": " +
+			"Drifted: 2 differences between the database's schema and " +
 			"the one its applied migrations produce. An Apply that meets this schema stops before it runs anything.\n" +
 			statusview.DriftAdviceNotice + "\n"
 		if !strings.Contains(text, want) {
 			t.Fatalf("RenderReview() wrote\n%s\nmissing %q", text, want)
 		}
 	})
+	t.Run("a check that timed out warns about the shadow", func(t *testing.T) {
+		t.Parallel()
+		text, _ := review(t, &operatorv1alpha1.MigrationDriftAdvice{
+			Outcome: operatorv1alpha1.MigrationDriftAdviceNotChecked, Reason: operatorv1alpha1.MigrationDriftAdviceTimedOut,
+		}, nil)
+		for _, want := range []string{
+			"The shadow database may still hold what it replayed",
+			"Ptah gives its own cleanup 30 seconds, and emptying a large shadow can take minutes",
+			"An Apply's check refuses a shadow that holds anything, with ShadowDatabaseUnavailable, until a person empties it.",
+		} {
+			if !strings.Contains(text, want) {
+				t.Fatalf("RenderReview() wrote\n%s\nmissing %q", text, want)
+			}
+		}
+	})
+	t.Run("a later read's check of the same plan", func(t *testing.T) {
+		t.Parallel()
+		var record *operatorv1alpha1.MigrationDriftAdviceRecord
+		text, _ := review(t, &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceClean},
+			func(p *operatorv1alpha1.PtahMigrationPlan) *operatorv1alpha1.MigrationDriftAdviceRecord {
+				record = &operatorv1alpha1.MigrationDriftAdviceRecord{
+					CheckedAt: metav1.NewTime(p.Spec.CreatedAt.Add(time.Hour)), PlanName: p.Name,
+					Advice: operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceDrifted, Findings: 1},
+				}
+				return record
+			})
+		want := "\nDrift check of a later read, " + record.CheckedAt.UTC().Format(time.RFC3339) + ": " +
+			statusview.DriftAdvice(&record.Advice) + "\n" + statusview.DriftAdviceNotice + "\n"
+		if !strings.Contains(text, want) {
+			t.Fatalf("RenderReview() wrote\n%s\nmissing %q", text, want)
+		}
+	})
+	t.Run("the publishing read's own check is not shown twice", func(t *testing.T) {
+		t.Parallel()
+		text, _ := review(t, &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceClean},
+			func(p *operatorv1alpha1.PtahMigrationPlan) *operatorv1alpha1.MigrationDriftAdviceRecord {
+				return &operatorv1alpha1.MigrationDriftAdviceRecord{
+					CheckedAt: p.Spec.CreatedAt, PlanName: p.Name,
+					Advice: operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceClean},
+				}
+			})
+		if strings.Contains(text, "later read") {
+			t.Fatalf("RenderReview() wrote a later read for the publishing read's own check:\n%s", text)
+		}
+	})
 	t.Run("no advice", func(t *testing.T) {
 		t.Parallel()
-		if text := review(t, nil); strings.Contains(text, "Drift check") {
+		if text, _ := review(t, nil, nil); strings.Contains(text, "Drift check") {
 			t.Fatalf("RenderReview() wrote a drift line for a plan without advice:\n%s", text)
 		}
 	})

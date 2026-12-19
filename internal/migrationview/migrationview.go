@@ -116,6 +116,10 @@ type PlanView struct {
 	// ran for the reviewer found, as the plan records it. It authorizes
 	// nothing.
 	DriftAdvice *operatorv1alpha1.MigrationDriftAdvice `json:"driftAdvice,omitempty"`
+	// LaterDriftAdvice is the drift check of a history read that found this
+	// plan after the read that published it, as the PtahMigration's status
+	// records it, and absent when there is none. It authorizes nothing either.
+	LaterDriftAdvice *operatorv1alpha1.MigrationDriftAdviceRecord `json:"laterDriftAdvice,omitempty"`
 }
 
 // PlannedRepeatableView is one repeatable migration the plan runs: its
@@ -297,6 +301,9 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 		return View{}, err
 	}
 	view.Plan = planOf(plan)
+	if view.Plan != nil {
+		view.Plan.LaterDriftAdvice = statusview.LaterDriftAdvice(migration.Status.LatestDriftAdvice, plan.Name, plan.Spec.CreatedAt).DeepCopy()
+	}
 	view.Approvals, view.ApprovalsUnreadable = approvalsOf(ctx, reader, migration, plan)
 	view.Acknowledgments, view.AcknowledgmentsUnreadable = acknowledgmentsOf(ctx, reader, migration)
 	if details {

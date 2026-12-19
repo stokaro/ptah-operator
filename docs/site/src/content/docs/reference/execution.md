@@ -527,9 +527,11 @@ database of yours. A migration read holds no Lease either.
 The drift check a History read runs for the reviewer is a dry run, and it
 creates nothing on the target either. Measured with the pinned image on
 PostgreSQL, it takes no migration lock, and a target without the revision table
-still has none after it. It writes only to the shadow. The runner gives it its
-own deadline, before half the Job's `activeDeadlineSeconds`, and the read's
-result never depends on it
+still has none after it. It writes only to the shadow. The runner stops it at
+its own bound with SIGTERM and kills it 45 seconds later if it is still
+running, which leaves Ptah its 30-second cleanup of the shadow and ends the
+check by half the Job's `activeDeadlineSeconds`. The read's result never
+depends on it
 ([What the reviewer sees before approving](../../use/migrations/#drift-advice)).
 
 The comparison asks the server to spell some things itself. On PostgreSQL it

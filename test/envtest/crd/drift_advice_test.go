@@ -1,10 +1,12 @@
 package crd_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // driftAdvisedPlanBase is a plan that binds a shadow and carries the advice
@@ -158,4 +160,62 @@ func TestAPlanStoresEachDriftAdvice(t *testing.T) {
 			}
 		})
 	}
+}
+
+// status.latestDriftAdvice holds the advice of the latest history read to run
+// the check to the rules a plan's advice keeps, and names the plan and the
+// time of the read. The controller writes it through the status subresource.
+func TestAMigrationRecordsItsLatestDriftAdvice(t *testing.T) {
+	plane.Require(t)
+	t.Parallel()
+
+	namespace := newNamespace(t, "latest-drift-advice")
+	object := migrationBase(namespace)()
+	if err := api.Create(context.Background(), object); err != nil {
+		t.Fatalf("store PtahMigration %s: %v", object.GetName(), err)
+	}
+	record := func() map[string]any {
+		return map[string]any{
+			"checkedAt": "2026-11-20T10:00:00Z",
+			"planName":  "ptah-mplan-19581e27de7ced00ff1ce50b",
+			"advice":    map[string]any{"outcome": "Drifted", "findings": int64(2), "replayed": int64(12)},
+		}
+	}
+	for _, test := range []struct {
+		name   string
+		mutate func(map[string]any)
+		want   cause
+	}{
+		{name: "no time", mutate: func(r map[string]any) { delete(r, "checkedAt") }, want: cause{"status.latestDriftAdvice.checkedAt", "Required value"}},
+		{name: "no plan", mutate: func(r map[string]any) { delete(r, "planName") }, want: cause{"status.latestDriftAdvice.planName", "Required value"}},
+		{name: "an empty plan name", mutate: func(r map[string]any) { r["planName"] = "" }, want: cause{"status.latestDriftAdvice.planName", "at least 1"}},
+		{
+			name: "a plan name past its bound", mutate: func(r map[string]any) { r["planName"] = strings.Repeat("p", 254) },
+			want: cause{"status.latestDriftAdvice.planName", "Too long"},
+		},
+		{name: "no advice", mutate: func(r map[string]any) { delete(r, "advice") }, want: cause{"status.latestDriftAdvice.advice", "Required value"}},
+		{
+			name: "advice a plan would refuse", mutate: func(r map[string]any) { r["advice"] = map[string]any{"outcome": "NotChecked"} },
+			want: cause{"status.latestDriftAdvice.advice", "reason is set exactly when outcome is NotChecked"},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			observed := reread(t, object)
+			value := record()
+			test.mutate(value)
+			set(t, observed, value, "status", "latestDriftAdvice")
+			if mismatch := refusalMismatch(api.Status().Update(context.Background(), observed, client.DryRunAll), test.want); mismatch != nil {
+				t.Fatal(mismatch)
+			}
+		})
+	}
+	t.Run("a record the controller writes", func(t *testing.T) {
+		t.Parallel()
+		observed := reread(t, object)
+		set(t, observed, record(), "status", "latestDriftAdvice")
+		if err := api.Status().Update(context.Background(), observed, client.DryRunAll); err != nil {
+			t.Fatalf("the API server refused the record: %v", err)
+		}
+	})
 }

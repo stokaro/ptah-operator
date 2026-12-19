@@ -5,7 +5,7 @@ metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
     operator.ptah.run/crd-schema-version: "29"
-    operator.ptah.run/crd-schema-digest: "sha256:ff5484865ef6f7e5d57639c6bd522b82e966657844fa2e8d64d67716d3684d05"
+    operator.ptah.run/crd-schema-digest: "sha256:fc96a177045536c3e41bc56a9ec2df975c90b51ba308147a13a887badad6abd8"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahmigrations.operator.ptah.run
 spec:
@@ -2835,6 +2835,77 @@ spec:
                 required:
                 - outcome
                 - startedAt
+                type: object
+              latestDriftAdvice:
+                properties:
+                  advice:
+                    properties:
+                      checkReason:
+                        maxLength: 64
+                        pattern: ^[a-z][a-z0-9_-]*$
+                        type: string
+                      checkStage:
+                        maxLength: 64
+                        pattern: ^[a-z][a-z0-9_-]*$
+                        type: string
+                      findings:
+                        format: int32
+                        maximum: 1048576
+                        minimum: 1
+                        type: integer
+                      outcome:
+                        enum:
+                        - Clean
+                        - Drifted
+                        - NotChecked
+                        type: string
+                      reason:
+                        enum:
+                        - NotRequested
+                        - TimedOut
+                        - CheckFailed
+                        - HistoryMoved
+                        - ShadowDatabaseUnavailable
+                        - DriftCheckUnsupported
+                        type: string
+                      replayed:
+                        format: int32
+                        maximum: 1048576
+                        minimum: 1
+                        type: integer
+                      replayedRepeatables:
+                        format: int32
+                        maximum: 1048576
+                        minimum: 1
+                        type: integer
+                    required:
+                    - outcome
+                    type: object
+                    x-kubernetes-validations:
+                    - message: reason is set exactly when outcome is NotChecked
+                      rule: (self.outcome == 'NotChecked') == has(self.reason)
+                    - message: a Drifted check found at least one difference
+                      rule: self.outcome != 'Drifted' || (has(self.findings) && self.findings
+                        > 0)
+                    - message: checkStage and checkReason are set exactly when reason
+                        is ShadowDatabaseUnavailable or DriftCheckUnsupported
+                      rule: (has(self.reason) && (self.reason == 'ShadowDatabaseUnavailable'
+                        || self.reason == 'DriftCheckUnsupported')) == (has(self.checkStage)
+                        && has(self.checkReason))
+                    - message: findings are counted only by a Drifted check or one
+                        Ptah could not decide
+                      rule: self.outcome == 'Drifted' || has(self.checkStage) || !has(self.findings)
+                  checkedAt:
+                    format: date-time
+                    type: string
+                  planName:
+                    maxLength: 253
+                    minLength: 1
+                    type: string
+                required:
+                - advice
+                - checkedAt
+                - planName
                 type: object
               nextReconciliationTime:
                 format: date-time

@@ -1,6 +1,7 @@
 package workload
 
 import (
+	"cmp"
 	"encoding/json"
 	"reflect"
 	"slices"
@@ -436,7 +437,7 @@ func TestBuildMigrationAsksForTheDriftCheckForTheReviewerFromTheClaim(t *testing
 		t.Fatal(err)
 	}
 	// Half of 900 seconds, less the 30-second grace, after the claim.
-	want := advised.StartedAt.Add(420 * time.Second).UTC().Format(time.RFC3339Nano)
+	want := advised.StartedAt.Add(405 * time.Second).UTC().Format(time.RFC3339Nano)
 	if got := requireEnv(t, job, runner.EnvDriftAdviceNotAfter).Value; got != want {
 		t.Fatalf("%s = %q, want %q", runner.EnvDriftAdviceNotAfter, got, want)
 	}
@@ -469,9 +470,10 @@ func TestBuildMigrationAsksForTheDriftCheckForTheReviewerFromTheClaim(t *testing
 	}
 }
 
-// The check's instant follows the time a claim may first be dispatched, and
-// leaves more than half the Job's deadline for the read's result.
-func TestDriftAdviceNotAfterLeavesMoreThanHalfTheDeadline(t *testing.T) {
+// The check's instant follows the time a claim may first be dispatched, and a
+// check stopped there and killed only after its stop delay is over by half the
+// Job's deadline, which leaves the other half for the read's result.
+func TestDriftAdviceNotAfterLeavesHalfTheDeadline(t *testing.T) {
 	t.Parallel()
 	started := time.Date(2026, 8, 30, 12, 0, 0, 0, time.UTC)
 	retry := metav1.NewTime(started.Add(10 * time.Minute))
@@ -481,10 +483,10 @@ func TestDriftAdviceNotAfterLeavesMoreThanHalfTheDeadline(t *testing.T) {
 		deadline int64
 		want     time.Time
 	}{
-		{name: "the default deadline", want: started.Add(420 * time.Second)},
-		{name: "a deadline of an hour", deadline: 3600, want: started.Add(1770 * time.Second)},
-		{name: "a retry dispatched later", retry: &retry, deadline: 900, want: retry.Add(420 * time.Second)},
-		{name: "a deadline too short to leave time", deadline: 30, want: started.Add(-15 * time.Second)},
+		{name: "the default deadline", want: started.Add(405 * time.Second)},
+		{name: "a deadline of an hour", deadline: 3600, want: started.Add(1755 * time.Second)},
+		{name: "a retry dispatched later", retry: &retry, deadline: 900, want: retry.Add(405 * time.Second)},
+		{name: "a deadline too short to leave time", deadline: 30, want: started.Add(-30 * time.Second)},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -492,6 +494,13 @@ func TestDriftAdviceNotAfterLeavesMoreThanHalfTheDeadline(t *testing.T) {
 			got := DriftAdviceNotAfter(operation, operatorv1alpha1.ExecutionSpec{ActiveDeadlineSeconds: row.deadline})
 			if !got.Equal(row.want) {
 				t.Fatalf("DriftAdviceNotAfter() = %s, want %s", got, row.want)
+			}
+			dispatchable, deadline := started, time.Duration(cmp.Or(row.deadline, 900))*time.Second
+			if row.retry != nil {
+				dispatchable = row.retry.Time
+			}
+			if killed := got.Add(runner.DriftAdviceStopDelay); killed.After(dispatchable.Add(deadline / 2)) {
+				t.Fatalf("a check stopped at %s is killed at %s, after half the deadline", got, killed)
 			}
 		})
 	}

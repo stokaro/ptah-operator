@@ -1,6 +1,7 @@
 package runnerharness_test
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path"
@@ -484,6 +485,12 @@ func migrationFailures(t *testing.T, l *lab) {
 // selector deeper than the URL's scope is one Ptah refuses at stage scope. A
 // policy no migration creates is left out by a selector that names it through
 // its table, and stops the run as drift under one that names it by its schema.
+//
+// The MySQL rows hold the history read's own check to the same history as
+// the read before it, on an engine whose revision table records its times
+// itself. Their shadow is on the second MySQL server, as the documentation
+// asks: a shadow on the target's server is one its login could drop the
+// target from.
 func driftChecks(t *testing.T, l *lab) {
 	t.Helper()
 	// The lab's URL names no search_path, so Ptah reads every schema and a
@@ -502,6 +509,8 @@ func driftChecks(t *testing.T, l *lab) {
 	}
 	for _, row := range []struct {
 		name, stored string
+		// engine is the target's engine, PostgreSQL when empty.
+		engine string
 		// change is what happens to the two databases after the unchecked
 		// run and before the checked one.
 		change  func(t *testing.T, target, shadow string)
@@ -559,21 +568,40 @@ func driftChecks(t *testing.T, l *lab) {
 				l.sql(t, enginePostgres, shadow, "CREATE TABLE left_behind (id INTEGER PRIMARY KEY)")
 			},
 		},
+		{name: "drift-clean-mysql", engine: engineMySQL, change: func(*testing.T, string, string) {}, advised: dataplane.MigrationDriftClean},
+		{
+			name: "drift-drifted-mysql", engine: engineMySQL, code: "child_exit", advised: dataplane.MigrationDriftDrifted,
+			change: func(t *testing.T, target, _ string) {
+				l.sql(t, engineMySQL, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname VARCHAR(64)")
+			},
+		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
+			engine := cmp.Or(row.engine, enginePostgres)
 			family := "migrations-" + row.name
 			database := "harness_" + strings.ReplaceAll(row.name, "-", "_")
-			l.createDatabase(t, enginePostgres, database)
-			l.createDatabase(t, enginePostgres, database+"_shadow")
-			older := l.publish(t, "migrations", "migrations/"+family, "v1", "--migrations-dir", "/fixtures/migrations-older-postgresql")
-			run := l.newMigration(t, family, enginePostgres, l.databaseURL(enginePostgres, database), ociSource(older))
+			l.createDatabase(t, engine, database)
+			shadowURL := l.databaseURL(engine, database+"_shadow")
+			if engine == engineMySQL {
+				l.createDatabaseOn(t, mysqlModeHost, engine, database+"_shadow")
+				shadowURL = "mysql://root:" + l.databasePassword + "@" + mysqlModeHost + ":3306/" + database + "_shadow"
+			} else {
+				l.createDatabase(t, engine, database+"_shadow")
+			}
+			older := l.publish(t, "migrations", "migrations/"+family, "v1", "--migrations-dir", "/fixtures/migrations-older-"+engineFile(engine))
+			run := l.newMigration(t, family, engine, l.databaseURL(engine, database), ociSource(older))
 			run.resolve("resolve-v1")
 			run.applyPlanned("apply-v1", pending(t, family, run.history("history-v1")))
 
-			current := l.publish(t, "migrations", "migrations/"+family, "v2", "--migrations-dir", "/fixtures/migrations-postgresql")
+			current := l.publish(t, "migrations", "migrations/"+family, "v2", "--migrations-dir", "/fixtures/migrations-"+engineFile(engine))
 			run.migration.Spec.Artifact = ociSource(current)
-			run.checkDrift(l.databaseURL(enginePostgres, database+"_shadow"))
+			run.checkDrift(shadowURL)
+			// The API's default rather than the lab's 300 seconds. The read's
+			// check is bounded from its claim, before half the deadline, and a
+			// row is claimed before it waits for a container slot: at 300 the
+			// bound left about a minute and a half for the wait and the replay.
+			run.migration.Spec.Execution.ActiveDeadlineSeconds = 900
 			run.migration.Spec.Policy.DriftCheck.Exclude = row.exclude
 			row.change(t, database, database+"_shadow")
 			run.resolve("resolve-v2")

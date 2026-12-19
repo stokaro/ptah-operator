@@ -903,7 +903,11 @@ func (r *MigrationReconciler) claimMigration(
 		operation.Target = new(databaseTargetBinding(migration.Spec.Target))
 		// Decided once, here, so the Job this claim builds and every rebuild
 		// of it agree, and a retry of the claim keeps it.
-		operation.DriftAdvice = r.migrationAsksForDriftAdvice(ctx, migration)
+		asks, askErr := r.migrationAsksForDriftAdvice(ctx, migration)
+		if askErr != nil {
+			return ctrl.Result{}, askErr
+		}
+		operation.DriftAdvice = asks
 	}
 	if r.Jobs == nil {
 		return r.claimRefused(ctx, migration, errors.New("Job builder is not configured"))
@@ -1746,6 +1750,16 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		planned := migration.DeepCopy()
 		if err := r.publishMigrationPlan(ctx, migration, *pendingPlanReport, pendingDriftAdvice); err != nil {
 			return r.migrationOperationFailure(ctx, migration, err)
+		}
+		// In the write that names the plan: a plan found already published
+		// keeps the advice of the read that published it, and this read's own
+		// check would be lost.
+		if operation.DriftAdvice && pendingDriftAdvice != nil {
+			migration.Status.LatestDriftAdvice = &operatorv1alpha1.MigrationDriftAdviceRecord{
+				CheckedAt: migration.Status.History.ObservedAt,
+				PlanName:  migration.Status.Plan.Name,
+				Advice:    *pendingDriftAdvice.DeepCopy(),
+			}
 		}
 		// Before the status names the plan, for the reason a refusal does. A pass
 		// that stops here finds the old plan's evidence moved and reads again.

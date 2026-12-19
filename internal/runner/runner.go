@@ -47,6 +47,9 @@ type Config struct {
 	Executor       Executor
 	TempDir        string
 	Clock          func() time.Time
+	// DriftAdviceStopDelay replaces DriftAdviceStopDelay when positive, so a
+	// test can watch the delay pass without waiting out Ptah's grace.
+	DriftAdviceStopDelay time.Duration
 }
 
 type commandOutcome struct {

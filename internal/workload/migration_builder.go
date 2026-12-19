@@ -402,21 +402,21 @@ func withDriftExclude(environment []corev1.EnvVar, check *operatorv1alpha1.Migra
 }
 
 // DriftAdviceNotAfter is the instant the drift check a history read runs for
-// the reviewer has to be over by: half the Job's deadline after the claim may
-// first be dispatched, less the Pod's termination grace. The Job is created no
-// earlier than that, so its deadline counts from no earlier either, and a check
-// still running at the instant is stopped within the runner's stop delay,
-// which is shorter than the grace. More than half the deadline is left for the
-// read's result, so a check that runs out of time cannot take the read with
-// it. A deadline too short to leave any time asks for a check that reports
-// TimedOut without starting.
+// the reviewer is stopped at: half the Job's deadline after the claim may
+// first be dispatched, less runner.DriftAdviceStopDelay. The Job is created no
+// earlier than that, so its deadline counts from no earlier either. A check
+// still running at the instant gets SIGTERM, and is killed if it must be by
+// half the deadline, after Ptah had its whole cleanup grace to empty the
+// shadow. Half the deadline is left for the read's result, so a check that
+// runs out of time cannot take the read with it. A deadline too short to
+// leave any time asks for a check that reports TimedOut without starting.
 func DriftAdviceNotAfter(operation operatorv1alpha1.MigrationOperationStatus, execution operatorv1alpha1.ExecutionSpec) time.Time {
 	dispatchable := operation.StartedAt.Time
 	if operation.RetryNotBefore != nil && operation.RetryNotBefore.After(dispatchable) {
 		dispatchable = operation.RetryNotBefore.Time
 	}
 	deadline := time.Duration(activeDeadlineSeconds(execution)) * time.Second
-	return dispatchable.Add(deadline/2 - runner.DefaultTerminationGracePeriod)
+	return dispatchable.Add(deadline/2 - runner.DriftAdviceStopDelay)
 }
 
 // MigrationSequenceDigest is fingerprint.MigrationSequenceDigest over a plan's

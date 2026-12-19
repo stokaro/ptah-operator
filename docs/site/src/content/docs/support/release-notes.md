@@ -33,11 +33,20 @@ it.
   The plan records the result in `spec.driftAdvice`: `Clean`, `Drifted` with
   a count of differences, or `NotChecked` with a reason. The advice authorizes
   nothing, and the Apply still checks under the lock. A check that fails or
-  runs out of its bound, which ends before half the read's Job deadline, never
-  fails the read. `kubectl ptah migration` and `kubectl ptah approve` print
-  the advice, and `kubectl get ptahmigrationplans` shows its outcome in the
-  `Drift` column. Such a read replays the applied history into the shadow
-  once more, so it takes longer than a read without one. See
+  runs out of its bound never fails the read. A check stopped at its bound is
+  killed only 45 seconds later, after Ptah's own 30-second cleanup of the
+  shadow, and is over by half the read's Job deadline. A large shadow can
+  still hold its replay then, and the Apply's check refuses that shadow until
+  a person empties it; the `TimedOut` advice says so. A later read that finds
+  the same plan keeps its own check in the PtahMigration's
+  `status.latestDriftAdvice`, and `kubectl ptah migration` and
+  `kubectl ptah approve` print the plan's advice with the plan's `createdAt`
+  and, when it is newer, that later check with its time.
+  `kubectl get ptahmigrationplans` shows the plan's outcome in the `Drift`
+  column. Such a read replays the applied history into the shadow once more,
+  so it takes longer than a read without one. A read of a resource that
+  carries an unresolved run, or whose earlier History Job a suspension left
+  running, does not check. See
   [What the reviewer sees before approving](../../use/migrations/#drift-advice).
 
 ## 0.2.21
