@@ -2557,7 +2557,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		r.event(schema, corev1.EventTypeWarning, "DriftUndecided", "%s", bounded(undecided, 512))
 	}
 	if len(unmatched) != 0 {
-		r.event(schema, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+		r.event(schema, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
 			bounded(unmatchedExcludeMessage("spec.policy.exclude", unmatched), 512))
 	}
 	if planEnded != nil {

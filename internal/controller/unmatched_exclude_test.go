@@ -77,7 +77,7 @@ func unmatchedWarnings(recorder *record.FakeRecorder) []string {
 	for {
 		select {
 		case event := <-recorder.Events:
-			if strings.HasPrefix(event, corev1.EventTypeWarning+" "+ReasonExcludeMatchedNothing+" ") {
+			if strings.HasPrefix(event, corev1.EventTypeWarning+" ExcludeMatchedNothing ") {
 				warnings = append(warnings, event)
 			}
 		default:
@@ -137,7 +137,7 @@ func TestAPlanRecordsTheExcludeSelectorsThatMatchedNothing(t *testing.T) {
 	}
 	warnings := unmatchedWarnings(recorder)
 	if len(warnings) != 1 || !strings.Contains(warnings[0], `"audit.*"`) || strings.Contains(warnings[0], "differs_notes") {
-		t.Fatalf("Warnings = %q, want one %s naming audit.* alone", warnings, ReasonExcludeMatchedNothing)
+		t.Fatalf("Warnings = %q, want one ExcludeMatchedNothing naming audit.* alone", warnings)
 	}
 
 	reached := stored.Status.NextReconciliationTime.Add(time.Second)

@@ -11,11 +11,6 @@ import (
 	"github.com/stokaro/ptah-operator/internal/runner"
 )
 
-// ReasonExcludeMatchedNothing is the reason of the Warning Event a resource
-// gets each time a read finds exclude selectors of its own spec that matched
-// no object.
-const ReasonExcludeMatchedNothing = "ExcludeMatchedNothing"
-
 // unmatchedWithin holds the selectors a result lists as matching nothing to the
 // ones the operation was given. The runner holds them to what it passed; this
 // is the manager's own check that the list names the spec it is recorded on.

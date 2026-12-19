@@ -802,7 +802,7 @@ func (r *MigrationReconciler) recordMigrationRun(
 	r.event(migration, migrationRunEventType(outcome), "MigrationRunFinished", "%s: %s", outcome,
 		bounded(message, migrationRunEventBytes))
 	if len(run.unmatchedDriftExclude) != 0 {
-		r.event(migration, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+		r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
 			bounded(unmatchedExcludeMessage("spec.policy.driftCheck.exclude", run.unmatchedDriftExclude), 512))
 	}
 	r.observeMigrationRun(operation, outcome)

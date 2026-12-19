@@ -1770,7 +1770,7 @@ func (r *MigrationReconciler) consumeMigrationResult(
 			return ctrl.Result{}, err
 		}
 		if operation.DriftAdvice && pendingDriftAdvice != nil && len(pendingDriftAdvice.UnmatchedExclude) != 0 {
-			r.event(migration, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+			r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
 				bounded(unmatchedExcludeMessage("spec.policy.driftCheck.exclude", pendingDriftAdvice.UnmatchedExclude), 512))
 		}
 	}

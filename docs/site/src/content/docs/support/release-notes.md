@@ -30,9 +30,10 @@ the target URL sets `client_connection_check_interval=0`. A script or alert
 that finds a failing schema read by `status.phase` `Failed` has to read the
 `ReconciliationFailed` condition or `status.activeOperation.attempt` instead:
 a read that is tried again keeps the phase of its claim.
-A migration plan may carry drift advice, and a schema's drift summary takes
-the categories Ptah v0.44.0 adds, so the CRD schema version moves from 28 to
-30. Once this release's hook has updated the
+A migration plan may carry drift advice, a schema's drift summary takes
+the categories Ptah v0.44.0 adds, and four resources gain a list of exclude
+selectors that matched nothing, so the CRD schema version moves from 28 to
+31. Once this release's hook has updated the
 CRDs, 0.2.21's CRD hook refuses [a rollback](../../use/operations/#rollback)
 to 0.2.21, since they are newer than 0.2.21 reads. The controller-state
 version and the runner protocol are those of 0.2.21. A history read that
@@ -124,6 +125,15 @@ partitioning, or exclude the table, first.
   report names such a table under the destructive category `removals_blocked`;
   an Observe reads drift with no selection, so it reports the table under
   `tables_removed`.
+- **An exclude selector that matches nothing is recorded.** Ptah v0.44.0
+  lists each selector that matched no object, and a selector like that
+  excludes nothing. A `PtahSchema` records the list its latest Plan found in
+  `status.target.unmatchedExclude`, and a plan it publishes records it in
+  `spec.unmatchedExclude`, outside the fingerprint. A `PtahMigration` records
+  its drift check's list in `status.lastRun.unmatchedDriftExclude`, and the
+  check a history read runs for the reviewer in `driftAdvice.unmatchedExclude`.
+  Each new list is a Warning Event with reason `ExcludeMatchedNothing` that
+  names the selectors.
 - **The drift summary takes four more categories.** `removals_blocked`,
   `constraints_disabled`, `denies_added` and `denies_removed` are published in
   `status.target.driftFindings`. The last three come from engines outside the
