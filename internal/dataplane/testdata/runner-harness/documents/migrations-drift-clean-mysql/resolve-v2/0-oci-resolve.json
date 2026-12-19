@@ -1,0 +1,7 @@
+{
+  "reference": "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql:v2",
+  "pinned_reference": "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@sha256:827cacf1676052ea72958752cc9cd9f05a82b75f610fe3025cde75ca27b3aff9",
+  "digest": "sha256:827cacf1676052ea72958752cc9cd9f05a82b75f610fe3025cde75ca27b3aff9",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 2074
+}

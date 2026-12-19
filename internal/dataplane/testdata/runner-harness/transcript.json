@@ -20476,6 +20476,518 @@
     }
   },
   {
+    "name": "migrations-drift-clean-mysql/apply",
+    "operation": "migration-apply",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/apply/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations up --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--expect-sequence",
+          "/work/ptah-expected-sequence-<random>.json",
+          "--check-drift",
+          "--run-reference=sha256:ada0b12a420204f57d2fbc30656c62260ba7ef6885db9350f53deaf40505756a"
+        ],
+        "exit": 0,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n=== MIGRATE UP ===\nDatabase: mysql://root:***@harness-mysql:3306/harness_drift_clean_mysql\nDialect: mysql\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 2\nTotal migrations: 3\nPending migrations: 1\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=2 totalMigrations=3\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database matches the schema its 2 applied migrations produce\n",
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/apply/1-migrations-up---check-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationRun": {
+        "applied": [
+          3
+        ],
+        "contract_version": 2,
+        "direction": "up",
+        "driftSummary": {
+          "outcome": "clean",
+          "replayed": 2
+        },
+        "migration_log": {
+          "written": 2
+        },
+        "outcome": "applied",
+        "planned": [
+          3
+        ],
+        "status": {
+          "contract_version": 2,
+          "current_version": 3,
+          "has_pending_changes": false,
+          "migrations": [
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "description": "Create Widgets",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 1,
+              "version_key": "1"
+            },
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "description": "Add Widget Color",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 2,
+              "version_key": "2"
+            },
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+              "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+              "description": "Recolor First Widget",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 3,
+              "version_key": "3"
+            }
+          ],
+          "pending_migrations": [],
+          "total_migrations": 3
+        }
+      },
+      "mutationStarted": true,
+      "operation": "migration-apply",
+      "operationId": "sha256:ada0b12a420204f57d2fbc30656c62260ba7ef6885db9350f53deaf40505756a",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:dcdad38ec6506db83a5a7b5847a77ea06d3c2281588845764989f12b445b9f32",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:baa5c443062d39ea339e4db8a2a08ad33936605f6d85b4c57bc8f21115cffdf5"
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/apply-v1",
+    "operation": "migration-apply",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/apply-v1/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations up",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--expect-sequence",
+          "/work/ptah-expected-sequence-<random>.json",
+          "--run-reference=sha256:ede533d015b12c72dbfcc37da71a2122d16e666683335cf4aabc02f69b0498cd"
+        ],
+        "exit": 0,
+        "stderr": "=== MIGRATE UP ===\nDatabase: mysql://root:***@harness-mysql:3306/harness_drift_clean_mysql\nDialect: mysql\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 0\nTotal migrations: 2\nPending migrations: 2\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n",
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/apply-v1/1-migrations-up.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationRun": {
+        "applied": [
+          1,
+          2
+        ],
+        "contract_version": 2,
+        "direction": "up",
+        "migration_log": {
+          "written": 4
+        },
+        "outcome": "applied",
+        "planned": [
+          1,
+          2
+        ],
+        "status": {
+          "contract_version": 2,
+          "current_version": 2,
+          "has_pending_changes": false,
+          "migrations": [
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "description": "Create Widgets",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 1,
+              "version_key": "1"
+            },
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "description": "Add Widget Color",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 2,
+              "version_key": "2"
+            }
+          ],
+          "pending_migrations": [],
+          "total_migrations": 2
+        }
+      },
+      "mutationStarted": true,
+      "operation": "migration-apply",
+      "operationId": "sha256:ede533d015b12c72dbfcc37da71a2122d16e666683335cf4aabc02f69b0498cd",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:baa5c443062d39ea339e4db8a2a08ad33936605f6d85b4c57bc8f21115cffdf5"
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/history-after",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-after/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-after/1-migrations-status.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 3,
+        "has_pending_changes": false,
+        "migrations": [
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 2,
+            "version_key": "2"
+          },
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+            "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+            "description": "Recolor First Widget",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 3,
+            "version_key": "3"
+          }
+        ],
+        "pending_migrations": [],
+        "total_migrations": 3
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:a93712ecffa55fddedc6f821e52660d361071b71b34a0aac126daeaa5ee26b38",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:dcdad38ec6506db83a5a7b5847a77ea06d3c2281588845764989f12b445b9f32",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:baa5c443062d39ea339e4db8a2a08ad33936605f6d85b4c57bc8f21115cffdf5"
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/history-pending",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-pending/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 0,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n=== DRY RUN MODE ===\nNo actual changes will be made to the database\n\n=== MIGRATE UP ===\nDatabase: mysql://root:***@harness-mysql:3306/harness_drift_clean_mysql\nDialect: mysql\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 2\nTotal migrations: 3\nPending migrations: 1\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=2 totalMigrations=3\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"[DRY RUN] Would begin transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"[DRY RUN] Would execute SQL\" correlation_id=<random> command=migrations.up sql=\"UPDATE e2e_migration_widgets SET color = 'blue' WHERE id = 1\" args=[]\ntime=<time> level=INFO msg=\"[DRY RUN] Would commit transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database matches the schema its 2 applied migrations produce\n",
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-pending/2-migrations-up---dry-run---check-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftAdvice": {
+        "check": {
+          "outcome": "clean",
+          "replayed": 2
+        }
+      },
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 2,
+        "has_pending_changes": true,
+        "migrations": [
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 2,
+            "version_key": "2"
+          },
+          {
+            "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+            "description": "Recolor First Widget",
+            "state": "pending",
+            "version": 3,
+            "version_key": "3"
+          }
+        ],
+        "pending_migrations": [
+          3
+        ],
+        "total_migrations": 3
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:9b464b6faefbecedee0276fa4e86ac8f968584f0876687ca7785993070163037",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:dcdad38ec6506db83a5a7b5847a77ea06d3c2281588845764989f12b445b9f32",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:baa5c443062d39ea339e4db8a2a08ad33936605f6d85b4c57bc8f21115cffdf5"
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/history-v1",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-v1/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/history-v1/1-migrations-status.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 0,
+        "has_pending_changes": true,
+        "migrations": [
+          {
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "state": "pending",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "state": "pending",
+            "version": 2,
+            "version_key": "2"
+          }
+        ],
+        "pending_migrations": [
+          1,
+          2
+        ],
+        "total_migrations": 2
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:bfc4906eabad6a48a15eb6ed644d2452d59e445f0ebe7a109748e95627edf0e3",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:baa5c443062d39ea339e4db8a2a08ad33936605f6d85b4c57bc8f21115cffdf5"
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/resolve-v1",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/resolve-v1/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:3e410be8ea1586c0a1586f131270cbd5ebd04e434ef6d22460278367f9923c8c",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+      "resolvedSize": 1580,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "migrations-drift-clean-mysql/resolve-v2",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql:v2",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-clean-mysql/resolve-v2/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:d00f17f583ec203da026d55c22cebcc22a2c32a79e3855a1ef89e6369f8e5d05",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/migrations/migrations-drift-clean-mysql@<digest>",
+      "resolvedSize": 2074,
+      "stdout": ""
+    }
+  },
+  {
     "name": "migrations-drift-clean-postgres/apply",
     "operation": "migration-apply",
     "source": "oci",
@@ -20983,6 +21495,541 @@
       "resolvedDigest": "<volatile>",
       "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
       "resolvedReference": "oci://harness-registry:5000/migrations/migrations-drift-clean-postgres@<digest>",
+      "resolvedSize": 2074,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/apply",
+    "operation": "migration-apply",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/apply/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations up --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--expect-sequence",
+          "/work/ptah-expected-sequence-<random>.json",
+          "--check-drift",
+          "--run-reference=sha256:bec1381b6a88d522a9cbc946017de3af9be9ba4a431e16f94a3f866d38f3a30e"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/apply/1-migrations-up---check-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 1,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "error": {
+        "code": "child_exit",
+        "message": "ptah exited with code 1"
+      },
+      "migrationRun": {
+        "contract_version": 2,
+        "direction": "up",
+        "driftSummary": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        },
+        "migration_log": {
+          "written": 0
+        },
+        "outcome": "failed",
+        "planned": [
+          3
+        ],
+        "status": {
+          "contract_version": 2,
+          "current_version": 2,
+          "has_pending_changes": true,
+          "migrations": [
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "description": "Create Widgets",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 1,
+              "version_key": "1"
+            },
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "description": "Add Widget Color",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 2,
+              "version_key": "2"
+            },
+            {
+              "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+              "description": "Recolor First Widget",
+              "state": "pending",
+              "version": 3,
+              "version_key": "3"
+            }
+          ],
+          "pending_migrations": [
+            3
+          ],
+          "total_migrations": 3
+        }
+      },
+      "mutationStarted": true,
+      "operation": "migration-apply",
+      "operationId": "sha256:bec1381b6a88d522a9cbc946017de3af9be9ba4a431e16f94a3f866d38f3a30e",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:8d1d9e869c4d443d539cc5fd0e3aac0aa51e2176a060aa603271673e1dce2a1a",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:940f6ed01eaac28dd834227da3370a7a97362de533b63257d5bb9a7f91563706"
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/apply-v1",
+    "operation": "migration-apply",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/apply-v1/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations up",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--expect-sequence",
+          "/work/ptah-expected-sequence-<random>.json",
+          "--run-reference=sha256:1f4f3c99c1469001516af98987206d1001a73d886d98f2ec208fd526e8207e9b"
+        ],
+        "exit": 0,
+        "stderr": "=== MIGRATE UP ===\nDatabase: mysql://root:***@harness-mysql:3306/harness_drift_drifted_mysql\nDialect: mysql\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 0\nTotal migrations: 2\nPending migrations: 2\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/apply-v1/1-migrations-up.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationRun": {
+        "applied": [
+          1,
+          2
+        ],
+        "contract_version": 2,
+        "direction": "up",
+        "migration_log": {
+          "written": 4
+        },
+        "outcome": "applied",
+        "planned": [
+          1,
+          2
+        ],
+        "status": {
+          "contract_version": 2,
+          "current_version": 2,
+          "has_pending_changes": false,
+          "migrations": [
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+              "description": "Create Widgets",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 1,
+              "version_key": "1"
+            },
+            {
+              "applied_at": "<volatile>",
+              "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+              "description": "Add Widget Color",
+              "execution_time_ms": 0,
+              "state": "applied",
+              "version": 2,
+              "version_key": "2"
+            }
+          ],
+          "pending_migrations": [],
+          "total_migrations": 2
+        }
+      },
+      "mutationStarted": true,
+      "operation": "migration-apply",
+      "operationId": "sha256:1f4f3c99c1469001516af98987206d1001a73d886d98f2ec208fd526e8207e9b",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:940f6ed01eaac28dd834227da3370a7a97362de533b63257d5bb9a7f91563706"
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/history-after",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-after/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-after/2-migrations-up---dry-run---check-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 2,
+        "has_pending_changes": true,
+        "migrations": [
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 2,
+            "version_key": "2"
+          },
+          {
+            "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+            "description": "Recolor First Widget",
+            "state": "pending",
+            "version": 3,
+            "version_key": "3"
+          }
+        ],
+        "pending_migrations": [
+          3
+        ],
+        "total_migrations": 3
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:7ce8e80f20009c921bed0005b4ae548a25078a5ecca52d19c2a246eb793ee7a7",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:8d1d9e869c4d443d539cc5fd0e3aac0aa51e2176a060aa603271673e1dce2a1a",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:940f6ed01eaac28dd834227da3370a7a97362de533b63257d5bb9a7f91563706"
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/history-pending",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-pending/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-pending/2-migrations-up---dry-run---check-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 2,
+        "has_pending_changes": true,
+        "migrations": [
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "applied_at": "<volatile>",
+            "applied_checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "execution_time_ms": 0,
+            "state": "applied",
+            "version": 2,
+            "version_key": "2"
+          },
+          {
+            "checksum": "c50d9a9d36bb9ae45af4c5793bcc05013c75dbd9b48b1ef76ad7f6c8dca1cd41",
+            "description": "Recolor First Widget",
+            "state": "pending",
+            "version": 3,
+            "version_key": "3"
+          }
+        ],
+        "pending_migrations": [
+          3
+        ],
+        "total_migrations": 3
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:7a30746f15bad3dc3658856b4d13f5f5c5451d1432c083f368f33bb20bc73291",
+      "protocolVersion": 1,
+      "shadowIdentityDigest": "sha256:8d1d9e869c4d443d539cc5fd0e3aac0aa51e2176a060aa603271673e1dce2a1a",
+      "stdout": "",
+      "targetIdentityDigest": "sha256:940f6ed01eaac28dd834227da3370a7a97362de533b63257d5bb9a7f91563706"
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/history-v1",
+    "operation": "migration-history",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "migrations pull",
+        "args": [
+          "migrations",
+          "pull",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+          "--out",
+          "/source/migrations",
+          "--skip-validation"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-v1/0-migrations-pull.txt"
+      },
+      {
+        "command": "migrations status",
+        "args": [
+          "migrations",
+          "status",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/history-v1/1-migrations-status.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "migrationHistory": {
+        "contract_version": 2,
+        "current_version": 0,
+        "has_pending_changes": true,
+        "migrations": [
+          {
+            "checksum": "c8df07c7da0d3d1f7526202a8a3bbb4a8f82e138fcbf239c65d723b2c22f1f57",
+            "description": "Create Widgets",
+            "state": "pending",
+            "version": 1,
+            "version_key": "1"
+          },
+          {
+            "checksum": "6e477d09d93468be12290fbc6085b39a9112d46e726585aece1fc4195d9d4f34",
+            "description": "Add Widget Color",
+            "state": "pending",
+            "version": 2,
+            "version_key": "2"
+          }
+        ],
+        "pending_migrations": [
+          1,
+          2
+        ],
+        "total_migrations": 2
+      },
+      "operation": "migration-history",
+      "operationId": "sha256:87dcb3570a281bc5a19cf715c4ec0116f07b9cde7ddf4607b90aad72f8aba390",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:940f6ed01eaac28dd834227da3370a7a97362de533b63257d5bb9a7f91563706"
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/resolve-v1",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/resolve-v1/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:dac3795e19ef731ff9b20542f2468569e69de8173b706cfb952e9cfb7541f3c9",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
+      "resolvedSize": 1580,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "migrations-drift-drifted-mysql/resolve-v2",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql:v2",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/migrations-drift-drifted-mysql/resolve-v2/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:c5ee11951c41c0c5ca4bce4895764dbcebab7ab3d3891c47db674543bb248eae",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@<digest>",
       "resolvedSize": 2074,
       "stdout": ""
     }
