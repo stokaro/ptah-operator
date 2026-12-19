@@ -23666,7 +23666,10 @@
         "driftSummary": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "-not-a-flag"
+          ]
         },
         "migration_log": {
           "written": 0
@@ -23871,7 +23874,10 @@
         "check": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "-not-a-flag"
+          ]
         }
       },
       "migrationHistory": {
@@ -23976,7 +23982,10 @@
         "check": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "-not-a-flag"
+          ]
         }
       },
       "migrationHistory": {
@@ -24205,7 +24214,10 @@
         "direction": "up",
         "driftSummary": {
           "outcome": "clean",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "-not-a-flag"
+          ]
         },
         "migration_log": {
           "written": 2
@@ -24492,7 +24504,10 @@
       "driftAdvice": {
         "check": {
           "outcome": "clean",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "-not-a-flag"
+          ]
         }
       },
       "migrationHistory": {
@@ -24722,7 +24737,10 @@
         "driftSummary": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "public.harness_widgets_reader[type=policy]"
+          ]
         },
         "migration_log": {
           "written": 0
@@ -24926,7 +24944,10 @@
         "check": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "public.harness_widgets_reader[type=policy]"
+          ]
         }
       },
       "migrationHistory": {
@@ -25030,7 +25051,10 @@
         "check": {
           "findings": 1,
           "outcome": "drifted",
-          "replayed": 2
+          "replayed": 2,
+          "unmatchedExclude": [
+            "public.harness_widgets_reader[type=policy]"
+          ]
         }
       },
       "migrationHistory": {
@@ -29897,7 +29921,10 @@
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
-      "targetIdentityDigest": "sha256:c7f9aa0cfd34a0410012d30012f78dfd9a8dcd86061c2c56c85a3ec7f0d37d64"
+      "targetIdentityDigest": "sha256:c7f9aa0cfd34a0410012d30012f78dfd9a8dcd86061c2c56c85a3ec7f0d37d64",
+      "unmatchedExclude": [
+        "public.e2e_policy_notes_owner[type=policy]"
+      ]
     },
     "savedPlan": "plan-policy-selector-by-schema.json"
   },
