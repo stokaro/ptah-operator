@@ -83,6 +83,7 @@ The development state. Its guide is at [https://operator.ptah.run/edge/](https:/
 - The verified build contains stokaro/ptah#6513: the drift check replays each applied migration in the run's transaction mode. Measured on MySQL 8.4.11 against a shadow database on the target's server, after a first migration that created a table and a view was applied with --tx-mode none and without -- +ptah no_transaction, the drift-checked run of a second migration with --tx-mode none reported the drift_check outcome clean and applied the second migration with the v0.44.0 release image, and reported unable at stage replay with the sentence above and applied nothing with the v0.35.2 one. The replay runs through Ptah's replay guard (stokaro/ptah#6687 and #7210), which refuses a statement it cannot confine to the shadow; Ptah's release notes name a MySQL or MariaDB procedure, an event and a routine in a language other than SQL. The operator measured no such refusal.
 - The verified build contains stokaro/ptah#6052 and #6055: before a migration run applies any file, it asks every file it selected what the file's transaction or its own text refuses, such as a CREATE INDEX CONCURRENTLY inside the transaction the file runs in or transaction control in a file Ptah wraps in one, and a refusal there ends the run failed with nothing applied and no revision row. The run document does not say which file it refused, so the operator's message names a migration only when the run selected one, and the Pod log holds Ptah's sentence, which names the file. An executor without them, v0.28.0 included, applies the files before the refused one first, and for some refusals leaves that one failed with a dirty revision row.
 - The verified build contains stokaro/ptah#6070: an exclude selector names a PostgreSQL row-level security policy through its table, as notes.notes_owner[type=policy], and one that names it by its schema and its own name, such as public.notes_owner[type=policy], names nothing, so a PtahSchema plans that policy, and a drift check compares it, as if no selector named it. An executor without #6070, v0.29.0 included, reads the second spelling as the policy and the first as nothing. Since stokaro/ptah#6069 a drift check warns on standard error about a selector that matched nothing. The runner reads no standard error of a migration Apply, so the warning reaches neither the resource nor the Pod log, as Ptah's warning about a schema plan's selector never has.
+- The verified build contains stokaro/ptah#7593: the plan report, the drift report and a migration drift check list each exclude selector that matched no object as unmatched_exclude. The runner accepts only selectors it passed, and the resource records the list: status.target.unmatchedExclude and a published plan's spec.unmatchedExclude on a PtahSchema, status.lastRun.unmatchedDriftExclude and driftAdvice.unmatchedExclude on a PtahMigration, each new list with a Warning Event, ExcludeMatchedNothing. An Observe passes no selector, so the list a PtahSchema shows is its latest Plan's.
 - The verified build contains stokaro/ptah#6097: on a PostgreSQL URL that pins no search_path, a plan that would create a table the declaration names without a schema in a current schema other than public, and drop the table of that name from another schema, is refused as declaration-refused, which the Plan reports as plan_refused. An executor without #6097, v0.29.2 included, plans the move and drops the other table with its rows.
 - The verified build contains stokaro/ptah#6095: a PostgreSQL dev database's user mappings are listed through pg_user_mappings, so a Plan whose spec.dev connects as an ordinary role compares rather than failing with permission denied for table pg_user_mapping, as an executor without #6095, v0.29.2 included, does. The acceptance suites run no dev database, so this is Ptah's measurement.
 - The verified build contains stokaro/ptah#6132, #6189 and #6204: on a PostgreSQL URL every statement of a plan names the schema it places each object in, and the saved plan records that schema as placed_schema, which the operator's plan decoder declares. A drift report names objects the same way, and the operator reads only its kinds of difference. The operator reports a fault of the schema file in the words of schema validate, which name a table without its schema. An executor before v0.30.0 writes the name alone, and an operator before 0.2.15 refuses a plan that carries placed_schema as a field it does not declare.
@@ -151,7 +152,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.21/](https:/
 
 - Ptah `v0.35.2`. Commit [`878d9d13e6dbbaf09dbade392ece89bacdc660d8`](https://github.com/stokaro/ptah/commit/878d9d13e6dbbaf09dbade392ece89bacdc660d8), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its twentieth, number 58, number 59, number 60, number 61 and number 62 limitations.
+**Limitations:** the same as [`edge`](#edge) without its twentieth, twenty-third, number 59, number 60, number 61, number 62 and number 63 limitations.
 
 ### v0.2.20
 
@@ -161,7 +162,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.20/](https:/
 
 **Verified:** the same as [`v0.2.21`](#v0221).
 
-**Limitations:** the same as [`edge`](#edge) without its twentieth, number 58, number 59, number 60, number 61, number 62, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its twentieth, twenty-third, number 59, number 60, number 61, number 62, number 63, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.19
 
@@ -185,7 +186,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.18/](https:/
 
 - Ptah `v0.35.0`. Commit [`1ec0b95eea95afce6f50b5912311ce4822f0636b`](https://github.com/stokaro/ptah/commit/1ec0b95eea95afce6f50b5912311ce4822f0636b), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its nineteenth, twentieth, number 58, number 59, number 60, number 61, number 62, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its nineteenth, twentieth, twenty-third, number 59, number 60, number 61, number 62, number 63, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.17
 
@@ -197,7 +198,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.17/](https:/
 
 - Ptah `v0.34.0`. Commit [`90e98f6ca0b3d77e66b0d5e72a6a9e22da20653a`](https://github.com/stokaro/ptah/commit/90e98f6ca0b3d77e66b0d5e72a6a9e22da20653a), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its seventeenth, nineteenth, twentieth, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its seventeenth, nineteenth, twentieth, twenty-third, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.16
 
@@ -219,7 +220,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.15/](https:/
 
 - Ptah `v0.33.1`. Commit [`f7c85bdc579c9e5939108a892f11e3d6d0974248`](https://github.com/stokaro/ptah/commit/f7c85bdc579c9e5939108a892f11e3d6d0974248), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its seventeenth, eighteenth, nineteenth, twentieth, number 42, number 43, number 46, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its seventeenth, eighteenth, nineteenth, twentieth, twenty-third, number 43, number 44, number 47, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.14
 
@@ -231,7 +232,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.14/](https:/
 
 - Ptah `v0.29.2`. Commit [`ba500e11b2536ad7dad1720e5cbd9bf7292dba8b`](https://github.com/stokaro/ptah/commit/ba500e11b2536ad7dad1720e5cbd9bf7292dba8b), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.13
 
@@ -243,7 +244,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.13/](https:/
 
 - Ptah `v0.29.0`. Commit [`75fa9991177e9049b66fe2e37abec0db40f47568`](https://github.com/stokaro/ptah/commit/75fa9991177e9049b66fe2e37abec0db40f47568), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.12
 
@@ -255,7 +256,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.12/](https:/
 
 - Ptah `v0.26.0`. Commit [`1cf0563c0951fbf67f13f9b4ca7f9b49bbe2f3a3`](https://github.com/stokaro/ptah/commit/1cf0563c0951fbf67f13f9b4ca7f9b49bbe2f3a3), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its sixth, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.11
 
@@ -267,7 +268,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.11/](https:/
 
 - Ptah `v0.23.0`. Commit [`f47b2bfa3b696c93730e7d25397987ed0a4a2562`](https://github.com/stokaro/ptah/commit/f47b2bfa3b696c93730e7d25397987ed0a4a2562), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 67, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.10
 
@@ -277,7 +278,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.10/](https:/
 
 **Verified:** the same as [`v0.2.11`](#v0211).
 
-**Limitations:** the same as [`edge`](#edge) without its fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 66, number 67, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 67, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.9
 
@@ -289,7 +290,7 @@ A released version. Its guide is at [https://operator.ptah.run/v0.2.9/](https://
 
 - Ptah `v0.17.0`. Commit [`38bd6e91cfe3a70543046da9c3ada05a0460a103`](https://github.com/stokaro/ptah/commit/38bd6e91cfe3a70543046da9c3ada05a0460a103), runner protocol version 1, evidence `kubernetes-e2e`. The scope is the same as for [`edge`](#edge).
 
-**Limitations:** the same as [`edge`](#edge) without its second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 65, number 66, number 67, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77 and number 78 limitations.
+**Limitations:** the same as [`edge`](#edge) without its second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, number 31, number 32, number 33, number 34, number 35, number 36, number 37, number 38, number 39, number 40, number 41, number 42, number 43, number 44, number 45, number 46, number 47, number 48, number 49, number 50, number 51, number 52, number 53, number 54, number 55, number 56, number 57, number 58, number 59, number 60, number 61, number 62, number 63, number 66, number 67, number 68, number 69, number 70, number 71, number 72, number 73, number 74, number 75, number 76, number 77, number 78 and number 79 limitations.
 
 ### v0.2.8
 

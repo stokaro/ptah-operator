@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T18:56:18.545046+00:00",
+  "frozenAt": "2026-12-19T19:30:40.228900+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "3637ed36bbf521d6c78acd8c4a91e12b3e22c902c12cea2996dfd55ad6c2c7eb"
+      "sha256": "453cddda2bdb031f712906c78b9bebd8514ec11930079a7db9d6dd059b942344"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
@@ -82,10 +82,10 @@
     "disposition": "v0.2.21 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 158,
+  "revision": 159,
   "supersedes": {
-    "freezeCommit": "6efaea8a722a21662810a22d8dd8f4d6fd3c0f25",
-    "sha256": "0e657d3be16ae3625b1a143c360257d2cf48d62f2a1d1316f50ba9273a0283a0"
+    "freezeCommit": "61aa60a80851e9806d0b2df98c2643da885fee01",
+    "sha256": "6b68459d98023e815b8a0311f8ba777e759a0fda929cbeb94848ce5f85a89269"
   },
-  "revisionReason": "Move the executor the edge row of support/ptah.json verifies from Ptah v0.35.2 to the v0.44.0 release image, and record in the edge row what v0.44.0 changes: the drift check of a migration replays each applied migration in the run's transaction mode; a type change that would round, cut or alter a stored value is refused with the code rounded-values, and a saved plan lists such changes under roundings, which the operator reads and refuses beside value_rounding_allowed; a table moved to another schema or renamed by letter case is refused with moved-table; MySQL and MariaDB partitioning is read and planned, so a table the database holds partitioned under a declaration without partitions is drift whose plan removes the partitioning; an exclusion of part of an undeclared table fails the plan, which the Plan reports as invalid_plan_output; a migration directory holding a file named like a native migration in another format is refused. The drift categories removals_blocked, constraints_disabled, denies_added and denies_removed join support/ptah-drift-categories.json and PtahSchema's status at CRD schema version 30. The drift-replay and partitioning limitations of the edge row and of the released rows that carry them now say up to which build each holds. The schema SQL contract, the readings, the capture record and the audits name what v0.44.0 sends; the capacity bands are unchanged and the calibration names the new commit. The functional matrix names the new build, and the databases page describes it. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
+  "revisionReason": "Add a limitation to the edge row of support/ptah.json: the operator reads the exclude selectors Ptah v0.44.0 lists as matching nothing and records them on the resource, status.target.unmatchedExclude and spec.unmatchedExclude on a PtahSchema and its plan, status.lastRun.unmatchedDriftExclude and driftAdvice.unmatchedExclude on a PtahMigration, each with a Warning Event, at CRD schema version 31. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
 }
