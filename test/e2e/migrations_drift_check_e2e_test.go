@@ -5,6 +5,7 @@ package e2e
 import (
 	"errors"
 	"strings"
+	"time"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -135,6 +136,20 @@ func (m *migrationRun) driftCheckProof() {
 	fresh := m.planOf(again)
 	if versions := planVersionList(fresh); versions != "3" {
 		m.fatalf("after the refusal %s asks to approve [%s], and the history needs [3]", name, versions)
+	}
+	// The refused run dropped the plan, so the read after it checked again and
+	// recorded what it found on the resource, in the write that names the
+	// plan. The check may have run before or after the column went, so only
+	// the record is asserted, not its outcome. A read that found the plan the
+	// refused run carried leaves that plan's advice as it was published, and
+	// its own check is the newer one a reviewer is shown beside it.
+	record := asked.Status.LatestDriftAdvice
+	if record == nil || record.PlanName != again {
+		m.fatalf("after the refusal %s records the drift advice %+v, want the check of the read that names %s", name, record, again)
+	}
+	if again == approved && !record.CheckedAt.After(fresh.Spec.CreatedAt.Time) {
+		m.fatalf("the read after the refusal found the plan %s, published at %s, and dates its check %s, not after it",
+			again, fresh.Spec.CreatedAt.UTC().Format(time.RFC3339), record.CheckedAt.UTC().Format(time.RFC3339))
 	}
 	m.check(m.approve(name+"-current", name, fresh.Name, string(fresh.UID), fresh.Spec.Fingerprint),
 		"approve the plan the drift-checked migration asks about again")
