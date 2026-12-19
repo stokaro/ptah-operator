@@ -188,6 +188,8 @@ func (a *alertingRun) negativeControls() {
 	// declared; the native history judges that once the window has closed,
 	// from far enough before the earliest instant the window saw to hold the
 	// read that explains it.
+	endWatchCache := a.watchCacheWindow("ordinary policy quiet window")
+	defer endWatchCache()
 	var seen alQuietSeen
 	firstLook, firing, err := a.quietFiring()
 	if err != nil {
