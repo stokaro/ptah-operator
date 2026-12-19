@@ -730,6 +730,12 @@ func TestDecodePlanElevatesEveryUnderclassifiedDestructiveSQLFamily(t *testing.T
 		{name: "MySQL change column", dialect: "mysql", statement: `ALTER TABLE users CHANGE COLUMN display_name display_name varchar(10)`},
 		{name: "MySQL executable truncate", dialect: "mysql", statement: `/*!50000 TRUNCATE TABLE audit_log */`},
 		{name: "MariaDB executable drop", dialect: "mysql", statement: `ALTER TABLE users /*M!100100 DROP COLUMN private_note */`},
+		{name: "MySQL partitioning removed", dialect: "mysql", statement: "ALTER TABLE `events` REMOVE PARTITIONING"},
+		{name: "MySQL table partitioned again", dialect: "mysql", statement: "ALTER TABLE `events` PARTITION BY HASH (`id`) PARTITIONS 4"},
+		{name: "MySQL partitions reorganized", dialect: "mysql",
+			statement: "ALTER TABLE `events` REORGANIZE PARTITION `p0` INTO (PARTITION `p0` VALUES LESS THAN (10), PARTITION `p1` VALUES LESS THAN (20))"},
+		{name: "MySQL partitions coalesced", dialect: "mysql", statement: "ALTER TABLE `events` COALESCE PARTITION 2"},
+		{name: "MySQL hash partitions added", dialect: "mysql", statement: "ALTER TABLE `events` ADD PARTITION PARTITIONS 2"},
 	}
 
 	for _, test := range tests {
@@ -769,6 +775,13 @@ func TestDecodePlanRatesWhatPtahPlansForADatabaseThatDiffers(t *testing.T) {
 		{"a serial default the declaration leaves out", "postgres", "safe", `ALTER TABLE "t" ALTER COLUMN "id" DROP DEFAULT`, true},
 		{"a view rebuilt for its column list", "postgres", "warning", `DROP VIEW "v"`, true},
 		{"a schema the declaration adds", "postgres", "safe", `CREATE SCHEMA IF NOT EXISTS "app"`, false},
+		{"a partitioning the declaration leaves out", "mysql", "warning", "ALTER TABLE `t` REMOVE PARTITIONING", true},
+		{"a partitioned table the declaration adds", "mysql", "safe",
+			"CREATE TABLE `t` (`id` bigint NOT NULL, PRIMARY KEY (`id`)) PARTITION BY HASH (`id`) PARTITIONS 4", false},
+		{"RANGE partitions the declaration adds", "mysql", "safe",
+			"ALTER TABLE `t` ADD PARTITION (PARTITION `p9` VALUES LESS THAN (100))", false},
+		{"a view over a window", "mysql", "safe",
+			"CREATE VIEW `v` AS SELECT `id`, ROW_NUMBER() OVER (PARTITION BY `kind` ORDER BY `id`) AS `n` FROM `t`", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

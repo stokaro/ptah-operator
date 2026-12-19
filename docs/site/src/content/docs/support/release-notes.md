@@ -45,11 +45,16 @@ migration directory that holds a file named like a migration in another
 format, such as `seed/0000000003_users.up.csv`, or a near miss at its top
 level, such as `0000000002_b.UP.json` or `1_seed.up.csv`, fails every History
 and Apply from this release on: rename such a file to `.sql` if it is a
-migration, or move it out of the directory, first. A MySQL or MariaDB table
-the database holds partitioned while the schema declares it without partitions
-reads as drift, and the plan removes the partitioning with a statement Ptah
-does not rate destructive, so `apply: Always` runs it unattended: declare the
-partitioning, or exclude the table, first.
+migration, or move it out of the directory, first. Grant `LOCK TABLES` on the
+managed database to a MySQL or MariaDB login
+([MySQL authority](../databases/#mysql-authority)): Ptah v0.44.0 locks a table
+it narrows while it reads the rows again, and an Apply or a migration that
+narrows a column fails without it. A MySQL or MariaDB table the database holds
+partitioned while the schema declares it without partitions reads as drift,
+and the plan removes the partitioning, which rewrites the table: declare the
+partitioning, or exclude the table, first. The operator rates that plan
+destructive, so `apply: Always` waits for `allowDestructive` and an approval
+rather than running it.
 
 - **A migration plan shows drift before anyone approves it.** Under
   `spec.policy.driftCheck`, a history read that can publish a new plan runs
@@ -106,11 +111,24 @@ partitioning, or exclude the table, first.
   type change that keeps fewer digits after the point, or less of a time, or
   that converts text to a number, stops the Plan with `PlanRefused` and the
   code `rounded-values` while a row holds a value the new type would round or
-  cut. The saved plan lists such changes under `roundings`, and the Apply reads
-  the rows again before its first statement and refuses with the same code
-  when such a value arrived after the plan. The runner never asks Ptah to round
-  the values, and a saved plan that records `value_rounding_allowed` is refused
-  as `invalid_plan_output`. See
+  cut. The saved plan lists such changes under `roundings`, which
+  `kubectl ptah plan` prints with the table, the column and both types
+  ([Read a plan](../../use/read-a-plan/)); for a program that reads plans
+  through `pkg/planread`, `Plan` and `DisplayPlan` gain `Roundings`. The Apply
+  reads the rows again and refuses with the same code when such a value
+  arrived after the plan. On PostgreSQL that refusal comes before any
+  statement. On MySQL and MariaDB, where each statement commits as it runs, a
+  refusal after an earlier statement of the plan ran is reported with its
+  outcome unknown, so the operator records `ApplyOutcomeUnknown` and reads the
+  database before it plans again. The read holds the table: PostgreSQL takes
+  `SHARE ROW EXCLUSIVE` on each narrowed table from the start of the Apply's
+  transaction for a full read of it, so writers wait; MySQL and MariaDB take
+  `LOCK TABLES ... WRITE`, so readers wait as well, through the read and the
+  conversion. A Plan reads each narrowed table in full three times: its two
+  plan runs and the dry run of the saved plan. The runner never asks Ptah to
+  round the values, and a saved plan that records `value_rounding_allowed` is
+  refused as `invalid_plan_output`.
+  See
   [A Plan that stops without saying why](../../troubleshoot/condition-reasons/#a-plan-that-stops-without-saying-why).
 - **A plan that would lose a moved table is refused.** A plan that drops a
   table and creates one of the same name in another schema, or one whose name
@@ -133,7 +151,12 @@ partitioning, or exclude the table, first.
   and a plan that drops a partition is destructive. A table the database holds
   partitioned while the schema declares none is drift, and the plan removes the
   partitioning with `ALTER TABLE ... REMOVE PARTITIONING`, which rewrites the
-  table, keeps its rows and is not destructive. Subpartitions, MariaDB's
+  table and keeps its rows. Ptah rates it a warning; the operator rates it, and
+  every other statement that rewrites a table's partitioning (`PARTITION BY` in
+  an `ALTER TABLE`, `REORGANIZE` or `COALESCE PARTITION`, and `ADD PARTITION
+  PARTITIONS`), destructive, since each holds writes to the table while it runs
+  and fails part way on a row no new partition takes. Such a plan needs
+  `allowDestructive` and an approval. Subpartitions, MariaDB's
   `SYSTEM_TIME` partitioning, `KEY ALGORITHM` and partition options still stop
   the schema with `SchemaSourceUnreadable`. See
   [A desired file Ptah could not read](../../troubleshoot/condition-reasons/#a-desired-file-ptah-could-not-read).

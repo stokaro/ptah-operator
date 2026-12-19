@@ -1113,9 +1113,13 @@ the table holds a value the change would round, cut or alter, under the code
 `rounded-values`. The server would change such a value without an error, and a
 conversion Ptah has no rule to read is refused the same way. The plan reads the rows before it plans the change, and the saved plan
 records the change under `roundings`, so the dry run of the saved plan and the
-Apply read the rows again and refuse a value that arrived after the plan. Ptah
-plans the change over such a value only when asked to round it, and the
-operator never asks: it refuses a saved plan that records
+Apply read the rows again and refuse a value that arrived after the plan. On
+PostgreSQL the Apply's refusal comes before any statement. On MySQL and
+MariaDB each statement commits as it runs, so a refusal after an earlier
+statement of the plan ran is reported with its outcome unknown, and the
+resource reads `ApplyOutcomeUnknown` until the read after it shows what the
+database holds. Ptah plans the change over such a value only when asked to
+round it, and the operator never asks: it refuses a saved plan that records
 `value_rounding_allowed` as `invalid_plan_output`. The message names the code
 alone, and Ptah's sentence in the Pod log names the table, the column, both
 types and how many rows hold such a value:
@@ -1124,6 +1128,11 @@ types and how many rows hold such a value:
 plan_refused: ptah refused to plan the change (rounded-values)
 apply_refused: ptah refused the approved plan (rounded-values)
 ```
+
+The operator also refuses, as `invalid_plan_output`, a saved plan whose
+rounding record holds a control character. A PostgreSQL quoted identifier can
+hold one, and the refusal is deliberate: `kubectl ptah plan` prints each record
+for review. Rename such a table or column to plan the change.
 
 Ptah refuses a plan that drops a table and creates one of the same name in
 another schema, or one whose name differs only in letter case, and the same of
@@ -1172,7 +1181,7 @@ of its own whose URL names it.
 | A MySQL or MariaDB plan holds a backslash in a string literal, and the session's `sql_mode` names `NO_BACKSLASH_ESCAPES`, since Ptah v0.34.0. | The Plan stops with `PlanRefused` and the code `backslash-mode`, or an approved plan's Apply fails with it before any statement. Ptah's sentence in the Pod log names the mode. | Take `NO_BACKSLASH_ESCAPES` out of the server's global `sql_mode` and run `kubectl ptah refresh`, or declare the value without a backslash. |
 | A PostgreSQL 18 database holds a column as a `VIRTUAL` generated column, and the schema declares it without a kind, which Ptah reads as `STORED`, since Ptah v0.35.0 ([stokaro/ptah#6466](https://github.com/stokaro/ptah/pull/6466)). PostgreSQL 18 makes `GENERATED ALWAYS AS (...)` without `STORED` a `VIRTUAL` column, so a column created that way by hand or by a migration meets it; one Ptah creates is `STORED`. | An Observe reports `columns_modified`, and the Plan stops with `PlanRefused` and the code `generated-kind`, naming the table, the column and both kinds. Before 0.2.18 the Plan read `invalid_plan_output` and was tried again at every failure retry. | Declare the column `VIRTUAL`, or drop it and add it back as the schema declares it, and run `kubectl ptah refresh`. |
 | A MySQL or MariaDB schema puts an object in another database than the one the URL names, such as `CREATE TABLE billing.invoices` under a URL that names `app`, since Ptah v0.22.0. | The Observe fails with `child_exit: ptah exited with code 2`, `ReconciliationFailed=True` with reason `OperationFailed`, and is tried again at every failure retry. No Plan runs, and the sentence is in no Pod log. | Leave the database out of the name, or write the URL's database there. Give a second database a `PtahSchema` of its own, whose URL names it. |
-| A type change keeps fewer digits after the point, or less of a time, or converts text to a number, and the table holds a value the change would alter, since Ptah v0.37.0. The plan reads the rows first, and the saved plan has them read again before it runs. | The Plan stops with `PlanRefused` and the code `rounded-values`, or an approved plan's Apply fails with it before any statement when such a value arrived after the plan. Ptah's sentence in the Pod log names the table, the column and both types. | Change the values to ones the new type keeps, or declare a type that keeps them, and run `kubectl ptah refresh`. |
+| A type change keeps fewer digits after the point, or less of a time, or converts text to a number, and the table holds a value the change would alter, since Ptah v0.37.0. The plan reads the rows first, and the saved plan has them read again before it runs. | The Plan stops with `PlanRefused` and the code `rounded-values`, or an approved plan's Apply fails with it when such a value arrived after the plan: before any statement on PostgreSQL, and on MySQL or MariaDB with `ApplyOutcomeUnknown` when an earlier statement had run. Ptah's sentence in the Pod log names the table, the column and both types. | Change the values to ones the new type keeps, or declare a type that keeps them, and run `kubectl ptah refresh`. |
 | The plan drops a table and creates one of the same name in another schema, or one whose name differs only in letter case, or does the same to a column, since Ptah v0.40.0. | The Plan stops with `PlanRefused` and the code `moved-table`. Ptah's sentence in the Pod log names both objects and the statement that keeps the data. | Run the statement the sentence names, such as `ALTER TABLE ... SET SCHEMA` or a rename, and run `kubectl ptah refresh`; or declare the object where the database holds it. |
 | The plan drops an object something else depends on. | The Plan stops with `PlanRefused` and the code `dependent-object`. | Declare the dependent too, or drop it by hand, or list the dropped object in `spec.policy.exclude`. |
 | The target cannot host or plan what the schema states. | The Plan stops with `PlanRefused` and the code `declaration-refused`, unless the file alone explains it, which stops the schema with [`SchemaInvalid`](#a-desired-schema-ptah-refuses) instead. | Read the sentence and change the declaration. |

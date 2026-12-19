@@ -143,12 +143,18 @@ broadening its DDL authority.
 Use a dedicated account scoped to the one managed database. Grant the DDL verbs
 the desired object kinds need, and the privileges that let the account see every
 object a comparison reads. A typical table-and-index schema needs `SELECT`,
-`CREATE`, `ALTER`, `DROP`, `INDEX`, and `REFERENCES` on that database, and every
-schema needs `TRIGGER`, `EXECUTE`, and `SHOW VIEW` there as well:
+`CREATE`, `ALTER`, `DROP`, `INDEX`, and `REFERENCES` on that database, every
+schema needs `TRIGGER`, `EXECUTE`, and `SHOW VIEW` there as well, and
+`LOCK TABLES` lets a change run that keeps fewer digits of a value:
 
 ```sql
-GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW ON `app`.* TO 'ptah'@'%';
+GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW, LOCK TABLES ON `app`.* TO 'ptah'@'%';
 ```
+
+Ptah locks the table of such a change with `LOCK TABLES ... WRITE` while it
+reads its rows again and converts the column, so no row written in between is
+rounded unread. Readers of the table wait through the read and the conversion.
+An Apply or a migration that makes such a change fails without the privilege.
 
 Escape each `_` or `%` in the database name as `\_` or `\%`, inside the
 backquotes. With `partial_revokes` off, MySQL's default, a database-level grant

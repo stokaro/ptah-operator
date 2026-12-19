@@ -1,0 +1,7 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql:v1",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0",
+  "digest": "sha256:9ac6fa9f3de63db5cdb9510ccf6f1f8bb2fdc44db7e3a8ae9a61e096215569e0",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 813
+}

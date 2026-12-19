@@ -516,6 +516,10 @@ func TestBothReadsTakeEveryFieldTheBuildDeclares(t *testing.T) {
 	decoded["managed_rows"] = []any{map[string]any{
 		"schema": "shop", "table": "customers", "keys": []any{"id"}, "columns": []any{"id", "email"},
 	}}
+	decoded["roundings"] = []any{map[string]any{
+		"table": "shop.customers", "column": "email", "held_type": "varchar(255)", "declared_type": "varchar(64)",
+		"collation": "C", "code_page_conversion": true, "temporal": true, "unread": true,
+	}}
 	statement := statementOf(decoded, 0)
 	statement["reason"] = "does not remove data"
 	statement["transactions"] = []any{"none"}
@@ -527,6 +531,42 @@ func TestBothReadsTakeEveryFieldTheBuildDeclares(t *testing.T) {
 		t.Fatal(err)
 	}
 	holdKeyAdded(t, document)
+}
+
+// Both reads carry each rounding a plan records, in order, with its table,
+// column and both types, which is what the plan command prints for review.
+func TestBothReadsCarryTheRoundings(t *testing.T) {
+	t.Parallel()
+	var decoded map[string]any
+	if err := json.Unmarshal(planreadtest.Document(t, oneStatement), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	decoded["roundings"] = []any{
+		map[string]any{"table": "public.prices", "column": "amount", "held_type": "numeric(10,4)", "declared_type": "numeric(10,2)"},
+		map[string]any{"table": "public.events", "column": "at", "held_type": "timestamptz", "declared_type": "timestamp", "temporal": true},
+	}
+	document, err := json.MarshalIndent(decoded, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []planread.Rounding{
+		{Table: "public.prices", Column: "amount", HeldType: "numeric(10,4)", DeclaredType: "numeric(10,2)"},
+		{Table: "public.events", Column: "at", HeldType: "timestamptz", DeclaredType: "timestamp"},
+	}
+	whole, err := strict(stored(t, document), planread.Current)
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if !reflect.DeepEqual(whole.Roundings, want) || !reflect.DeepEqual(whole.Display().Roundings, want) {
+		t.Fatalf("Load() reads the roundings %+v and displays %+v, want %+v", whole.Roundings, whole.Display().Roundings, want)
+	}
+	shown, err := display(stored(t, withAddedKey(t, document)), planread.Current)
+	if err != nil {
+		t.Fatalf("LoadForDisplay() error = %v", err)
+	}
+	if !reflect.DeepEqual(shown.Roundings, want) {
+		t.Fatalf("LoadForDisplay() reads the roundings %+v, want %+v", shown.Roundings, want)
+	}
 }
 
 // holdKeyAdded holds a document Load reads whole to the same answer with one key
@@ -550,6 +590,7 @@ func holdKeyAdded(t *testing.T, document []byte, adjust ...func(*operatorv1alpha
 		t.Fatalf("the statements read as\n%+v\nand without the key as\n%+v", shown.Statements, whole.Statements)
 	}
 	if !reflect.DeepEqual(shown.ManagedRows, whole.ManagedRows) ||
+		!reflect.DeepEqual(shown.Roundings, whole.Roundings) ||
 		!slices.Equal(shown.UnrecordedPrivilegeChanges, whole.UnrecordedPrivilegeChanges) {
 		t.Fatalf("the row sets or privileges differ: %+v, and without the key %+v", shown, whole.Display())
 	}

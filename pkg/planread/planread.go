@@ -130,6 +130,22 @@ type RowSet struct {
 	Columns []string
 }
 
+// Rounding is one column type change a plan records that can round, cut or
+// otherwise alter a value: a change that keeps fewer digits after the point or
+// less of a time, or that converts a value another way. Ptah read the table's
+// rows when it computed the plan and found no value the change would alter, and
+// an Apply of the plan reads them again before it converts the column.
+type Rounding struct {
+	// Table is the table, as Ptah names it in the plan.
+	Table string
+	// Column is the column the change converts.
+	Column string
+	// HeldType is the type the database held when Ptah planned the change.
+	HeldType string
+	// DeclaredType is the type the plan converts the column to.
+	DeclaredType string
+}
+
 // Source is the source other than an OCI artifact that a plan was computed
 // from, as the plan object records it in spec.source. An approval of the plan
 // approves SQL computed from these files and no others.
@@ -193,7 +209,10 @@ type Plan struct {
 	// Notes are the plan's notes, in order.
 	Notes       []Note
 	ManagedRows []RowSet
-	Chunks      []Chunk
+	// Roundings are the column type changes the plan records as able to alter
+	// a value, in the plan's order.
+	Roundings []Rounding
+	Chunks    []Chunk
 
 	CreatedAt metav1.Time
 	// CompletedAt is when the apply this plan belongs to finished. It is set
@@ -236,6 +255,7 @@ type DisplayPlan struct {
 	Statements  []Statement
 	Notes       []Note
 	ManagedRows []RowSet
+	Roundings   []Rounding
 	Chunks      []Chunk
 
 	CreatedAt   metav1.Time
@@ -267,6 +287,7 @@ func (p Plan) Display() DisplayPlan {
 		Statements:                 p.Statements,
 		Notes:                      p.Notes,
 		ManagedRows:                p.ManagedRows,
+		Roundings:                  p.Roundings,
 		Chunks:                     p.Chunks,
 		CreatedAt:                  p.CreatedAt,
 		CompletedAt:                p.CompletedAt,
@@ -441,6 +462,7 @@ func (s storedPlan) read(decoded dataplane.PlanFile) Plan {
 		Statements:                 statements(decoded, storedSeverities(s.document, len(decoded.Statements))),
 		Notes:                      notes(decoded),
 		ManagedRows:                rowSets(decoded),
+		Roundings:                  roundings(decoded),
 		Chunks:                     chunks(s.plan),
 		CreatedAt:                  s.plan.CreationTimestamp,
 		CompletedAt:                s.completedAt,
@@ -539,6 +561,20 @@ func rowSets(decoded dataplane.PlanFile) []RowSet {
 			Table:   rows.Table,
 			Keys:    append([]string(nil), rows.Keys...),
 			Columns: append([]string(nil), rows.Columns...),
+		})
+	}
+	return out
+}
+
+func roundings(decoded dataplane.PlanFile) []Rounding {
+	if len(decoded.Roundings) == 0 {
+		return nil
+	}
+	out := make([]Rounding, 0, len(decoded.Roundings))
+	for _, rounding := range decoded.Roundings {
+		out = append(out, Rounding{
+			Table: rounding.Table, Column: rounding.Column,
+			HeldType: rounding.HeldType, DeclaredType: rounding.DeclaredType,
 		})
 	}
 	return out

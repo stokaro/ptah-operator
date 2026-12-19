@@ -886,9 +886,12 @@ func validateManagedRows(plan PlanFile) error {
 const maxPlanRoundingText = 512
 
 // validateRoundings refuses a rounding record that does not name a column and
-// both of its types, or that carries text no catalog spells. The records are
-// not read for anything else: Ptah checks them against the plan's statements
-// when it reads the plan back, and the Apply reads the rows again.
+// both of its types, or whose text holds a control character. A PostgreSQL
+// quoted identifier can hold one, so this refuses the plan of a narrowing on
+// such a table or column, deliberately: `kubectl ptah plan` prints each record
+// for review, and a record the operator accepts is one it can print as it is.
+// The records decide nothing else: Ptah checks them against the plan's
+// statements when it reads the plan back, and the Apply reads the rows again.
 func validateRoundings(plan PlanFile) error {
 	for index, rounding := range plan.Roundings {
 		for _, text := range []string{rounding.Table, rounding.Column, rounding.HeldType, rounding.DeclaredType} {
@@ -933,7 +936,26 @@ func conservativelyDestructiveDDL(statement, dialect string) bool {
 		hasSQLTokenSequence(tokens, "DELETE", "FROM", "PG_ENUM") ||
 		hasSQLTokenSequence(tokens, "ALTER", "COLUMN") && hasSQLToken(tokens, "TYPE") ||
 		hasSQLTokenSequence(tokens, "MODIFY", "COLUMN") ||
-		hasSQLTokenSequence(tokens, "CHANGE", "COLUMN")
+		hasSQLTokenSequence(tokens, "CHANGE", "COLUMN") ||
+		rewritesPartitioning(tokens)
+}
+
+// rewritesPartitioning reports a MySQL or MariaDB ALTER TABLE that rewrites a
+// table's partitioning: REMOVE PARTITIONING and PARTITION BY copy every row
+// into a new layout, and REORGANIZE and COALESCE PARTITION copy the rows of
+// the partitions they take, as ADD PARTITION PARTITIONS does to HASH and KEY
+// partitions. Ptah rates the ones it plans a warning, since the rows are kept,
+// but each one holds writes to the table while it runs, and a row no new
+// partition takes fails the statement part way. So a plan that holds one needs
+// the same approval as a plan that drops something. PARTITION BY counts only
+// beside ALTER TABLE: in a CREATE TABLE it shapes a new table, and in a window
+// function it partitions a query's rows.
+func rewritesPartitioning(tokens []string) bool {
+	return hasSQLTokenSequence(tokens, "REMOVE", "PARTITIONING") ||
+		hasSQLTokenSequence(tokens, "REORGANIZE", "PARTITION") ||
+		hasSQLTokenSequence(tokens, "COALESCE", "PARTITION") ||
+		hasSQLTokenSequence(tokens, "ADD", "PARTITION", "PARTITIONS") ||
+		hasSQLTokenSequence(tokens, "ALTER", "TABLE") && hasSQLTokenSequence(tokens, "PARTITION", "BY")
 }
 
 func hasSQLToken(tokens []string, wanted string) bool {

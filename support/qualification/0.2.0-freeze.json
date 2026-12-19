@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T18:56:18.545046+00:00",
+  "frozenAt": "2026-12-19T21:43:40.624200+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "3637ed36bbf521d6c78acd8c4a91e12b3e22c902c12cea2996dfd55ad6c2c7eb"
+      "sha256": "8ba3e27dc31f686605bd88d3f9ad6e104294d0674ca8e872a3490bbc892f4315"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "b6d1fe21fc3a440427049f72ba8a86787866f4de994b6a2ab6a6dd953c8b7884"
+      "sha256": "94f782c0aea8843b1ea49e765758ce215e8b711b1400d3768b871fd5a7ce8c4e"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -87,5 +87,5 @@
     "freezeCommit": "6efaea8a722a21662810a22d8dd8f4d6fd3c0f25",
     "sha256": "0e657d3be16ae3625b1a143c360257d2cf48d62f2a1d1316f50ba9273a0283a0"
   },
-  "revisionReason": "Move the executor the edge row of support/ptah.json verifies from Ptah v0.35.2 to the v0.44.0 release image, and record in the edge row what v0.44.0 changes: the drift check of a migration replays each applied migration in the run's transaction mode; a type change that would round, cut or alter a stored value is refused with the code rounded-values, and a saved plan lists such changes under roundings, which the operator reads and refuses beside value_rounding_allowed; a table moved to another schema or renamed by letter case is refused with moved-table; MySQL and MariaDB partitioning is read and planned, so a table the database holds partitioned under a declaration without partitions is drift whose plan removes the partitioning; an exclusion of part of an undeclared table fails the plan, which the Plan reports as invalid_plan_output; a migration directory holding a file named like a native migration in another format is refused. The drift categories removals_blocked, constraints_disabled, denies_added and denies_removed join support/ptah-drift-categories.json and PtahSchema's status at CRD schema version 30. The drift-replay and partitioning limitations of the edge row and of the released rows that carry them now say up to which build each holds. The schema SQL contract, the readings, the capture record and the audits name what v0.44.0 sends; the capacity bands are unchanged and the calibration names the new commit. The functional matrix names the new build, and the databases page describes it. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
+  "revisionReason": "Move the executor the edge row of support/ptah.json verifies from Ptah v0.35.2 to the v0.44.0 release image, and record in the edge row what v0.44.0 changes: the drift check of a migration replays each applied migration in the run's transaction mode; a type change that would round, cut or alter a stored value is refused with the code rounded-values, and a saved plan lists such changes under roundings, which the operator reads and refuses beside value_rounding_allowed; a table moved to another schema or renamed by letter case is refused with moved-table; MySQL and MariaDB partitioning is read and planned, so a table the database holds partitioned under a declaration without partitions is drift whose plan removes the partitioning; an exclusion of part of an undeclared table fails the plan, which the Plan reports as invalid_plan_output; a migration directory holding a file named like a native migration in another format is refused. The drift categories removals_blocked, constraints_disabled, denies_added and denies_removed join support/ptah-drift-categories.json and PtahSchema's status at CRD schema version 30. The drift-replay and partitioning limitations of the edge row and of the released rows that carry them name the releases and builds they concern, and the edge row says the operator rates a MySQL or MariaDB repartitioning destructive. The schema SQL contract, the readings, the capture record and the audits name what v0.44.0 sends; the capacity bands are unchanged and the calibration names the new commit. The functional matrix names the new build, and the databases page describes it and adds LOCK TABLES to the MySQL grant, which a narrowing takes. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
 }

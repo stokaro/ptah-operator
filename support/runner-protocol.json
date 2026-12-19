@@ -610,8 +610,8 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:c48466c3b8c30b7e62fe381accea10214e4ad9939a3672f0dd9e40ca30ac456f",
-      "reason": "Run Ptah v0.44.0. The closed drift vocabulary gains the four categories it adds, removals_blocked, constraints_disabled, denies_added and denies_removed, in a drift report and in a result frame, and a manager that predates them refuses a report or a frame that carries one, which is the refusal a version mismatch would give. A saved plan may list roundings, which the runner checks and carries as Ptah wrote them, and a plan that records value_rounding_allowed, which the runner never asks for, is refused as invalid_plan_output. The refusal codes rounded-values and moved-table are named, and reach the frame as plan_refused or apply_refused with the code, as every other code does. The commands, the frame fields and their shape are as they were, so protocol 1 stays."
+      "sourceDigest": "sha256:e366db2f1ff714eebde3e6db601e73e63f04531e997807abb80987518ff37612",
+      "reason": "Run Ptah v0.44.0. The closed drift vocabulary gains the four categories it adds, removals_blocked, constraints_disabled, denies_added and denies_removed, in a drift report and in a result frame, and a manager that predates them refuses a report or a frame that carries one, which is the refusal a version mismatch would give. A saved plan may list roundings, which the runner checks and carries as Ptah wrote them, and a plan that records value_rounding_allowed, which the runner never asks for, is refused as invalid_plan_output. The refusal codes rounded-values and moved-table are named, and reach the frame as plan_refused or apply_refused with the code, as every other code does. A statement that removes, rewrites or reorganizes a MySQL or MariaDB table's partitioning is rated destructive, so such a plan waits for an approval under apply: Always. The commands, the frame fields and their shape are as they were, so protocol 1 stays."
     }
   ]
 }
