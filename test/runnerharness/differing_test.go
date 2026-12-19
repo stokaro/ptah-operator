@@ -209,7 +209,7 @@ func (row differingRow) setSQLMode(t *testing.T, l *lab, mode string) {
 // is off unless the server starts with --federated, and the lab's does not.
 func differingRows() []differingRow {
 	const (
-		events  = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
+		events = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
 		// The precision rows narrow happened_at to whole seconds. Ptah reads
 		// the rows first and refuses the change with rounded-values while one
 		// holds a fraction the server would round without an error, so the
@@ -217,15 +217,15 @@ func differingRows() []differingRow {
 		// fraction.
 		event    = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05')"
 		fraction = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05.123456')"
-		item    = "INSERT INTO differs_items (name) VALUES ('first')"
-		notes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
-		invoker = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
-		plain   = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
-		kept    = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
-		parent  = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
-		outside = "CREATE SCHEMA differs_outside"
-		scoped  = "&search_path=public"
-		note    = "INSERT INTO differs_notes VALUES (1, 'first note')"
+		item     = "INSERT INTO differs_items (name) VALUES ('first')"
+		notes    = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
+		invoker  = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
+		plain    = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
+		kept     = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
+		parent   = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
+		outside  = "CREATE SCHEMA differs_outside"
+		scoped   = "&search_path=public"
+		note     = "INSERT INTO differs_notes VALUES (1, 'first note')"
 	)
 	const (
 		mysqlNotes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
