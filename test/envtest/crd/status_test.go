@@ -168,9 +168,10 @@ func TestPtahSchemaStatusRefusesAMalformedDriftSummary(t *testing.T) {
 		}
 	})
 
-	// Ptah v0.44.0 reports a constraint the server holds disabled, a SQL
-	// Server DENY added or removed, and a table the selection keeps whole
-	// because it holds an excluded part, each under a category of its own.
+	// Ptah v0.44.0 reports a constraint the declaration disables and the
+	// server holds enabled, a SQL Server DENY added or removed, and a table the
+	// selection keeps whole because it holds an excluded part, each under a
+	// category of its own.
 	t.Run("Ptah v0.44.0's categories are published", func(t *testing.T) {
 		t.Parallel()
 		observed := reread(t, schema)

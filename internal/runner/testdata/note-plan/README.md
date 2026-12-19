@@ -12,8 +12,7 @@ the statements and the `to_fingerprint` are the same. The v0.32.0 image run the
 same day against a fresh server still printed and saved the files this
 replaces byte for byte.
 
-On November 19, 2026 the v0.33.0 release image and the v0.33.1 one that
-`support/ptah.json` now pins,
+On November 19, 2026 the v0.33.0 release image and the v0.33.1 one,
 `ghcr.io/stokaro/ptah@sha256:37c16165f4184ddfd80cf61da9a366fe13ab950830b095f401e91de2c2f4383c`,
 each planned the table below against a fresh server of the same PostgreSQL
 image on an amd64 host, and printed and saved the same bytes but for the output
@@ -41,8 +40,7 @@ and the v0.35.0 one each planned the same table against a fresh server of that
 PostgreSQL image, as its superuser in the database `postgres`, on an arm64 host,
 and printed and saved the same bytes as each other. The files stay.
 
-On December 11, 2026 the v0.35.2 release image that `support/ptah.json` now
-pins,
+On December 11, 2026 the v0.35.2 release image,
 `ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
 and the v0.35.1 one each planned the same table the same way, on an arm64 host,
 and printed and saved the same bytes as each other. The files stay.

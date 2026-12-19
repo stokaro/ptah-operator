@@ -2,9 +2,10 @@ package crdschemahistory
 
 import "strconv"
 
-// Ptah v0.44.0 reports a constraint the server holds disabled, a SQL Server
-// DENY added or removed, and a table the selection keeps whole because it holds
-// an excluded part, each under a category of its own. The status category's
+// Ptah v0.44.0 reports a constraint the declaration disables and the server
+// holds enabled, a SQL Server DENY added or removed, and a table the selection
+// keeps whole because it holds an excluded part, each under a category of its
+// own. The status category's
 // pattern admits them beside every category it admitted before, so no stored
 // value stops validating, which TestDriftCategoriesV0440BreakWidensTheCategory
 // holds. The check cannot prove that for two arbitrary patterns, so the

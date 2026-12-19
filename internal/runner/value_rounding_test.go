@@ -23,7 +23,7 @@ func readValueRounding(t *testing.T, name string) string {
 	return string(data)
 }
 
-// Since Ptah v0.39.0 a type change that can round a value is planned only
+// Since Ptah v0.37.0 a type change that can round a value is planned only
 // after Ptah read the rows, and the saved plan records the change under
 // roundings, which `schema apply --plan` reads again. A plan that records one
 // is an ordinary plan to the runner: it is published after the dry run that

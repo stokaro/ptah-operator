@@ -23,7 +23,7 @@ On November 24, 2026 the v0.35.1 release image,
 read a fresh server of the same PostgreSQL image prepared the same way, on an
 arm64 host, and printed the same document but for those two lines, exiting 1;
 its `schema plan` saved the plan v0.35.0 saved beside it, byte for byte. On
-December 11, 2026 the v0.35.2 release image that `support/ptah.json` now pins,
+December 11, 2026 the v0.35.2 release image,
 `ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
 did the same beside the v0.35.1 one: the same document but for those two lines,
 and the same saved plan. On December 19, 2026 the v0.44.0 release image that

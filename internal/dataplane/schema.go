@@ -91,7 +91,7 @@ const (
 	// that keeps fewer digits after the point, or less of a time, while the
 	// table holds a value the new type has no room for, which the server would
 	// round or cut without an error. A plan raises it when its read finds such
-	// a value. Since Ptah v0.39.0 the saved plan records each such change under
+	// a value. The saved plan records each such change under
 	// roundings, and `schema apply --plan` reads the rows again and raises it,
 	// a dry run included, when a row the plan's read did not see holds one.
 	// The runner never asks Ptah to round the values, and the refusal's

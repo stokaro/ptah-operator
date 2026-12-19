@@ -46,8 +46,9 @@ const (
 	// MariaDB, under the same number: a manager that predates them refuses a
 	// report or a frame that carries one, which is the refusal a version
 	// mismatch would give. Ptah v0.44.0 adds, under the same number, a
-	// constraint the server holds disabled, a SQL Server DENY added or
-	// removed, and a removal the selection blocks.
+	// constraint the declaration disables and the server holds enabled, a SQL
+	// Server DENY added or removed, and a table the selection keeps whole
+	// because it holds an excluded part.
 	DriftFindingVocabularyVersion = 4
 
 	// SupportedDriftContract is the version of the document `ptah schema
@@ -399,7 +400,7 @@ type PlanFile struct {
 	RowsFingerprint string       `json:"rows_fingerprint,omitempty"`
 	// Roundings are the column type changes of the plan that can lose
 	// fractional digits or a time zone, or that convert values Ptah cannot
-	// read, whose rows Ptah v0.38.0 and later read when it computed the plan
+	// read, whose rows Ptah v0.37.0 and later read when it computed the plan
 	// and found no value the change would alter. `schema apply --plan` reads
 	// them again and refuses the plan with rounded-values while a row has come
 	// to hold such a value, so a row written between the plan and the Apply is

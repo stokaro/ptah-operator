@@ -25,7 +25,7 @@ import (
 // makes it.
 //
 // PostgreSQL takes the bounds as startup parameters: pgx sends every URL
-// parameter it does not read itself in the startup message, and Ptah v0.35.2
+// parameter it does not read itself in the startup message, and Ptah v0.44.0
 // passes the URL to pgx with only its pool parameters removed. Every one of
 // them may be set by any role. Keepalive starts probing a session that has
 // exchanged nothing for tcp_keepalives_idle seconds, and tcp_user_timeout

@@ -22,7 +22,7 @@ const pendingHistory = `{"contract_version":2,"command":"migrations status","cur
 const adviceStatus = `{"contract_version":2,"current_version":2,"total_migrations":4,"has_pending_changes":true}`
 
 // adviceDocument is what `migrations up --dry-run --check-drift` prints, as
-// Ptah v0.35.2 writes it: dry-run however the check ended, and the error
+// Ptah v0.44.0 writes it: dry-run however the check ended, and the error
 // beside a check that did not come back clean.
 func adviceDocument(check, status string) string {
 	document := `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"dry-run","planned":[3,4],`
@@ -236,7 +236,7 @@ func TestADriftCheckForTheReviewerNeverFailsTheRead(t *testing.T) {
 	})
 }
 
-// ptahCleanupGrace is devclean.CleanupGrace in the pinned Ptah, v0.35.2: how
+// ptahCleanupGrace is devclean.CleanupGrace in the pinned Ptah, v0.44.0: how
 // long Ptah keeps emptying the shadow after its context was canceled.
 const ptahCleanupGrace = 30 * time.Second
 
