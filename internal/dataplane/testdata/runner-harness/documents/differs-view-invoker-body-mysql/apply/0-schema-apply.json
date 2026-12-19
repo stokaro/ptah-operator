@@ -1,0 +1,44 @@
+{
+  "contract_version": 4,
+  "command": "schema apply",
+  "outcome": "applied",
+  "plan_name": "plan_083dbfe1b69d",
+  "plan_digest": "sha256:75221eab9f74012a3810f47522f11949859fa3bcaf7668081fa246e71aecaccf",
+  "units": [
+    {
+      "sql": "CREATE OR REPLACE SQL SECURITY INVOKER VIEW `differs_notes_view` AS\nSELECT id FROM differs_notes",
+      "effects": [
+        {
+          "version": 1,
+          "object": {
+            "kind": "view",
+            "schema": "harness_differs_view_invoker_body_mysql",
+            "name": "differs_notes_view"
+          },
+          "action": "replace",
+          "properties": [
+            {
+              "name": "sql_security",
+              "before": "INVOKER",
+              "after": "INVOKER",
+              "changed": false
+            }
+          ],
+          "before_plan": {
+            "exists": true,
+            "properties": [
+              {
+                "name": "sql_security",
+                "value": "INVOKER"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "apply_log": {
+    "written": 2,
+    "run_reference": "sha256:5aa0eea77c698157829d1160d741d1af8c1065794dfd3a9876e1a456d92b771e"
+  }
+}

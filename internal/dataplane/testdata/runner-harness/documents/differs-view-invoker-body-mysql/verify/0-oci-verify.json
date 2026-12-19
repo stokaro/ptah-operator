@@ -1,0 +1,9 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-view-invoker-body-mysql@sha256:51682bc584ee8f2de352501c57973144b355ddc304e7840b43fefa606a39ad8b",
+  "digest": "sha256:51682bc584ee8f2de352501c57973144b355ddc304e7840b43fefa606a39ad8b",
+  "satisfied": [
+    "require_digest_pin",
+    "artifact_types"
+  ],
+  "findings": []
+}

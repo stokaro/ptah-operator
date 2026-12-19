@@ -1,0 +1,54 @@
+{
+  "contract_version": 3,
+  "command": "schema plan",
+  "outcome": "changes",
+  "plan_digest": "sha256:75221eab9f74012a3810f47522f11949859fa3bcaf7668081fa246e71aecaccf",
+  "plan_path": "/work/ptah-plan-output-3412667540/second.plan.json",
+  "plan": {
+    "format_version": 1,
+    "name": "plan_083dbfe1b69d",
+    "dialect": "mysql",
+    "from_fingerprint": "sha256:c92a25eedb35ae2a32adec0374a93ccf6199dd4d07571212763608f14c46ff32",
+    "to_fingerprint": "sha256:f34e080ee83aff7a018858a7f2b49ed824f3d45b90ee15cbe325d5ed6ec8596c",
+    "scope": {
+      "kind": "schema",
+      "name": "harness_differs_view_invoker_body_mysql"
+    },
+    "destructive": false,
+    "statements": [
+      {
+        "sql": "CREATE OR REPLACE SQL SECURITY INVOKER VIEW `differs_notes_view` AS\nSELECT id FROM differs_notes",
+        "severity": "safe",
+        "reason": "does not remove data or tighten constraints",
+        "effects": [
+          {
+            "version": 1,
+            "object": {
+              "kind": "view",
+              "schema": "harness_differs_view_invoker_body_mysql",
+              "name": "differs_notes_view"
+            },
+            "action": "replace",
+            "properties": [
+              {
+                "name": "sql_security",
+                "before": "INVOKER",
+                "after": "INVOKER",
+                "changed": false
+              }
+            ],
+            "before_plan": {
+              "exists": true,
+              "properties": [
+                {
+                  "name": "sql_security",
+                  "value": "INVOKER"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

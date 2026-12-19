@@ -642,8 +642,7 @@ func differingRows() []differingRow {
 		// The same declaration over a view held as DEFINER turns invoker rights
 		// on, and its readers start to need their own rights on the table. Since
 		// Ptah v0.29.3 the statement's effect records sql_security DEFINER before
-		// and INVOKER after. The manager does not read it: the mode does not say
-		// who the definer becomes, so it raises every MySQL view it replaces.
+		// and INVOKER after, and the manager raises it.
 		{
 			name: "view-invoker-declared", engine: engineMySQL, declared: "view-invoker-mysql.sql",
 			seed: []string{mysqlNotes, "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"},
@@ -651,6 +650,21 @@ func differingRows() []differingRow {
 				findings:   []string{"views_modified"},
 				statements: []string{"SQL SECURITY INVOKER"},
 				privileges: []string{"SecurityDefiner"},
+			},
+		},
+		// A body change of a view held and declared as INVOKER. The statement
+		// replaces the view with SQL SECURITY INVOKER, and its effect records
+		// INVOKER before and after. Such a view reads with its readers' rights
+		// whoever defines it, so the manager raises nothing and the plan runs
+		// unattended under apply: Always. The same plan without its effect is
+		// raised as SecurityDefiner, from its SQL.
+		{
+			name: "view-invoker-body", engine: engineMySQL, declared: "view-invoker-body-mysql.sql",
+			stored: map[string]string{"plan/saved plan": "differing/plan-view-sql-security-kept.json"},
+			seed:   []string{mysqlNotes, mysqlInvoker},
+			want: differingReading{
+				findings:   []string{"views_modified"},
+				statements: []string{"CREATE OR REPLACE SQL SECURITY INVOKER VIEW `differs_notes_view`"},
 			},
 		},
 		// A foreign table is read through what it needs: Ptah names the extension,
@@ -1094,8 +1108,8 @@ func authorityRows() []differingRow {
 		},
 		// The view's own definer replaces it, and the plan names the definer it
 		// read, so the view keeps it wherever the plan runs (stokaro/ptah#6124).
-		// The manager raises every MySQL view a plan replaces, and the DEFINER
-		// clause as well.
+		// The view stays DEFINER, and the manager raises every MySQL DEFINER
+		// view a plan replaces, and the DEFINER clause as well.
 		{
 			name: "view-definer-own", engine: engineMySQL, declared: "view-body-mysql.sql",
 			seed:   []string{notes, "CREATE DEFINER='harness_view_own'@'%' VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"},

@@ -1,0 +1,7 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-view-invoker-body-mysql:v1",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-view-invoker-body-mysql@sha256:51682bc584ee8f2de352501c57973144b355ddc304e7840b43fefa606a39ad8b",
+  "digest": "sha256:51682bc584ee8f2de352501c57973144b355ddc304e7840b43fefa606a39ad8b",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 813
+}
