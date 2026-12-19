@@ -485,8 +485,8 @@ Each view names the source: its kind and where it is, printed with no user
 information, query or fragment; what was asked of it; what it resolved to; and
 the digest of the files read. The plan, a schema's applied plan and a
 migration's last run each say whether they were computed from the content
-resolved now, and what differs when they were not. When the last read or
-verification of the source failed, Source failure says why.
+resolved now, and what differs when they were not. When the last read, fetch
+or verification of the source failed, Source failure says why.
 
 --details adds, after the view, every status field this plugin's API version
 knows: the operation the resource has claimed and what it knows of its Job,
