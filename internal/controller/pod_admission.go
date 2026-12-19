@@ -464,31 +464,41 @@ func withLastPodReport(failure error, report lastPodReport) error {
 }
 
 // podAdmissionConditionChange is what one pass decided about a condition that
-// says why a Job's Pod is not running: whether it is set now, under which
-// reason, and whether that is news.
+// says why a Job's Pod is not running, or why an Apply's Pod is not accounted
+// for: whether it is set now, under which reason, and whether that is news.
 type podAdmissionConditionChange struct {
-	refused bool
-	reason  operatorv1alpha1.ConditionReason
-	message string
-	changed bool
+	reported bool
+	reason   operatorv1alpha1.ConditionReason
+	message  string
+	changed  bool
 }
 
 // judgePodAdmission reads the refusal for job and decides the condition
-// transition against current, the condition the resource carries now.
+// transition against current, the condition the resource carries now. apply is
+// a Job that runs an Apply, whose Pod is also judged by its readiness
+// (unaccountedApplyPod). A refusal comes first, then a Pod that cannot start,
+// since each says why the Pod is not Ready.
 func judgePodAdmission(
 	ctx context.Context,
 	reader client.Reader,
 	job *batchv1.Job,
 	now time.Time,
 	current *metav1.Condition,
+	apply bool,
 ) (podAdmissionConditionChange, error) {
 	reason := operatorv1alpha1.ReasonPodAdmissionRefused
-	message, refused, err := podCreationRefusal(ctx, reader, job, now)
+	message, reported, err := podCreationRefusal(ctx, reader, job, now)
 	var pods podConfiguration
-	if err == nil && !refused {
+	if err == nil && !reported {
 		pods, err = podConfigurationError(ctx, reader, job)
 		if pods.message != "" {
-			reason, message, refused = operatorv1alpha1.ReasonPodConfigurationError, pods.message, true
+			reason, message, reported = operatorv1alpha1.ReasonPodConfigurationError, pods.message, true
+		}
+	}
+	if err == nil && !reported && apply {
+		message, err = unaccountedApplyPod(ctx, reader, job, now)
+		if message != "" {
+			reason, reported = operatorv1alpha1.ReasonApplyUnaccounted, true
 		}
 	}
 	if err != nil {
@@ -496,11 +506,12 @@ func judgePodAdmission(
 	}
 	admissionRefused := current != nil && current.Reason == string(operatorv1alpha1.ReasonPodAdmissionRefused)
 	cannotStart := current != nil && current.Reason == string(operatorv1alpha1.ReasonPodConfigurationError)
+	unaccounted := current != nil && current.Reason == string(operatorv1alpha1.ReasonApplyUnaccounted)
 	switch {
-	case refused:
+	case reported:
 		return podAdmissionConditionChange{
-			refused: true, reason: reason, message: message,
-			changed: !(admissionRefused || cannotStart) || current.Reason != string(reason) || current.Message != message,
+			reported: true, reason: reason, message: message,
+			changed: !(admissionRefused || cannotStart || unaccounted) || current.Reason != string(reason) || current.Message != message,
 		}, nil
 	case admissionRefused:
 		// The Pod is being created after all: the policy stopped refusing, or a
@@ -510,10 +521,97 @@ func judgePodAdmission(
 	case cannotStart && pods.alive:
 		// A Pod is past what stopped it: the Secret arrived.
 		return podAdmissionConditionChange{changed: true}, nil
+	case unaccounted:
+		// The Pod is Ready again, or no Pod of the Job is left to be unsure
+		// about. The Lease was held throughout, so nothing else changes.
+		return podAdmissionConditionChange{changed: true}, nil
 	}
 	// A condition that says a Pod cannot start stands while no Pod is alive to
 	// say otherwise. The Job's deadline deletes the Pod before the Job turns
 	// terminal, and clearing the condition in that gap would leave the failure
 	// that follows with nothing to say about why no result arrived.
 	return podAdmissionConditionChange{}, nil
+}
+
+// applyUnaccountedAfter is how long an Apply's Pod may stay not Ready before
+// the resource reports the Apply as unaccounted for. When a node stops
+// reporting, the node lifecycle controller marks its Pods not Ready, and
+// Kubernetes waits as long again before it evicts them: 300 seconds is the
+// default not-ready and unreachable toleration a Pod is given. A node that
+// comes back within Kubernetes' own patience is not reported.
+const applyUnaccountedAfter = 5 * time.Minute
+
+// unaccountedApplyPod says which Pod of an Apply's Job the operator cannot
+// account for: a Pod bound to a node, neither Succeeded nor Failed, that has
+// not been Ready for longer than applyUnaccountedAfter. Empty when there is
+// none. A Pod that never became Ready counts too: one cut off while it fetched
+// its source may have started its SQL after the last status its node sent.
+//
+// Such a Pod may still be running SQL: a node cut off from the API server can
+// still reach the database, so readiness says nothing about whether the Pod
+// writes. The report changes nothing else. The database Lease is renewed as
+// before and held until the Pod is proven stopped, and the words say so, and
+// how to prove it: once the node is known to be shut down, the
+// node.kubernetes.io/out-of-service taint has Kubernetes fail the Pod.
+//
+// The Pod is dated by its own Ready condition, which the node lifecycle
+// controller moves when it marks the Pod not Ready, so the words are the same
+// on every pass and the condition is written once. A Pod with no Ready
+// condition is dated from its creation. The oldest such Pod is named, then the
+// first by name. A Job with a Ready Pod is not listed, and neither is one with
+// no Pod that is active or terminating. The read goes to the API server for the
+// reason podCreationRefusal's does.
+func unaccountedApplyPod(ctx context.Context, reader client.Reader, job *batchv1.Job, now time.Time) (string, error) {
+	if job == nil || job.UID == "" || (job.Status.Ready != nil && *job.Status.Ready > 0) {
+		return "", nil
+	}
+	if job.Status.Active == 0 && (job.Status.Terminating == nil || *job.Status.Terminating == 0) {
+		return "", nil
+	}
+	pods := &corev1.PodList{}
+	if err := reader.List(ctx, pods, client.InNamespace(job.Namespace),
+		client.MatchingLabels{batchv1.ControllerUidLabel: string(job.UID)}); err != nil {
+		return "", fmt.Errorf("read the Pods of Job %s: %w", job.Name, err)
+	}
+	var named *corev1.Pod
+	var namedSince time.Time
+	for index := range pods.Items {
+		pod := &pods.Items[index]
+		if pod.Spec.NodeName == "" || pod.Status.Phase == corev1.PodSucceeded || pod.Status.Phase == corev1.PodFailed ||
+			!exactControllerOwner(pod.OwnerReferences, batchv1.SchemeGroupVersion.String(), "Job", job.Name, job.UID) {
+			continue
+		}
+		since, ready := podNotReadySince(pod)
+		if ready || now.Sub(since) < applyUnaccountedAfter {
+			continue
+		}
+		if named == nil || since.Before(namedSince) || (since.Equal(namedSince) && pod.Name < named.Name) {
+			named, namedSince = pod, since
+		}
+	}
+	if named == nil {
+		return "", nil
+	}
+	return fmt.Sprintf("Pod %s of Job %s on node %s has not been Ready since %s, so the operator cannot account for the Apply. "+
+		"The database Lease stays held until the Pod is proven stopped. "+
+		"Once node %s is known to be shut down, taint it node.kubernetes.io/out-of-service=nodeshutdown:NoExecute, and Kubernetes fails the Pod",
+		named.Name, job.Name, named.Spec.NodeName, namedSince.UTC().Format(time.RFC3339), named.Spec.NodeName), nil
+}
+
+// podNotReadySince is when pod last stopped being Ready, and whether it is
+// Ready now. A Pod with no Ready condition has not been Ready since it was
+// created.
+func podNotReadySince(pod *corev1.Pod) (time.Time, bool) {
+	for _, condition := range pod.Status.Conditions {
+		if condition.Type != corev1.PodReady {
+			continue
+		}
+		if condition.Status == corev1.ConditionTrue {
+			return time.Time{}, true
+		}
+		if !condition.LastTransitionTime.IsZero() {
+			return condition.LastTransitionTime.Time, false
+		}
+	}
+	return pod.CreationTimestamp.Time, false
 }

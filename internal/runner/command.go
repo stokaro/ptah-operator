@@ -323,8 +323,11 @@ func withRunReference(spec CommandSpec, operationID string) (CommandSpec, error)
 // that Apply's.
 const ptahCheckDriftEnvironment = "PTAH_CHECK_DRIFT"
 
+// childEnvironment is the environment a Ptah child runs with: the runner's own
+// variables are removed, and the target URL asks the server to bound each
+// session the child opens (boundedDatabaseURL).
 func childEnvironment(environment []string) []string {
-	return environmentWithout(environmentWithout(environment, credentialFileVariables()...),
+	return withBoundedTargetSessions(environmentWithout(environmentWithout(environment, credentialFileVariables()...),
 		ptahJSONEnvironment,
 		ptahExcludeEnvironment,
 		ptahIncludeEnvironment,
@@ -396,7 +399,7 @@ func childEnvironment(environment []string) []string {
 		EnvS3AccessKeyID,
 		EnvS3SecretAccessKey,
 		EnvS3SessionToken,
-	)
+	))
 }
 
 type CommandSpec struct {

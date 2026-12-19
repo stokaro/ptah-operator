@@ -592,6 +592,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:8c20b11042541545c47324f4c6d3ac6e74aaf3334cd95e9757b17f811d5c71e0",
       "reason": "The plan decoder the runner links reads a MySQL or MariaDB view statement's sql_security effect when it lists the privilege kinds a plan changes: a statement that states SQL SECURITY INVOKER over a view recorded as INVOKER before and after is not raised as SecurityDefiner. The runner decodes a plan only to accept or refuse it, and the reading refuses nothing, so every plan it accepted it still accepts, and it returns no privilege kinds: the manager reads them from the plan it stores. The API types it links gained the PtahSchema Blocked condition constant and doc comments. No variable, code or frame field was added. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:0338c7110d6f0788525bcec22b1e2e8f1295c1f1b66ef2ceb9803c6b44de6c0f",
+      "reason": "The URL every Ptah child receives in PTAH_DB_URL now asks the server to bound the child's sessions, so a session whose Pod cannot be reached ends within minutes (#1005, #1010): tcp_keepalives_idle, tcp_keepalives_interval, tcp_keepalives_count, tcp_user_timeout and client_connection_check_interval on PostgreSQL, wait_timeout on MySQL and MariaDB. A setting the URL already makes keeps the URL's value. The identity, binding, engine and credential checks read the URL as the Secret holds it, so no target identity digest moves. A URL the bounds cannot be added to is refused as invalid_target before any child starts; the identity check already refuses each such URL. The API types the runner links gain the ApplyUnaccounted condition reason, which the runner does not read. No variable, code or frame field was added, and a Job an older manager created runs its own runner. Protocol 1 stays."
     }
   ]
 }
