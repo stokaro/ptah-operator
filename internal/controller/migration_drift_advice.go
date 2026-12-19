@@ -101,6 +101,7 @@ func migrationDriftAdvice(
 		Findings:            int32(summary.Findings),            // #nosec G115 -- the frame bounds it to 1 << 20.
 		Replayed:            int32(summary.Replayed),            // #nosec G115 -- the frame bounds it to 1 << 20.
 		ReplayedRepeatables: int32(summary.ReplayedRepeatables), // #nosec G115 -- the frame bounds it to 1 << 20.
+		UnmatchedExclude:    slices.Clone(summary.UnmatchedExclude),
 	}
 	switch summary.Outcome {
 	case dataplane.MigrationDriftClean:

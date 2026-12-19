@@ -145,6 +145,13 @@ func TestAPlanCarriesTheDriftAdviceOfTheReadThatPublishedIt(t *testing.T) {
 			want:   &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceClean, Replayed: 2, ReplayedRepeatables: 1},
 		},
 		{
+			name: "clean with a selector that matched nothing", asked: true,
+			advice: checked(dataplane.MigrationDriftSummary{Outcome: dataplane.MigrationDriftClean, Replayed: 2, UnmatchedExclude: []string{"audit.*"}}),
+			want: &operatorv1alpha1.MigrationDriftAdvice{
+				Outcome: operatorv1alpha1.MigrationDriftAdviceClean, Replayed: 2, UnmatchedExclude: []string{"audit.*"},
+			},
+		},
+		{
 			name: "drifted", asked: true,
 			advice: checked(dataplane.MigrationDriftSummary{Outcome: dataplane.MigrationDriftDrifted, Findings: 3, Replayed: 2}),
 			want:   &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceDrifted, Findings: 3, Replayed: 2},

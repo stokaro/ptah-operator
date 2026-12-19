@@ -4,8 +4,8 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "30"
-    operator.ptah.run/crd-schema-digest: "sha256:69edc914237dae0212ab2aefb6643cd9fbfd61d42d71071233ee1c52d211ae2f"
+    operator.ptah.run/crd-schema-version: "31"
+    operator.ptah.run/crd-schema-digest: "sha256:f1242be146a9d504404be1758150cb3a51397c6dbccf251dee5fdc4062fed9f0"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahschemaplans.operator.ptah.run
 spec:
@@ -195,6 +195,15 @@ spec:
                 type: integer
               targetIdentityDigest:
                 type: string
+              unmatchedExclude:
+                items:
+                  maxLength: 256
+                  minLength: 1
+                  pattern: ^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$
+                  type: string
+                maxItems: 128
+                type: array
+                x-kubernetes-list-type: set
               verificationPolicyDigest:
                 type: string
               verificationPolicyUID:

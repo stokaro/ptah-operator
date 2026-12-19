@@ -1982,6 +1982,9 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	// undecided is what a Plan could not decide, which the Warning after the
 	// status write carries.
 	var undecided string
+	// unmatched is what a Plan's read listed as matching nothing, warned
+	// about once the status write that records it is done.
+	var unmatched []string
 	// planEnded is how a proof's read ended that planned nothing, whose
 	// Warning follows the status write.
 	var planEnded *planEnd
@@ -2236,7 +2239,8 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			IdentityDigest:     result.TargetIdentityDigest, DriftReportDigest: result.DriftReportDigest,
 			LastObservedAt: &now, HighestDriftSeverity: result.HighestDriftSeverity,
 			DriftFindingCount: result.DriftFindingCount, DriftFindings: findings,
-			Inventory: objectInventory(result.DriftInventory),
+			Inventory:        objectInventory(result.DriftInventory),
+			UnmatchedExclude: keptUnmatchedExclude(schema.Status.Target, result),
 		}
 		if err := r.markRecordedApprovalStale(ctx, schema); err != nil {
 			return ctrl.Result{}, err
@@ -2285,6 +2289,9 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		}
 		if result.CoordinationDigest != expectedCoordination || result.TargetIdentityDigest != expectedTarget {
 			return r.reobserveAfterStalePlan(ctx, schema, fmt.Errorf("planning target changed after observation"))
+		}
+		if err := unmatchedWithin(result.UnmatchedExclude, expectedExclude); err != nil {
+			return r.retryOperation(ctx, schema, nil, err)
 		}
 		end, ended := planEndFor(operation.Type, result.Error)
 		if !ended && result.PlanOutcome != runner.PlanOutcomeChanges && result.PlanOutcome != runner.PlanOutcomeNoChanges &&
@@ -2449,7 +2456,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 				setCondition(schema, operatorv1alpha1.ConditionPlanReady, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "The proof plan belongs to an older desired generation")
 				setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "A newer resource generation is pending")
 			} else {
-				published, err := r.publishPlan(ctx, schema, decoded, planDocument)
+				published, err := r.publishPlan(ctx, schema, decoded, planDocument, result.UnmatchedExclude)
 				if err != nil {
 					if !planPublicationRefused(err) {
 						return ctrl.Result{}, err
@@ -2472,6 +2479,10 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 				schema.Status.NextReconciliationTime = &next
 				setCondition(schema, operatorv1alpha1.ConditionPlanReady, metav1.ConditionTrue, operatorv1alpha1.ReasonPublished, "Exact plan bytes are stored in immutable chunks")
 			}
+		}
+		if !ended {
+			unmatched = slices.Clone(result.UnmatchedExclude)
+			schema.Status.Target.UnmatchedExclude = unmatched
 		}
 		// A Plan retried after the database came back is the first operation to
 		// open it, and the next Observe may be a whole interval away. It goes
@@ -2544,6 +2555,10 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 	}
 	if undecided != "" {
 		r.event(schema, corev1.EventTypeWarning, "DriftUndecided", "%s", bounded(undecided, 512))
+	}
+	if len(unmatched) != 0 {
+		r.event(schema, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+			bounded(unmatchedExcludeMessage("spec.policy.exclude", unmatched), 512))
 	}
 	if planEnded != nil {
 		r.warnPlanEnd(schema, *planEnded)
@@ -3898,7 +3913,9 @@ func planPublicationRefused(err error) bool {
 		apierrors.IsRequestEntityTooLargeError(err) || apierrors.IsBadRequest(err)
 }
 
-func (r *SchemaReconciler) publishPlan(ctx context.Context, schema *operatorv1alpha1.PtahSchema, decoded dataplane.PlanFile, content []byte) (*operatorv1alpha1.PtahSchemaPlan, error) {
+func (r *SchemaReconciler) publishPlan(
+	ctx context.Context, schema *operatorv1alpha1.PtahSchema, decoded dataplane.PlanFile, content []byte, unmatched []string,
+) (*operatorv1alpha1.PtahSchemaPlan, error) {
 	policyFingerprint, err := policyFingerprint(schema)
 	if err != nil {
 		return nil, err
@@ -3933,7 +3950,7 @@ func (r *SchemaReconciler) publishPlan(ctx context.Context, schema *operatorv1al
 		PtahVersion:              executionBinding.PtahVersion, ExecutorImage: executionBinding.ExecutorImage,
 		RunnerImage: runnerImage, RunnerProtocolVersion: executionBinding.RunnerProtocolVersion,
 		Dialect: decoded.Dialect, Destructive: decoded.Destructive, PrivilegeChanges: planPrivilegeChanges(decoded),
-		StatementCount: int32(len(decoded.Statements)),
+		StatementCount: int32(len(decoded.Statements)), UnmatchedExclude: slices.Clone(unmatched),
 	}
 	// The fingerprint is computed from the spec as it will be published, the
 	// way the controller-write webhook recomputes it.

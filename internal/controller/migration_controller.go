@@ -1769,6 +1769,10 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		if err := r.patchMigrationStatus(ctx, planned, migration); err != nil {
 			return ctrl.Result{}, err
 		}
+		if operation.DriftAdvice && pendingDriftAdvice != nil && len(pendingDriftAdvice.UnmatchedExclude) != 0 {
+			r.event(migration, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+				bounded(unmatchedExcludeMessage("spec.policy.driftCheck.exclude", pendingDriftAdvice.UnmatchedExclude), 512))
+		}
 	}
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
 }

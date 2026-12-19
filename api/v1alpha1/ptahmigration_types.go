@@ -695,6 +695,19 @@ type MigrationRunStatus struct {
 	// them says whether the record is complete.
 	// +optional
 	MigrationLog *MigrationLogStatus `json:"migrationLog,omitempty"`
+
+	// UnmatchedDriftExclude names the policy.driftCheck.exclude selectors
+	// that matched no object in the run's drift check, in the order Ptah
+	// listed them. A selector that matches nothing leaves nothing out of the
+	// comparison. Absent for a run that ran no check, and when every
+	// selector matched something.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=128
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$`
+	UnmatchedDriftExclude []string `json:"unmatchedDriftExclude,omitempty"`
 }
 
 // MigrationRunAuthorizationKind says what allowed a run.

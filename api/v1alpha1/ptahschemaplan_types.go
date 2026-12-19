@@ -193,6 +193,19 @@ type PtahSchemaPlanSpec struct {
 	// StatementCount is how many statements the plan holds. Read them with
 	// kubectl ptah plan rather than by fetching the chunks.
 	StatementCount int32 `json:"statementCount"`
+	// UnmatchedExclude names the spec.policy.exclude selectors that matched
+	// no object when this plan was computed, in the order Ptah listed them. A
+	// selector that matches nothing leaves nothing out, so the plan may change
+	// an object the selector was meant to keep out of it. It is a record for
+	// the reviewer: the fingerprint leaves it out, and an approval does not
+	// depend on it. Absent when every selector matched something.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=128
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$`
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
 
 	// Chunks are the PtahSchemaPlanChunk objects the plan bytes are stored in.
 	// The plan is the concatenation of their data in index order, and nothing

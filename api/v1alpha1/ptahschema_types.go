@@ -1435,6 +1435,21 @@ type TargetStatus struct {
 	// +listType=map
 	// +listMapKey=kind
 	Inventory []ObjectInventoryStatus `json:"inventory,omitempty"`
+	// UnmatchedExclude names the spec.policy.exclude selectors that matched
+	// no object when the latest plan read the target, in the order Ptah
+	// listed them. A selector that matches nothing leaves nothing out, which
+	// is usually a name spelled another way than the database spells it. The
+	// observation reads the raw target and passes no selector, so the plan
+	// after it writes this list, with its verdict on drift, and an
+	// observation keeps the list until then. Each entry is a value of
+	// spec.policy.exclude. Absent when every selector matched something.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=128
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$`
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
 }
 
 // ObjectInventoryStatus counts one kind of object on both sides of an

@@ -482,6 +482,10 @@ type migrationRunAccount struct {
 	// History read that follows refuses on that record. Only a frame's report
 	// can say so: a termination summary carries no such fact.
 	leftDirtyRecord bool
+	// unmatchedDriftExclude is what the run's drift check listed as matching
+	// nothing, from a frame's report. The runner held it to the selectors it
+	// passed.
+	unmatchedDriftExclude []string
 	// openedTarget is a run whose report shows it reached the database. A
 	// termination summary cannot show that, so a run read from one leaves
 	// DatabaseReachable to the history read that follows.
@@ -610,6 +614,9 @@ func (r *MigrationReconciler) reportedMigrationRun(
 	if summary := report.DriftSummary; summary.Refused() {
 		run.driftRefusal, run.message = driftRefusal(*summary)
 	}
+	if summary := report.DriftSummary; summary != nil {
+		run.unmatchedDriftExclude = slices.Clone(summary.UnmatchedExclude)
+	}
 	return run
 }
 
@@ -723,6 +730,8 @@ func (r *MigrationReconciler) recordMigrationRun(
 		Message:            bounded(message, 1024),
 		Failure:            run.failure,
 		MigrationLog:       run.migrationLog,
+
+		UnmatchedDriftExclude: run.unmatchedDriftExclude,
 	}
 	recordMigrationRunProvenance(migration.Status.LastRun, migration, operation, reportedTarget)
 	migration.Status.Plan = nil
@@ -792,6 +801,10 @@ func (r *MigrationReconciler) recordMigrationRun(
 	}
 	r.event(migration, migrationRunEventType(outcome), "MigrationRunFinished", "%s: %s", outcome,
 		bounded(message, migrationRunEventBytes))
+	if len(run.unmatchedDriftExclude) != 0 {
+		r.event(migration, corev1.EventTypeWarning, ReasonExcludeMatchedNothing, "%s",
+			bounded(unmatchedExcludeMessage("spec.policy.driftCheck.exclude", run.unmatchedDriftExclude), 512))
+	}
 	r.observeMigrationRun(operation, outcome)
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
 }
