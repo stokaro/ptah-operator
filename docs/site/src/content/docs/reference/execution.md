@@ -609,25 +609,21 @@ computes it. The operator's wait counts from the Job's start or from its
 time the Pod took to start.
 
 A node cut off from the database, or a node that is gone, leaves the session to
-the server, which keeps it and its lock until it notices the peer has gone.
-Both servers turn on TCP keepalive for every client connection, and the
-database host's operating system decides when it fires: PostgreSQL leaves the
-timing to it while `tcp_keepalives_idle`, `tcp_keepalives_interval` and
-`tcp_keepalives_count` are at their default of 0, and MySQL sets
-`SO_KEEPALIVE` and no timing (`vio_keepalive`, called from
-`sql/sql_connect.cc`). With Linux defaults an idle connection is dropped after
-about two hours and eleven minutes. If the server was sending when the peer
-went and the data was never acknowledged, Linux gives up sooner, after
-`net.ipv4.tcp_retries2` retransmissions, about 15 minutes by default. A server
-setting can end an idle session sooner: on PostgreSQL
-`idle_in_transaction_session_timeout` for a session inside a transaction and
-`idle_session_timeout` for one outside, both off by default, and on MySQL
-`wait_timeout`, eight hours by default, which comes first only where keepalive
-is off or slower. A managed database may set any of these differently.
+the server, which keeps it and its lock until it notices the peer has gone. The
+runner asks each session for a bound in the URL Ptah connects with, and
+[Session bounds](../../support/databases/#session-bounds) gives the settings.
+On PostgreSQL the server drops a session cut off from its Pod about two minutes
+after the last thing the Pod sent or acknowledged, whether it was waiting for
+the next command or sending. On MySQL and MariaDB the server ends a session
+that has waited five minutes for its next command. A statement still running
+there is not waiting, so a session cut off during one lasts until the
+statement ends and five minutes more. A setting the URL already makes keeps
+the URL's value, and a pooler in front of PostgreSQL can keep the bounds from
+the server.
 
 While a cut-off session holds the lock, the realm Lease no longer covers it:
 the operator let the claim go at the bound, and the database lock is what the
-next claimant meets.
+next claimant meets for those minutes.
 
 - An approved Apply of any `PtahSchema` on that database, and on MySQL on any
   database of that server, takes the Lease once it is free, spends its

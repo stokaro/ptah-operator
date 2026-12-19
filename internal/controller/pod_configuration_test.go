@@ -499,11 +499,11 @@ func TestWhatEndsAPodConfigurationReport(t *testing.T) {
 			if row.pod != nil {
 				builder = builder.WithObjects(row.pod(row.job))
 			}
-			change, err := judgePodAdmission(context.Background(), builder.Build(), row.job, now.Time, row.current)
+			change, err := judgePodAdmission(context.Background(), builder.Build(), row.job, now.Time, row.current, false)
 			if err != nil {
 				t.Fatalf("judgePodAdmission() error = %v", err)
 			}
-			if change.changed != row.wantChanged || change.refused != row.wantRefused {
+			if change.changed != row.wantChanged || change.reported != row.wantRefused {
 				t.Fatalf("judgePodAdmission() = %#v, want changed=%t refused=%t", change, row.wantChanged, row.wantRefused)
 			}
 		})

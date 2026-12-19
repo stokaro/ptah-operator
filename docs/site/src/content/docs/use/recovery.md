@@ -16,6 +16,8 @@ week ran.
 
 [A migration that failed at a statement](#failed-statement) is the other case at
 this point: the cluster is intact, and the resource waits on a row in the database.
+[An Apply whose node stopped reporting](#apply-unaccounted) is a third: the
+cluster is intact, and the Apply waits on a Pod nothing can see stop.
 
 ## What the operator keeps
 
@@ -289,6 +291,59 @@ did not, in which case the plan includes it again.
 
 Neither family is rolled back. The operator repairs forward from what the
 database holds.
+
+## An Apply whose node stopped reporting {#apply-unaccounted}
+
+When a node stops reporting, the node lifecycle controller marks its Pods not
+Ready. Once an Apply's Pod has been not Ready for five minutes, the resource
+reports the Apply as unaccounted for: `Ready` on a `PtahSchema`, or
+`Progressing` on a `PtahMigration`, turns `False` with reason
+`ApplyUnaccounted`, and an `ApplyUnaccounted` Warning Event says the same. The
+message names the Pod, its node and when the Pod stopped being Ready.
+
+Nothing else changes. The claim stays, and the database Lease is renewed and
+held until the Pod is proven stopped, because a node cut off from the API
+server can still reach the database, and the Pod on it may still be writing.
+No other resource writes to that database meanwhile. If the node comes back,
+its Pod is Ready again, the report goes, and the Apply goes on.
+
+A Pod that is slow to start is reported the same way, such as one that cannot
+pull its image. Its node is then `Ready` in `kubectl get nodes <node>`, and the
+report goes once the Pod is Ready or the Job's deadline ends it.
+
+If the node is not coming back, prove the stop the way Kubernetes provides:
+
+1. Read the Pod and the node from the report:
+
+   ```sh
+   kubectl describe ptahschema -n <namespace> <name>
+   ```
+
+   For a migration, describe the `ptahmigration` instead.
+
+2. Confirm, outside Kubernetes, that the node is shut down: its machine is
+   powered off, or its virtual machine is stopped or deleted. A node that is
+   only cut off from the API server still runs its Pods, and the next step
+   would let another claim write beside the Pod that is still writing.
+
+3. Taint the node out of service:
+
+   ```sh
+   kubectl taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+   ```
+
+   Kubernetes deletes the node's Pods that do not tolerate the taint, and PodGC
+   marks each one that is still terminating `Failed` and removes it, since the
+   node is not ready and is out of service. The Apply's Job then finishes.
+
+From there the Apply ends as one whose Pod the resource did not see stop:
+[Suspension and deletion](../operations/#suspension-and-deletion) says how long
+each kind keeps the Lease after that, and what it records. Remove the taint
+once the node is repaired and back:
+
+```sh
+kubectl taint nodes <node> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute-
+```
 
 ## A schema whose target moved under an Apply {#a-schema-whose-target-moved}
 

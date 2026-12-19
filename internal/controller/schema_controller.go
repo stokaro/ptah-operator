@@ -5960,7 +5960,8 @@ func retriedSchemaJobReason(cause mutationlifecycle.JobCause) string {
 }
 
 // reportPodAdmission writes the refusal condition for a schema whose Job has
-// no Pod, or restores the in-progress condition once it has one. Ready is the
+// no Pod, or whose Apply has a Pod the operator cannot account for, or
+// restores the in-progress condition once that no longer holds. Ready is the
 // condition it moves: the operation is still claimed and still in flight, and
 // Ready=False with this reason is what tells the reader why nothing happens.
 func (r *SchemaReconciler) reportPodAdmission(
@@ -5973,12 +5974,12 @@ func (r *SchemaReconciler) reportPodAdmission(
 		return nil
 	}
 	change, err := judgePodAdmission(ctx, r.directReader(), job, r.now(),
-		meta.FindStatusCondition(schema.Status.Conditions, operatorv1alpha1.ConditionReady))
+		meta.FindStatusCondition(schema.Status.Conditions, operatorv1alpha1.ConditionReady), schemaOperation(operation).Mutating)
 	if err != nil || !change.changed {
 		return err
 	}
 	before := schema.DeepCopy()
-	if change.refused {
+	if change.reported {
 		setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, change.reason, change.message)
 	} else {
 		setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse,
@@ -5988,9 +5989,11 @@ func (r *SchemaReconciler) reportPodAdmission(
 		return err
 	}
 	switch {
-	case !change.refused:
+	case !change.reported:
 	case change.reason == operatorv1alpha1.ReasonPodConfigurationError:
 		r.event(schema, corev1.EventTypeWarning, "PodConfigurationError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonApplyUnaccounted:
+		r.event(schema, corev1.EventTypeWarning, "ApplyUnaccounted", "%s", change.message)
 	default:
 		r.event(schema, corev1.EventTypeWarning, "PodAdmissionRefused", "%s", change.message)
 	}

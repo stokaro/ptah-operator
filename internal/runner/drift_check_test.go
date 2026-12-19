@@ -491,7 +491,7 @@ func TestOnlyAnApplyWithAShadowBindingIsAskedForTheCheck(t *testing.T) {
 		EnvShadowDatabaseURL + "=" + testShadowURL, "PTAH_CHECK_DRIFT=true", "PTAH_DRIFT_EXCLUDE=public.audit",
 		envExpectedShadowDigest + "=sha256:x", "PTAH_DB_URL=postgres://app:secret@db.example/app",
 	})
-	if !slices.Equal(child, []string{"PTAH_DB_URL=postgres://app:secret@db.example/app"}) {
+	if !slices.Equal(child, []string{"PTAH_DB_URL=postgres://app:secret@db.example/app?" + postgresBounds}) {
 		t.Fatalf("childEnvironment() = %q, want the shadow and the check's variables removed", child)
 	}
 }

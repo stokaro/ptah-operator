@@ -595,6 +595,11 @@
     },
     {
       "protocolVersion": 1,
+      "sourceDigest": "sha256:0338c7110d6f0788525bcec22b1e2e8f1295c1f1b66ef2ceb9803c6b44de6c0f",
+      "reason": "The URL every Ptah child receives in PTAH_DB_URL now asks the server to bound the child's sessions, so a session whose Pod cannot be reached ends within minutes (#1005, #1010): tcp_keepalives_idle, tcp_keepalives_interval, tcp_keepalives_count, tcp_user_timeout and client_connection_check_interval on PostgreSQL, wait_timeout on MySQL and MariaDB. A setting the URL already makes keeps the URL's value. The identity, binding, engine and credential checks read the URL as the Secret holds it, so no target identity digest moves. A URL the bounds cannot be added to is refused as invalid_target before any child starts; the identity check already refuses each such URL. The API types the runner links gain the ApplyUnaccounted condition reason, which the runner does not read. No variable, code or frame field was added, and a Job an older manager created runs its own runner. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
       "sourceDigest": "sha256:5dc0ccb73de52154d581830e7fe1b9f5473fcbcbf60af93af7affb0f621d2eb1",
       "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded; stopped there, it is killed 45 seconds after SIGTERM, past Ptah's 30-second cleanup, or at the ordinary delay once the Pod terminates. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }

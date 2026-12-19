@@ -248,6 +248,114 @@ The privileges above decide which object kinds the account can see, and the
 executor refuses a read that cannot see one of them rather than report less:
 [What the login cannot see](#what-the-login-cannot-see).
 
+## Session bounds {#session-bounds}
+
+A session keeps what Ptah took on it, such as the schema apply lock, the
+migration lock, an open transaction or a statement still running, until the
+server ends it. A Pod that stops closes its connections, and the server sees
+that. A Pod on a node that is gone, or cut off from the database, closes
+nothing, and the server keeps the session until it notices. So the runner adds
+bounds to the URL each Ptah process connects with. The URL the Secret holds is
+what the target identity is read from, so the bounds change no plan, approval
+or proof binding. A setting the URL already makes keeps the URL's value.
+
+### PostgreSQL bounds
+
+The runner adds five startup parameters. Any role may set them.
+
+| Parameter | Value | What it does |
+| --- | --- | --- |
+| `tcp_keepalives_idle` | `60` | Seconds without traffic before the server probes the connection. |
+| `tcp_keepalives_interval` | `10` | Seconds between probes. |
+| `tcp_keepalives_count` | `6` | Probes left unanswered before the server drops the connection. |
+| `tcp_user_timeout` | `120000` | Milliseconds that data or a probe may stay unacknowledged before the server drops the connection. |
+| `client_connection_check_interval` | `10000` | Milliseconds between checks, while a statement runs, that the client is still connected. |
+
+A session cut off from its Pod ends about two minutes after the last thing the
+Pod sent or acknowledged, whether the server was waiting for the next command
+or sending. A statement still running on it is canceled within ten seconds
+after that, and within ten seconds of a Pod that stopped and closed its
+connection. Measured on PostgreSQL 17 with the pinned Ptah: a `migrations up`
+cut off during a long statement lost its lock session 2 minutes after the cut,
+and the statement before that. A `migrations up` that was killed lost its
+statement within 15 seconds. Without the bounds, each statement ran on and the
+cut-off sessions kept the lock.
+
+A query parameter in any letter case sets a parameter, and so does a `-c` or
+`--` switch in the URL's `options`. To give one another value, put it in the
+URL. `0` leaves a keepalive setting to the operating system and turns
+`client_connection_check_interval` off. A value in the server's configuration
+does not count: the parameter the runner sends overrides it for the session.
+
+The server applies these only where its operating system can. Where the
+operating system cannot report a closed socket, as on Windows, the server
+refuses `client_connection_check_interval` and the connection with it, so set
+it to `0` in the URL. A setting the operating system lacks otherwise, such as
+`tcp_user_timeout` on Windows, is written to the server log and not applied,
+and that session goes without that bound. A server before PostgreSQL 14 does
+not know `client_connection_check_interval` and refuses every connection that
+sends it. No supported release line is older than 15.
+
+A connection pooler receives these as startup parameters. PgBouncer refuses a
+startup parameter it does not track, and Ptah's error then names it: the
+database URL carries the startup parameter, which the server or the proxy in
+front of it refuses. Listing the five in PgBouncer's
+`ignore_startup_parameters` lets the connection through. The bounds then stop
+at the pooler, and the pooler's own settings decide how long a session cut off
+from its Pod lasts on the server.
+
+### MySQL and MariaDB bounds
+
+The runner adds `wait_timeout=300`, which the driver sets on each session as
+it connects. The server ends a session that has waited five minutes for its
+next command, and the locks it holds go with it. MySQL and MariaDB keep no
+keepalive timing per session, so this is the one bound a session can set. The
+operator refuses `wait_timeout` in the URL, as it refuses every session
+variable there, so the bound always applies.
+Measured on MySQL 8.4 with the pinned Ptah: a `migrations up` cut off during a
+60-second statement lost `ptah_migrate` 5 minutes after the cut, and the
+statement's session 5 minutes after the statement ended. Without the bound, the
+lock was still held 6 minutes after the cut.
+
+Ptah does not leave a session that holds one of its locks waiting that long
+while it runs. It checks the session of the migration lock every second, and
+an Apply and the dry run of a Plan work on the session that holds the schema
+apply lock. A pooled session the server ends this way is replaced by the driver
+when it is next used.
+
+A statement that is running is not waiting, and nothing a session can set
+stops a DDL statement. A Pod that stops or is cut off during one leaves the
+statement running to its end, and the server ends the session five minutes
+after that. The operator can hand the database Lease on before then: a
+`PtahMigration` once its Pod has stopped, and a `PtahSchema` at the end of the
+Apply's window and grace. Another resource's Apply can then start while the
+statement still runs. The statement's metadata lock keeps the two off its
+table, and the window stays open for every other table.
+
+`lock_wait_timeout` bounds the part of a DDL statement that waits for a
+metadata lock: a year by default on MySQL, and a day on MariaDB. A statement
+cut off while it waits keeps its place in the table's lock queue, and every
+later query on the table waits behind it. Set `lock_wait_timeout` for the
+executor's account. The server keeps no system variable per account, and the
+operator refuses one in the URL, so `init_connect` is where an account gets its
+own:
+
+```sql
+SET GLOBAL init_connect = 'SET SESSION lock_wait_timeout = CAST(IF(CURRENT_USER() = ''ptah@%'', 60, @@GLOBAL.lock_wait_timeout) AS UNSIGNED)';
+```
+
+Measured on MySQL 8.4, the account named there reads 60 and every other
+account the server's value. `init_connect` runs for every account without
+`CONNECTION_ADMIN` or `SUPER`, and a statement in it that fails ends the
+connection of each of them, so try it on a test server first. Where the server
+already has an `init_connect`, add the statement to it rather than replace it,
+and set it in the server's configuration file as well, so a restart keeps it.
+Choose a timeout longer than the longest wait a migration needs behind your
+applications' transactions. With it, a MySQL session cut off from
+its Pod lasts for the rest of the statement it was running, or up to
+`lock_wait_timeout` for a statement still waiting for its lock, and five
+minutes after that.
+
 ## What the login cannot see
 
 The executor reads the database as the login in the target URL, and a comparison
