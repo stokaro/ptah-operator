@@ -104,6 +104,27 @@ on Pods. A line with `deadlineExceeded` in place of a code got no status from
 the API server, and `true` there means no answer came in time. The line never
 holds the token or the text of an answer.
 
+A token minted for another audience is answered 503 too, and the line reads
+`TokenReview returned an error, which is not logged`. The API server reports that
+rejection only as text in the review's `status.error`, the same field that
+carries a temporary failure, such as a Pod the API server has not seen yet. No
+field of the review separates the two, and that text is the API server's
+wording rather than a contract, so the receiver answers both as unavailable and
+does not accept the token. The runner retries a 503 once a second for up to two
+minutes, so a token for the wrong audience spends every retry before delivery
+gives up. The runner reads its token from `/credentials/result/token`, projected
+in the volume `result-credentials` with the audience `operator.ptah.run/results`.
+To check the audience a Pod's token was minted for, read the projection from the
+Pod:
+
+```sh
+kubectl get pod <pod> -n <namespace> \
+  -o jsonpath='{.spec.volumes[?(@.name=="result-credentials")].projected.sources[*].serviceAccountToken.audience}'
+```
+
+It prints `operator.ptah.run/results`. Any other value is a token the receiver
+never accepts.
+
 A receiver that authenticated the runner but could not finish the authority
 check answers 503 as well, and logs `result authorization reached no verdict`
 with the same `code` and `reason`, or `deadlineExceeded`. The check reads the

@@ -309,6 +309,24 @@ container reads the same way, with reason `PodConfigurationError` and the
 kubelet's words in the message: a [Secret or a key that does not exist
 yet](../credentials-and-admission/#external-secret-stores-not-synced), usually.
 
+A Pod whose node cannot pull an image reads the same way with reason
+`PodImagePullError`, for a container the kubelet reports as `ErrImagePull`,
+`ImagePullBackOff` or `InvalidImageName`. A container the runtime cannot
+create reads with reason `PodContainerCreateError`, for `CreateContainerError`.
+Neither message copies the kubelet's words. Those words come from the image
+service and the runtime, not from names the Job holds, and a registry's
+refusal can carry its URL with a login in it. The message names the Pod and
+the container instead, and ends with the command that shows the words:
+
+```text
+Job ptah-observe-storefront-5d06b0eaaa30addb cannot start its Pod: the node cannot pull the image of container ptah in Pod ptah-observe-storefront-5d06b0eaaa30addb-x7k2p. The kubelet says why: kubectl describe pod -n application ptah-observe-storefront-5d06b0eaaa30addb-x7k2p
+```
+
+The kubelet writes `ErrImagePull` after each pull that fails and
+`ImagePullBackOff` while it waits to try again, so the message leaves its
+reason out and stays the same between the two. Each condition comes with a
+Warning Event of the same reason.
+
 ## When a Pod is stopped
 
 A node drain, a preemption, an eviction or a Pod deadline stops an operation

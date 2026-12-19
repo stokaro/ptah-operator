@@ -1,5 +1,5 @@
 Schema:               application/storefront
-Phase:                Failed
+Phase:                Observing
 Ready:                False, OperationFailed: Reconciliation did not complete
 ReconciliationFailed: True, OperationFailed: authentication_failed: the target database refused the credentials. Check the user and password in the URL that Secret "e2e-reachability-schema-database" holds under key "url"
 Policy:               allowDestructive false
@@ -25,7 +25,7 @@ Details, every status field this plugin's API version knows:
 
 Status:               generation 1; the spec is at generation 1
   Observed generation: 1
-  Phase: Failed
+  Phase: Observing
   Last attempt time: 2026-11-06T18:28:03Z
   Next reconciliation time: 2026-11-06T18:28:20Z
 

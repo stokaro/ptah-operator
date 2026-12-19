@@ -462,8 +462,8 @@ func (s snapshot) inSyncCondition() string {
 // recorded failure or refusal first, then a Ready that is not True.
 //
 // A schema records a failed attempt on ReconciliationFailed, and a Pod
-// admission refusal, a Pod the kubelet cannot configure or a claim waiting for
-// the database lock on Ready. A migration
+// admission refusal, a Pod whose container the kubelet does not start or a
+// claim waiting for the database lock on Ready. A migration
 // records all of them on Progressing, which a retried attempt leaves True with
 // the failure as its message, and a claim waiting for the database lock says so
 // there too.
@@ -476,6 +476,8 @@ func (s snapshot) blocker() *metav1.Condition {
 			(progressing.Reason == string(operatorv1alpha1.ReasonOperationFailed) ||
 				progressing.Reason == string(operatorv1alpha1.ReasonPodAdmissionRefused) ||
 				progressing.Reason == string(operatorv1alpha1.ReasonPodConfigurationError) ||
+				progressing.Reason == string(operatorv1alpha1.ReasonPodImagePullError) ||
+				progressing.Reason == string(operatorv1alpha1.ReasonPodContainerCreateError) ||
 				progressing.Reason == string(operatorv1alpha1.ReasonWaitingForDatabaseLock)) {
 			return progressing.DeepCopy()
 		}

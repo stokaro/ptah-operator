@@ -517,7 +517,7 @@ func (c *s3Run) waitForSchema(name string, generation int64, what string, done f
 		if err := c.get(name, schema); err != nil {
 			return false, err.Error()
 		}
-		if schema.Status.Phase == ptahv1alpha1.PhaseFailed && schema.Status.ObservedGeneration >= generation {
+		if schemaAttemptFailed(&schema.Status) && schema.Status.ObservedGeneration >= generation {
 			note, retrying := through.retrying(schema, generation)
 			if !retrying {
 				c.fatalf("%s failed while waiting for %s; %s", name, what, failedConditions(c.scanner, schema.Status.Conditions))

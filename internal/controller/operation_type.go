@@ -47,3 +47,31 @@ func schemaClaimHoldsLock(schema *operatorv1alpha1.PtahSchema) bool {
 func schemaClaimServesProof(schema *operatorv1alpha1.PtahSchema) bool {
 	return schema.Status.PendingObservation != nil && schemaOperation(schema.Status.ActiveOperation).ServesProof
 }
+
+// schemaClaimPhase is the phase a claim of operation shows for as long as it
+// stands: VerifyingConvergence for a read that carries out the proof a pending
+// observation owes, and the operation's own phase otherwise. A claim shows it
+// from the write that makes it, and a read keeps it through its retries.
+func schemaClaimPhase(schema *operatorv1alpha1.PtahSchema, operation operatorv1alpha1.OperationType) operatorv1alpha1.ReconciliationPhase {
+	kind := mutationlifecycle.SchemaOperation(operation)
+	if schema.Status.PendingObservation != nil && kind.ServesProof {
+		return operatorv1alpha1.PhaseVerifyingConvergence
+	}
+	return kind.Phase
+}
+
+// schemaReadRetried reports a read-only claim one of whose attempts failed. The
+// attempt count is the mark: the retry keeps the claim's phase, so Failed is
+// left to an operation that stopped. An Apply is never tried again, and a
+// claim starts at attempt 1.
+func schemaReadRetried(operation *operatorv1alpha1.ActiveOperationStatus) bool {
+	return schemaOperation(operation).ReadOnly() && operation.Attempt > 1
+}
+
+// schemaAttemptFailed reports a claim whose last attempt failed: a read tried
+// again, or a claim whose Job could not be built (operationFailure), which
+// shows Failed and keeps the claim. Either waits for its failure retry delay
+// before the next attempt.
+func schemaAttemptFailed(schema *operatorv1alpha1.PtahSchema) bool {
+	return schema.Status.Phase == operatorv1alpha1.PhaseFailed || schemaReadRetried(schema.Status.ActiveOperation)
+}

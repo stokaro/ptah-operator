@@ -1193,6 +1193,42 @@ func TestWaitTargets(t *testing.T) {
 			wantTimeout: true, wantMessage: `(PodConfigurationError): Job apply-1 cannot start its Pod: secret "application-database" not found`,
 		},
 		{
+			name: "applied: a claim whose image the node cannot pull keeps its claim, and the timeout names the Pod", target: operate.TargetApplied,
+			docs: func(f operate.Family) []doc {
+				conditionType := operatorv1alpha1.ConditionReady
+				if f == operate.FamilyMigration {
+					conditionType = operatorv1alpha1.ConditionMigrationProgressing
+				}
+				return []doc{
+					{phase: "AwaitingApproval", observedAt: at(0)},
+					{
+						phase: "Applying", operation: "Apply", observedAt: at(0),
+						conditions: []metav1.Condition{condition(conditionType, metav1.ConditionFalse, "PodImagePullError",
+							"Job apply-1 cannot start its Pod: the node cannot pull the image of container ptah in Pod apply-1-abcde", 3)},
+					},
+				}
+			},
+			wantTimeout: true, wantMessage: "(PodImagePullError): Job apply-1 cannot start its Pod: the node cannot pull the image of container ptah in Pod apply-1-abcde",
+		},
+		{
+			name: "applied: a claim whose container the runtime cannot create keeps its claim, and the timeout names the Pod", target: operate.TargetApplied,
+			docs: func(f operate.Family) []doc {
+				conditionType := operatorv1alpha1.ConditionReady
+				if f == operate.FamilyMigration {
+					conditionType = operatorv1alpha1.ConditionMigrationProgressing
+				}
+				return []doc{
+					{phase: "AwaitingApproval", observedAt: at(0)},
+					{
+						phase: "Applying", operation: "Apply", observedAt: at(0),
+						conditions: []metav1.Condition{condition(conditionType, metav1.ConditionFalse, "PodContainerCreateError",
+							"Job apply-1 cannot start its Pod: the container runtime cannot create container ptah in Pod apply-1-abcde", 3)},
+					},
+				}
+			},
+			wantTimeout: true, wantMessage: "(PodContainerCreateError): Job apply-1 cannot start its Pod: the container runtime cannot create container ptah in Pod apply-1-abcde",
+		},
+		{
 			name: "applied: a migration Apply waiting for the database lock keeps its claim, and the timeout says so", target: operate.TargetApplied,
 			only: operate.FamilyMigration,
 			docs: func(operate.Family) []doc {

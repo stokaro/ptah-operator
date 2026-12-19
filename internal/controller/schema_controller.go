@@ -1096,7 +1096,7 @@ func (r *SchemaReconciler) reconcileActive(ctx context.Context, schema *operator
 			return r.executionBindingChanged(ctx, schema, bindingErr)
 		}
 	}
-	if !schema.Spec.Suspend && (schema.Status.Phase == operatorv1alpha1.PhaseFailed || schemaProofBlocked(schema)) {
+	if !schema.Spec.Suspend && (schemaAttemptFailed(schema) || schemaProofBlocked(schema)) {
 		if request, unreadable := unreadableRequestOfFailedSchemaRead(schema); unreadable {
 			return r.answerReadRequest(ctx, schema, request, false)
 		}
@@ -3032,11 +3032,7 @@ func (r *SchemaReconciler) claimAt(
 	slot, slotted := refreshSlot(ctx, r.Client, schema.UID, interval(schema))
 	schema.Status.NextReconciliationTime = claimDeadline(schema.Status.NextReconciliationTime,
 		operation == operatorv1alpha1.OperationResolve, kind.Mutating, active.StartedAt.Time, interval(schema), slot, slotted)
-	if schema.Status.PendingObservation != nil && kind.ServesProof {
-		schema.Status.Phase = operatorv1alpha1.PhaseVerifyingConvergence
-	} else {
-		schema.Status.Phase = kind.Phase
-	}
+	schema.Status.Phase = schemaClaimPhase(schema, operation)
 	setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonOperationInProgress, fmt.Sprintf("%s operation is in progress", operation))
 	if operation == operatorv1alpha1.OperationResolve {
 		markSourceRefreshPending(schema)
@@ -3123,7 +3119,11 @@ func (r *SchemaReconciler) retryOperationReporting(
 		return ctrl.Result{}, fmt.Errorf("name retry Job after %v: %w", failure, err)
 	}
 	operation.JobName = name
-	schema.Status.Phase = operatorv1alpha1.PhaseFailed
+	// The read goes on, so the phase stays the claim's, as a migration's
+	// retried read does: Failed is for an operation nothing is trying again.
+	// The failure is on ReconciliationFailed and Ready, and the attempt count
+	// says the claim is past one (schemaReadRetried).
+	schema.Status.Phase = schemaClaimPhase(schema, operation.Type)
 	next := metav1.NewTime(r.now().Add(failureRetry(schema)))
 	schema.Status.NextReconciliationTime = &next
 	setFailure(schema, reason, failure)
@@ -5958,6 +5958,10 @@ func (r *SchemaReconciler) reportPodAdmission(
 	case !change.refused:
 	case change.reason == operatorv1alpha1.ReasonPodConfigurationError:
 		r.event(schema, corev1.EventTypeWarning, "PodConfigurationError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonPodImagePullError:
+		r.event(schema, corev1.EventTypeWarning, "PodImagePullError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonPodContainerCreateError:
+		r.event(schema, corev1.EventTypeWarning, "PodContainerCreateError", "%s", change.message)
 	default:
 		r.event(schema, corev1.EventTypeWarning, "PodAdmissionRefused", "%s", change.message)
 	}

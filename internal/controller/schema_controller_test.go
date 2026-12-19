@@ -1113,7 +1113,7 @@ func TestSourceRefreshConditionsPreserveLastKnownEvidence(t *testing.T) {
 			t.Fatal(err)
 		}
 		if actual.Status.ActiveOperation == nil || actual.Status.ActiveOperation.Type != operatorv1alpha1.OperationResolve ||
-			actual.Status.ActiveOperation.Attempt != 2 || actual.Status.Phase != operatorv1alpha1.PhaseFailed ||
+			actual.Status.ActiveOperation.Attempt != 2 || actual.Status.Phase != operatorv1alpha1.PhaseResolving ||
 			actual.Status.NextReconciliationTime == nil {
 			t.Fatalf("failed refresh status = %#v", actual.Status)
 		}
@@ -1157,7 +1157,7 @@ func TestSourceRefreshConditionsPreserveLastKnownEvidence(t *testing.T) {
 			t.Fatal(err)
 		}
 		if actual.Status.ActiveOperation == nil || actual.Status.ActiveOperation.Attempt != 2 ||
-			actual.Status.Phase != operatorv1alpha1.PhaseFailed {
+			actual.Status.Phase != operatorv1alpha1.PhaseResolving {
 			t.Fatalf("terminal refresh failure status = %#v", actual.Status)
 		}
 		assertEvidence(t, want, actual)
@@ -1301,6 +1301,15 @@ func TestSourceRefreshConditionsPreserveLastKnownEvidence(t *testing.T) {
 	})
 }
 
+// readClaimPhases is the phase each read shows while its claim stands, retries
+// included, when it carries out no proof.
+var readClaimPhases = map[operatorv1alpha1.OperationType]operatorv1alpha1.ReconciliationPhase{
+	operatorv1alpha1.OperationResolve: operatorv1alpha1.PhaseResolving,
+	operatorv1alpha1.OperationVerify:  operatorv1alpha1.PhaseVerifying,
+	operatorv1alpha1.OperationObserve: operatorv1alpha1.PhaseObserving,
+	operatorv1alpha1.OperationPlan:    operatorv1alpha1.PhasePlanning,
+}
+
 func TestMissingReadOnlyJobWithPersistedUIDAdvancesAttemptBeforeRecreate(t *testing.T) {
 	t.Parallel()
 
@@ -1384,7 +1393,7 @@ func TestMissingReadOnlyJobWithPersistedUIDAdvancesAttemptBeforeRecreate(t *test
 			if persisted.Status.ActiveOperation == nil || persisted.Status.ActiveOperation.Attempt != 2 ||
 				persisted.Status.ActiveOperation.JobUID != "" || persisted.Status.ActiveOperation.DispatchStarted ||
 				persisted.Status.ActiveOperation.AdmissionSnapshot != nil ||
-				persisted.Status.ActiveOperation.JobName == oldName || persisted.Status.Phase != operatorv1alpha1.PhaseFailed ||
+				persisted.Status.ActiveOperation.JobName == oldName || persisted.Status.Phase != readClaimPhases[operationType] ||
 				persisted.Status.NextReconciliationTime == nil {
 				t.Fatalf("missing %s Job retry boundary = %#v", operationType, persisted.Status)
 			}

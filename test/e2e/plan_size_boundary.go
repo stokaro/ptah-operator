@@ -148,7 +148,7 @@ func executablePlanAtLimit(plan *ptahv1alpha1.PtahSchemaPlan, document []byte, e
 
 func oversizedNativePlanRefused(schema *ptahv1alpha1.PtahSchema, result runner.Result, artifactDigest string) error {
 	if schema == nil || schema.UID == "" || schema.Status.Source.Digest != artifactDigest || !sha256Pattern.MatchString(artifactDigest) ||
-		!schema.Status.Source.Verified || schema.Status.Plan != nil || schema.Status.Phase != ptahv1alpha1.PhaseFailed ||
+		!schema.Status.Source.Verified || schema.Status.Plan != nil || !schemaAttemptFailed(&schema.Status) ||
 		result.ChildExitCode != 0 || result.Stdout != "" || result.PlanContentDigest != "" || result.PlanOutcome != "" ||
 		result.MutationStarted || result.Uncertain || result.Truncation != nil || result.OperationID == "" ||
 		result.CoordinationDigest != schema.Status.Target.CoordinationDigest || result.TargetIdentityDigest != schema.Status.Target.IdentityDigest ||

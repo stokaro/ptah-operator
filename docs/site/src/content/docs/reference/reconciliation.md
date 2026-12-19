@@ -328,7 +328,7 @@ config:
 flowchart LR
   %% status.phase
   accTitle: How a schema leaves the path and comes back
-  accDescr: Any phase with no claim can move to Blocked, Suspended, Failed, Verifying or Pending. A read under way can move to Failed, Suspended or Pending. Each box on the right names the next phase and what moves the resource there.
+  accDescr: Any phase with no claim can move to Blocked, Suspended, Failed, Verifying or Pending. A read under way keeps its phase while it retries, and can move to Failed, Suspended or Pending. Each box on the right names the next phase and what moves the resource there.
   idle(["Any phase,<br/>no claim"])
   read(["Any read<br/>under way"])
   blocked["Blocked"]
@@ -340,13 +340,14 @@ flowchart LR
   idle --> idleFailed["<b>Failed</b><br/>Source refused before any<br/>Job, or a configuration<br/>error"]
   idle --> idleVerifying["<b>Verifying</b><br/>The verification policy<br/>changed"]
   idle --> idlePending["<b>Pending</b><br/>An execution component<br/>changed"]
-  read --> readFailed["<b>Failed</b><br/>Its Job failed, or could<br/>not be built. The claim<br/>stays for the next attempt"]
+  read --> readRetried["<b>The same phase</b><br/>Its Job failed. The same<br/>read, after<br/>failureRetryInterval"]
+  read --> readFailed["<b>Failed</b><br/>Its Job could not be<br/>built. The claim stays<br/>for the next attempt"]
   read --> readSuspended["<b>Suspended</b><br/>spec.suspend drops the<br/>claim. A proof's Job runs<br/>to its end first"]
   read --> readPending["<b>Pending</b><br/>Inputs changed: result<br/>discarded"]
   blocked --> blockedReads["<b>Resolving</b><br/>The interval ended, or<br/>an input changed"]
   blocked --> targetBack["<b>What the proof's result</b><br/><b>says</b><br/>A proof holding its claim<br/>reads again after<br/>failureRetryInterval"]
   blocked --> settled["<b>Pending</b><br/>A person settled it with<br/>the settled-apply<br/>annotation"]
-  failed --> retried["<b>What the read's result</b><br/><b>says</b><br/>The same read, after<br/>failureRetryInterval. The<br/>phase stays Failed while it<br/>runs"]
+  failed --> retried["<b>What the read's result</b><br/><b>says</b><br/>A claim it kept builds its<br/>Job again after<br/>failureRetryInterval. The<br/>phase stays Failed while<br/>that Job runs"]
   failed --> gaveWay["<b>Pending</b><br/>The read gave way to a<br/>new Resolve"]
   failed --> noClaim["<b>Resolving</b><br/>No claim: after<br/>failureRetryInterval"]
   failed --> failedSuspended["<b>Suspended</b><br/>spec.suspend"]
@@ -375,8 +376,13 @@ proof runs under the new one
 that needs no approval. With an approval the controller recorded for the
 current plan, the resource goes to `Applying` even once the interval has ended,
 and the proof after the Apply reads the database. An interval that ends before
-an approval is recorded starts the read first. A read that failed [gives way](#a-read-that-keeps-failing)
-to a new `Resolve` in the cases that section lists. A proof that read another
+an approval is recorded starts the read first. A read whose Job failed keeps its
+phase while it waits for `spec.execution.failureRetryInterval` and while the next
+attempt runs: `ReconciliationFailed=True` and `Ready` carry the failure, and
+`status.activeOperation.attempt` counts the attempts. `Failed` is for an operation
+nothing is trying again, and for a claim whose Job could not be built. A read
+that failed [gives way](#a-read-that-keeps-failing) to a new `Resolve` in the
+cases that section lists. A proof that read another
 target [stops until a person ends it](../../use/recovery/#a-schema-whose-target-moved).
 
 Five operations run as Jobs: `Resolve`, `Verify`, `Observe`, `Plan`, `Apply`.
@@ -771,11 +777,13 @@ subtraction of counts, because a checkpoint bootstrap makes those two answers
 differ.
 
 `Blocked` is a verdict about the database or the artifact that will not change
-on its own. `Failed` is narrower than a schema's: a configuration or dispatch
-failure, or a run that stopped before it selected a migration, and the resource
-starts again from resolution after `spec.execution.failureRetryInterval`. A read
-whose Job fails does not show `Failed`. It stays in its phase, with
-`Progressing=True` and the reason, and runs again under the same claim.
+on its own. `Failed` is a configuration or dispatch failure, or a run that
+stopped before it selected a migration, and the resource starts again from
+resolution after `spec.execution.failureRetryInterval`. A read whose Job fails
+does not show `Failed`, as a schema's read does not. It stays in its phase, with
+`Progressing=True` and the reason, and runs again under the same claim. A read
+whose Job could not be built differs: a schema keeps that claim and builds the
+Job again, and a migration lets it go.
 
 An outcome that is `Partial` or `Unknown` refuses every later Apply until it is
 settled. The resource goes to `Blocked`, and a history reading that shows nothing

@@ -493,7 +493,7 @@ func TestTheSchemaFamilyReadsALostLogAsAMissingFrame(t *testing.T) {
 		t.Fatal(err)
 	}
 	if operation := retried.Status.ActiveOperation; operation == nil || operation.Attempt != 2 || operation.JobUID != "" ||
-		retried.Status.Phase != operatorv1alpha1.PhaseFailed {
+		retried.Status.Phase != operatorv1alpha1.PhaseResolving {
 		t.Fatalf("a read-only operation whose log is gone = %#v in phase %q, want its second attempt",
 			retried.Status.ActiveOperation, retried.Status.Phase)
 	}

@@ -376,34 +376,61 @@ its audit policy records writes to `PtahSchema`. It is something `patch` could n
 otherwise: deleting the resource takes `delete`, and patching its target does not end
 a proof. So `patch` alone can end a proof hold and release the database realm.
 
+A `PtahMigration` is different. Its history read is not bound to the plan the run
+came from, and a run nobody accounted for is settled by a
+[`PtahMigrationRunAcknowledgment`](../operations/#a-migration-run-nobody-accounted-for),
+which `kubectl ptah acknowledge` writes.
+
+### A proof no settlement ends {#proof-without-settlement}
+
 A read names a target only if its Pod starts, its source fetch succeeds, its Job
 completes and the URL parses. A read that ends any other way is an ordinary failed
 read. The annotation does nothing at it, whatever it holds, `ReconciliationFailed`
 reports `OperationFailed` with no command, and a later read of the target stops the
 resource again before it settles.
 
-If you point `spec.target.urlFrom` at a new Secret and delete the old one, which is the
-natural way to move, the proof still reads the old one. Its Pod cannot start, so `Ready`
+A proof that fails without naming another target cannot be settled, and the cases
+below have no annotation, command or acknowledgment that ends them. A settlement
+records that a read of another target made the old proof moot: no read of the new
+target could say what the Apply did to the first, and your statement covers that.
+On the same target only a read that finishes can establish what the database
+holds, so a statement would stand in for the evidence the proof exists to collect.
+Until that read finishes, the resource holds its realm, and another claimant of
+the database waits rather than planning against a schema nobody has read. That
+is the safe default while the state is unknown. In each case the way out is to
+fix the cause or to delete the resource.
+
+**A proof that fails on the URL it was bound to.** A database dropped under the
+resource, a login the server refuses or a host nobody can reach fails every read
+of the proof, and the target is the same each time. The resource stays in
+`VerifyingConvergence` and retries at `spec.execution.failureRetryInterval`, with
+`ReconciliationFailed` reporting `OperationFailed` and the kind of failure first in
+its message. Restore the database, the login or the route, and the next read
+finishes the proof from what the database holds. Pointing the Secret at another
+database is a move, not a fix: the read then names another target, the resource
+stops at `Blocked`, and the settlement above applies to that stop.
+
+**A source fetch or a Job that keeps failing.** A source fetch that fails, or a Job
+killed at its deadline, names no target. If every attempt ends that way, as with an
+artifact the registry lost, a new URL does not help either. Restore what the read
+needs, such as the artifact at the digest the Apply ran from, or delete the
+resource.
+
+**A Secret that is missing, or a URL that does not parse.** If you point
+`spec.target.urlFrom` at a new Secret and delete the old one, which is the natural
+way to move, the proof still reads the old one. Its Pod cannot start, so `Ready`
 reports `PodConfigurationError`, and the resource holds its realm. If it had already
 stopped, `ReconciliationFailed` goes on printing that stop's command until the Job
 reaches its deadline, and running it settles nothing until a read names that target. A
-URL that does not parse fails the read with `invalid_target`. Either way, write the
-Secret `status.pendingObservation.target` names, with any valid URL. The first URL
-finishes the proof, and any other one leads to `Blocked` and the command above.
+URL that does not parse fails the read with `invalid_target`. Either way, the cause to
+fix is the Secret `status.pendingObservation.target` names: write it with any valid
+URL. The first URL finishes the proof. Any other one names another target, which
+leads to `Blocked` and the command above, and that stop is the one a settlement ends.
 
-A source fetch that fails, or a Job killed at its deadline, names no target either. If
-every attempt ends that way, as with an artifact the registry lost, the proof cannot be
-settled and a new URL does not help. Restore what the read needs, or delete the
-resource.
-
-Deleting the resource also ends the proof, once the Apply's Pods have stopped, and a
-resource created again reads the database afresh. It takes the plans, the approvals
-and `status.journal` with it, so settling is the better record.
-
-A `PtahMigration` is different. Its history read is not bound to the plan the run
-came from, and a run nobody accounted for is settled by a
-[`PtahMigrationRunAcknowledgment`](../operations/#a-migration-run-nobody-accounted-for),
-which `kubectl ptah acknowledge` writes.
+Deleting the resource ends the proof in any of these cases, and at a stop a
+settlement could end, once the Apply's Pods have stopped. A resource created again
+reads the database afresh. It takes the plans, the approvals and `status.journal`
+with it, so where a stop can be settled, settling is the better record.
 
 ### Settle from the command line {#settle}
 
@@ -551,7 +578,11 @@ The count has to read zero, and a [`state=pending` row](#failed-pending-row) has
 checked first. Then fix what made the statement fail: correct the file
 and publish it, or correct the database. `status.lastRun.message` names the
 statement and its SQLSTATE, and [the Pod log](../operations/#failed-apply-log) holds
-what the database answered. Retrying an unchanged file against an unchanged database
+what the database answered. If the Pod's node is shut down or out of service,
+the log can be read only on that node or from a log shipper: no kubelet serves
+it, so the `kubectl logs` command the message prints fails. The operator does
+not read Nodes, so it prints the command whenever the Pod failed with no
+`DisruptionTarget` condition, and adds that sentence after it. Retrying an unchanged file against an unchanged database
 fails the same way and leaves the same row.
 
 #### Run it {#retry-failed-run}

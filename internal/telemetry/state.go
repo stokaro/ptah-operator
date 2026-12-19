@@ -207,7 +207,7 @@ func schemaStates(schemas []operatorv1alpha1.PtahSchema) []resourceState {
 		state := resourceState{
 			phase: phaseLabel(string(schema.Status.Phase)),
 			// A proof whose target moved keeps its claim while it waits for a
-			// person, as a failed read does until its retry, and fails each attempt.
+			// person, and fails each attempt.
 			failed: schema.Status.Phase == operatorv1alpha1.PhaseFailed ||
 				(schema.Status.Phase == operatorv1alpha1.PhaseBlocked && schema.Status.PendingObservation != nil),
 			suspended:       schema.Spec.Suspend,
@@ -225,6 +225,14 @@ func schemaStates(schemas []operatorv1alpha1.PtahSchema) []resourceState {
 		}
 		if active := schema.Status.ActiveOperation; active != nil {
 			state.operation, state.operationStarted = string(active.Type), active.StartedAt.Time
+			// A read tried again keeps its phase and claim, as a migration's
+			// does, and waits for the retry deadline the retry wrote on
+			// nextReconciliationTime. Only a read is tried again. The wait is
+			// not an operation stalled in flight; the attempt after it is
+			// counted from the deadline.
+			if active.Attempt > 1 {
+				state.operationNotBefore = state.nextReconcile
+			}
 		}
 		states = append(states, state)
 	}

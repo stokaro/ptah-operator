@@ -99,8 +99,11 @@ func TestFailedOnUnreachableTargetRefusesEveryOtherReading(t *testing.T) {
 		return meta.FindStatusCondition(status.Conditions, ptahv1alpha1.ConditionReconciliationFailed)
 	}
 	mistakes := map[string]func(*ptahv1alpha1.PtahSchemaStatus){
-		"a schema that is not Failed": func(status *ptahv1alpha1.PtahSchemaStatus) {
-			status.Phase = ptahv1alpha1.PhasePlanning
+		"a claim at its first attempt, beside an earlier claim's failure": func(status *ptahv1alpha1.PtahSchemaStatus) {
+			status.ActiveOperation.Attempt = 1
+		},
+		"no claim": func(status *ptahv1alpha1.PtahSchemaStatus) {
+			status.ActiveOperation = nil
 		},
 		"no next attempt scheduled": func(status *ptahv1alpha1.PtahSchemaStatus) {
 			status.NextReconciliationTime = nil
@@ -155,7 +158,7 @@ func TestFailedOnUnreachableTargetRefusesEveryOtherReading(t *testing.T) {
 			}
 		})
 	}
-	// Failed readings the operator printed for other causes, at generation 1.
+	// Failed attempts the operator printed for other causes, at generation 1.
 	for name, file := range map[string]string{
 		"credentials the target refused":      "configmap-refused-schema.json",
 		"a refusal with no DatabaseReachable": caPinRefusedReading,
@@ -163,8 +166,8 @@ func TestFailedOnUnreachableTargetRefusesEveryOtherReading(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			status := readSchemaStatus(t, file)
-			if status.Phase != ptahv1alpha1.PhaseFailed {
-				t.Fatalf("%s reads %s, and this row is about a Failed reading", file, status.Phase)
+			if !schemaReadRetried(&status) {
+				t.Fatalf("%s reads %s with claim %+v, and this row is about a retried read", file, status.Phase, status.ActiveOperation)
 			}
 			if _, unreachable := failedOnUnreachableTarget(&status, 1); unreachable {
 				t.Errorf("the reading of %s was accepted", name)
@@ -208,7 +211,7 @@ func TestUnreachableTargetWaitLogsEachAttemptOnce(t *testing.T) {
 	if next, retrying := wait.retrying(schema, unreachableGeneration); !retrying || !strings.Contains(next, "tries again at 2026-12-10T09:38:18Z") {
 		t.Errorf("the next attempt's poll = %q, %v, want a note of its own", next, retrying)
 	}
-	schema.Status.Phase = ptahv1alpha1.PhasePlanning
+	schema.Status.ActiveOperation = nil
 	if refused, retrying := wait.retrying(schema, unreachableGeneration); retrying || refused != "" {
 		t.Errorf("a reading the predicate refuses = %q, %v, want no note and no going on", refused, retrying)
 	}

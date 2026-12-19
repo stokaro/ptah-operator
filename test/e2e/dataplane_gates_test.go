@@ -386,7 +386,7 @@ func refreshFailedSchema() *ptahv1alpha1.PtahSchema {
 	next := metav1.NewTime(gateNow.Add(45 * time.Second))
 	schema := &ptahv1alpha1.PtahSchema{}
 	schema.Status = ptahv1alpha1.PtahSchemaStatus{
-		Phase: ptahv1alpha1.PhaseFailed, NextReconciliationTime: &next,
+		Phase: ptahv1alpha1.PhaseResolving, NextReconciliationTime: &next,
 		ActiveOperation: &ptahv1alpha1.ActiveOperationStatus{Type: ptahv1alpha1.OperationResolve, Attempt: 2},
 		Conditions: []metav1.Condition{
 			gateCondition("ArtifactResolved", metav1.ConditionUnknown, "RefreshFailed", ""),
@@ -409,7 +409,7 @@ func TestRegistryRefreshFailedReadsUnknownFreshness(t *testing.T) {
 		name   string
 		mutate func(*ptahv1alpha1.PtahSchema)
 	}{
-		{"not failed", func(s *ptahv1alpha1.PtahSchema) { s.Status.Phase = ptahv1alpha1.PhaseResolving }},
+		{"Failed, which is no retry", func(s *ptahv1alpha1.PtahSchema) { s.Status.Phase = ptahv1alpha1.PhaseFailed }},
 		{"first attempt", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Attempt = 1 }},
 		{"a Job behind the retry", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.JobUID = "job-uid" }},
 		{"a Verify retry", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Type = ptahv1alpha1.OperationVerify }},

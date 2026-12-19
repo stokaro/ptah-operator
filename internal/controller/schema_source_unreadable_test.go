@@ -402,7 +402,7 @@ func holdReadStop(t *testing.T, row readStopRow) {
 	if row.reason == "" {
 		failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
 		if actual.Status.ActiveOperation == nil || actual.Status.ActiveOperation.Attempt != attempt+1 ||
-			actual.Status.Phase != operatorv1alpha1.PhaseFailed || failed == nil || failed.Status != metav1.ConditionTrue ||
+			actual.Status.Phase != readClaimPhases[row.claim] || failed == nil || failed.Status != metav1.ConditionTrue ||
 			failed.Reason != string(operatorv1alpha1.ReasonOperationFailed) || failed.Message != said {
 			t.Fatalf("the failed read was not retried: phase %s, claim %#v, ReconciliationFailed %#v",
 				actual.Status.Phase, actual.Status.ActiveOperation, failed)

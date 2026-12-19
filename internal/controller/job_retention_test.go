@@ -237,6 +237,18 @@ func TestTheLogPointerSaysOnlyWhatTheReadingAllows(t *testing.T) {
 	if got := failedApplyLogPointer(nil, applyLogUnreadOnGoneNode, true); got != "" {
 		t.Errorf("no Job, on a gone node: failedApplyLogPointer() = %q, want nothing", got)
 	}
+	// A log on a Pod that failed with no DisruptionTarget condition keeps its
+	// command, and says where else it is if the node is shut down.
+	const shutDown = ". If the Pod's node is shut down or out of service, the log can be read only on that node or from a log shipper"
+	if got := failedApplyLogPointer(finishedJob(&long), applyLogHoldsReportOnFailedPod, false); got != firm+shutDown {
+		t.Errorf("a failed Pod: failedApplyLogPointer() = %q, want %q", got, firm+shutDown)
+	}
+	if got := withLogPointer("Apply failed", finishedJob(nil), applyLogUnreadOnFailedPod, true); got != "Apply failed. Anything the run wrote"+stays+shutDown {
+		t.Errorf("a failed Pod under a refused cleanup: withLogPointer() = %q", got)
+	}
+	if got := failedApplyLogPointer(finishedJob(nil), applyLogHoldsReportOnFailedPod, false); got != "" {
+		t.Errorf("a failed Pod of a Job no TTL reached: failedApplyLogPointer() = %q, want nothing to promise", got)
+	}
 	for seconds, want := range map[int32]string{86400: "24 hours", 7200: "2 hours", 300: "5 minutes", 90: "90 seconds", 0: "0 seconds"} {
 		if got := retentionWords(seconds); got != want {
 			t.Errorf("retentionWords(%d) = %q, want %q", seconds, got, want)
@@ -412,8 +424,10 @@ func TestAFailureSaysWhatItsLogHolds(t *testing.T) {
 // TestAServedReadingSaysWhereALogOnAGoneNodeWas holds servedLogReading, which a
 // migration's reported run passes its reading through, to the Pods it lists:
 // a log every copy of which was on a node that is gone keeps what it holds and
-// says where it was, a Pod that serves its log keeps the reading as it is, and
-// a reading that promises nothing promises nothing still.
+// says where it was, a log on a Pod that failed with no DisruptionTarget
+// condition says its node may be shut down, a Pod that serves its log
+// otherwise keeps the reading as it is, and a reading that promises nothing
+// promises nothing still.
 func TestAServedReadingSaysWhereALogOnAGoneNodeWas(t *testing.T) {
 	t.Parallel()
 
@@ -429,20 +443,47 @@ func TestAServedReadingSaysWhereALogOnAGoneNodeWas(t *testing.T) {
 			Status: status,
 		}
 	}
+	// shifted is what each reading becomes where the log is: served as it is,
+	// on a node that is gone, or on a Pod that failed with no DisruptionTarget
+	// condition.
+	const (
+		served    = "served"
+		goneNode  = "a node that is gone"
+		failedPod = "a failed Pod"
+	)
+	shifted := map[string]map[applyLogReading]applyLogReading{
+		served: {applyLogHoldsReport: applyLogHoldsReport, applyLogUnread: applyLogUnread, applyLogSaysNothing: applyLogSaysNothing},
+		goneNode: {
+			applyLogHoldsReport: applyLogHoldsReportOnGoneNode, applyLogUnread: applyLogUnreadOnGoneNode, applyLogSaysNothing: applyLogSaysNothing,
+		},
+		failedPod: {
+			applyLogHoldsReport: applyLogHoldsReportOnFailedPod, applyLogUnread: applyLogUnreadOnFailedPod, applyLogSaysNothing: applyLogSaysNothing,
+		},
+	}
+	evicted := exitedWithoutAResult()
+	evicted.Conditions = []corev1.PodCondition{{Type: corev1.DisruptionTarget, Status: corev1.ConditionTrue, Reason: "EvictionByEvictionAPI"}}
+	running := exitedWithoutAResult()
+	running.Phase = corev1.PodRunning
 	for _, test := range []struct {
-		name   string
-		pods   map[string]corev1.PodStatus
-		onGone bool
+		name  string
+		pods  map[string]corev1.PodStatus
+		where string
 	}{
-		{name: "a Pod whose node went", pods: map[string]corev1.PodStatus{"a": failedByPodGCOverARunningExecutor()}, onGone: true},
+		{name: "a Pod whose node went", pods: map[string]corev1.PodStatus{"a": failedByPodGCOverARunningExecutor()}, where: goneNode},
 		{name: "a Pod whose node went and one PodGC failed before its executor ran", pods: map[string]corev1.PodStatus{
 			"a": failedByPodGCOverAWaitingExecutor(), "b": failedByPodGCOverARunningExecutor(),
-		}, onGone: true},
+		}, where: goneNode},
+		// The Pod whose executor exited may be on a node that is shut down,
+		// which only the Node says.
 		{name: "a Pod whose node went and one whose executor exited", pods: map[string]corev1.PodStatus{
 			"a": failedByPodGCOverARunningExecutor(), "b": exitedWithoutAResult(),
-		}},
-		{name: "a Pod whose executor exited", pods: map[string]corev1.PodStatus{"a": exitedWithoutAResult()}},
-		{name: "no Pod"},
+		}, where: failedPod},
+		{name: "a Pod whose executor exited", pods: map[string]corev1.PodStatus{"a": exitedWithoutAResult()}, where: failedPod},
+		// An eviction marks the Pod before its kubelet stops it, so its node
+		// was up.
+		{name: "a Pod an eviction stopped", pods: map[string]corev1.PodStatus{"a": evicted}, where: served},
+		{name: "a Pod that has not ended", pods: map[string]corev1.PodStatus{"a": running}, where: served},
+		{name: "no Pod", where: served},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -452,15 +493,7 @@ func TestAServedReadingSaysWhereALogOnAGoneNodeWas(t *testing.T) {
 				builder = builder.WithObjects(pod(job, name, status))
 			}
 			reader := builder.Build()
-			for reading, onGone := range map[applyLogReading]applyLogReading{
-				applyLogHoldsReport: applyLogHoldsReportOnGoneNode,
-				applyLogUnread:      applyLogUnreadOnGoneNode,
-				applyLogSaysNothing: applyLogSaysNothing,
-			} {
-				want := reading
-				if test.onGone {
-					want = onGone
-				}
+			for reading, want := range shifted[test.where] {
 				if got := servedLogReading(context.Background(), reader, job, reading); got != want {
 					t.Errorf("servedLogReading(%v) = %v, want %v", reading, got, want)
 				}

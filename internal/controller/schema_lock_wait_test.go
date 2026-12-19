@@ -340,7 +340,7 @@ func TestARetriedPlanWaitingForTheLockSaysSoAndKeepsItsFailure(t *testing.T) {
 	failedReady := findCondition(retried.Status.Conditions, operatorv1alpha1.ConditionReady)
 	failure := findCondition(retried.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
 	switch {
-	case retried.Status.Phase != operatorv1alpha1.PhaseFailed || claim == nil || claim.Attempt < 2:
+	case retried.Status.Phase != operatorv1alpha1.PhasePlanning || claim == nil || claim.Attempt < 2:
 		t.Fatalf("the Plan was not tried again: phase %s, claim %#v", retried.Status.Phase, claim)
 	case failure == nil || failure.Status != metav1.ConditionTrue || failure.Reason != string(operatorv1alpha1.ReasonOperationFailed):
 		t.Fatalf("ReconciliationFailed after the failed attempt = %#v, want True/OperationFailed", failure)
@@ -405,41 +405,49 @@ func TestALockWaitReplacesOnlyWhatAClaimInFlightSays(t *testing.T) {
 	}
 	inProgress := ready(operatorv1alpha1.ReasonOperationInProgress, "Plan operation is in progress")
 	failure := ready(operatorv1alpha1.ReasonOperationFailed, reconciliationIncomplete)
+	unbuilt := failed
+	unbuilt.Reason = string(operatorv1alpha1.ReasonConfigurationError)
 	for _, row := range []struct {
 		name       string
 		phase      operatorv1alpha1.ReconciliationPhase
+		attempt    int32
 		conditions []metav1.Condition
 		replaces   bool
 		// ends is what Ready reads once the wait ends, by reason.
 		ends operatorv1alpha1.ConditionReason
 	}{
-		{name: "no Ready yet", phase: operatorv1alpha1.PhasePlanning, replaces: true, ends: operatorv1alpha1.ReasonOperationInProgress},
-		{name: "a claim in flight", phase: operatorv1alpha1.PhasePlanning, conditions: []metav1.Condition{inProgress},
+		{name: "no Ready yet", phase: operatorv1alpha1.PhasePlanning, attempt: 1, replaces: true, ends: operatorv1alpha1.ReasonOperationInProgress},
+		{name: "a claim in flight", phase: operatorv1alpha1.PhasePlanning, attempt: 1, conditions: []metav1.Condition{inProgress},
 			replaces: true, ends: operatorv1alpha1.ReasonOperationInProgress},
-		{name: "a failure an earlier claim left", phase: operatorv1alpha1.PhasePlanning, conditions: []metav1.Condition{failed, inProgress},
+		{name: "a failure an earlier claim left", phase: operatorv1alpha1.PhasePlanning, attempt: 1, conditions: []metav1.Condition{failed, inProgress},
 			replaces: true, ends: operatorv1alpha1.ReasonOperationInProgress},
-		{name: "a retry under its failure", phase: operatorv1alpha1.PhaseFailed, conditions: []metav1.Condition{failed, failure},
+		{name: "a retry under its failure", phase: operatorv1alpha1.PhasePlanning, attempt: 2, conditions: []metav1.Condition{failed, failure},
 			replaces: true, ends: operatorv1alpha1.ReasonOperationFailed},
-		{name: "a retry whose failure was cleared", phase: operatorv1alpha1.PhaseFailed, conditions: []metav1.Condition{cleared, failure},
+		{name: "a retry whose failure was cleared", phase: operatorv1alpha1.PhasePlanning, attempt: 2, conditions: []metav1.Condition{cleared, failure},
 			ends: operatorv1alpha1.ReasonOperationInProgress},
-		{name: "the failure's words outside a retry", phase: operatorv1alpha1.PhasePlanning, conditions: []metav1.Condition{failed, failure},
+		{name: "the failure's words outside a retry", phase: operatorv1alpha1.PhasePlanning, attempt: 1, conditions: []metav1.Condition{failed, failure},
 			ends: operatorv1alpha1.ReasonOperationInProgress},
-		{name: "a retry Ready says more about", phase: operatorv1alpha1.PhaseFailed,
+		{name: "a retry Ready says more about", phase: operatorv1alpha1.PhasePlanning, attempt: 2,
 			conditions: []metav1.Condition{failed, ready(operatorv1alpha1.ReasonOperationFailed, "The proof needs a person")},
 			ends:       operatorv1alpha1.ReasonOperationFailed},
-		{name: "a retry under another failure", phase: operatorv1alpha1.PhaseFailed,
+		{name: "a retry under another failure", phase: operatorv1alpha1.PhasePlanning, attempt: 2,
 			conditions: []metav1.Condition{failed, ready(operatorv1alpha1.ReasonConfigurationError, reconciliationIncomplete)},
 			ends:       operatorv1alpha1.ReasonOperationFailed},
-		{name: "a Pod that cannot start", phase: operatorv1alpha1.PhaseFailed,
+		{name: "a Pod that cannot start", phase: operatorv1alpha1.PhasePlanning, attempt: 2,
 			conditions: []metav1.Condition{failed, ready(operatorv1alpha1.ReasonPodConfigurationError, "Job plan-job cannot start its Pod")},
 			ends:       operatorv1alpha1.ReasonOperationFailed},
+		{name: "a claim whose Job could not be built", phase: operatorv1alpha1.PhaseFailed, attempt: 1,
+			conditions: []metav1.Condition{unbuilt, ready(operatorv1alpha1.ReasonConfigurationError, reconciliationIncomplete)},
+			replaces:   true, ends: operatorv1alpha1.ReasonConfigurationError},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
 			schema := &operatorv1alpha1.PtahSchema{Status: operatorv1alpha1.PtahSchemaStatus{
-				Phase:           row.phase,
-				ActiveOperation: &operatorv1alpha1.ActiveOperationStatus{Type: operatorv1alpha1.OperationPlan, JobName: "plan-job"},
-				Conditions:      append([]metav1.Condition(nil), row.conditions...),
+				Phase: row.phase,
+				ActiveOperation: &operatorv1alpha1.ActiveOperationStatus{
+					Type: operatorv1alpha1.OperationPlan, JobName: "plan-job", Attempt: row.attempt,
+				},
+				Conditions: append([]metav1.Condition(nil), row.conditions...),
 			}}
 			if got := lockWaitReplacesReady(schema); got != row.replaces {
 				t.Fatalf("lockWaitReplacesReady() = %t, want %t", got, row.replaces)

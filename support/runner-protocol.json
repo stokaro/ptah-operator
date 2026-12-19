@@ -587,6 +587,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:806fb4460e34eb1657742d0cdea6817205727263f255247bb4da5bcf4e133448",
       "reason": "Doc comments in the API types the runner links now name HTTPS and S3 beside ConfigMap and Git where they say what a contract 2 plan is computed from and what its source binding holds (#1278). Comments only: no type, field, constant or code the runner compiles changed, and nothing it accepts, enforces or returns. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:2c4eab46c4cdf48e27a3d0b9c3e3df4ec2d9f282cc8e8fe4d06de8568a72475b",
+      "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays."
     }
   ]
 }

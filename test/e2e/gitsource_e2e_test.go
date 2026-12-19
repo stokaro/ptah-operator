@@ -337,7 +337,7 @@ func (c *gitRun) waitForSchema(what string, done func(*ptahv1alpha1.PtahSchema) 
 // waitForSchemaNamed reads the schema until done holds and returns the document
 // that satisfied it. It ends the scenario on a failure for the spec the schema
 // holds, as the data plane's wait does: a schema whose earlier generation failed
-// reads Failed until the edit that repairs it is observed. A target database
+// reads so until the edit that repairs it is observed. A target database
 // that did not answer is the exception, which the operator retries
 // (failedOnUnreachableTarget): the wait logs it and goes on.
 func (c *gitRun) waitForSchemaNamed(name, what string, done func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
@@ -788,7 +788,7 @@ func (c *gitRun) sourcePolicy() {
 	through := unreachableTargetWait{scanner: c.scanner}
 	c.wait("the open policy to hold again", func() (bool, string) {
 		schema := c.schemaNamed(gitSchema)
-		if schema.Status.ObservedGeneration >= reopened && schema.Status.Phase == ptahv1alpha1.PhaseFailed {
+		if schema.Status.ObservedGeneration >= reopened && schemaAttemptFailed(&schema.Status) {
 			note, retrying := through.retrying(schema, reopened)
 			if !retrying {
 				c.fatalf("%s failed under the open policy again; %s", gitSchema, failedConditions(c.scanner, schema.Status.Conditions))

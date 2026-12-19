@@ -168,9 +168,9 @@ func alStalledFinished(pod *corev1.Pod, claim alStalledClaim, uid types.UID) (ti
 	return finished, nil
 }
 
-// Both controllers retain a failed read-only attempt for retry, but they
-// encode the wait differently. Require the original attempt to be accounted
-// for and the next one deferred; neither family needs another transient phase.
+// Both controllers retain a failed read-only attempt for retry, in the claim's
+// own phase and at its next attempt, but they encode the wait differently.
+// Require the original attempt to be accounted for and the next one deferred.
 func alStalledAccounted(object client.Object, claim alStalledClaim, finished time.Time) bool {
 	reading := alStalledReading(object)
 	if !claim.sameResource(reading) || finished.IsZero() || reading.id != claim.id || reading.operation != claim.operation ||
@@ -179,11 +179,12 @@ func alStalledAccounted(object client.Object, claim alStalledClaim, finished tim
 	}
 	switch r := object.(type) {
 	case *ptahv1.PtahSchema:
-		return r.Status.Phase == ptahv1.PhaseFailed && r.Status.NextReconciliationTime != nil &&
+		active := r.Status.ActiveOperation
+		return active != nil && active.Attempt > 1 && r.Status.Phase == ptahv1.PhaseResolving && r.Status.NextReconciliationTime != nil &&
 			r.Spec.Execution.FailureRetryInterval.Duration == time.Hour && !r.Status.NextReconciliationTime.Time.Before(finished.Add(time.Hour))
 	case *ptahv1.PtahMigration:
 		active := r.Status.ActiveOperation
-		return active != nil && r.Status.Phase == ptahv1.MigrationPhaseResolving && active.RetryNotBefore != nil &&
+		return active != nil && active.Attempt > 1 && r.Status.Phase == ptahv1.MigrationPhaseResolving && active.RetryNotBefore != nil &&
 			r.Spec.Execution.FailureRetryInterval.Duration == time.Hour && !active.RetryNotBefore.Time.Before(finished.Add(time.Hour)) &&
 			!active.StartedAt.Time.Before(finished)
 	}

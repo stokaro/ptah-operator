@@ -3684,6 +3684,10 @@ func (r *MigrationReconciler) reportMigrationPodAdmission(
 	case !change.refused:
 	case change.reason == operatorv1alpha1.ReasonPodConfigurationError:
 		r.event(migration, corev1.EventTypeWarning, "PodConfigurationError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonPodImagePullError:
+		r.event(migration, corev1.EventTypeWarning, "PodImagePullError", "%s", change.message)
+	case change.reason == operatorv1alpha1.ReasonPodContainerCreateError:
+		r.event(migration, corev1.EventTypeWarning, "PodContainerCreateError", "%s", change.message)
 	default:
 		r.event(migration, corev1.EventTypeWarning, "PodAdmissionRefused", "%s", change.message)
 	}

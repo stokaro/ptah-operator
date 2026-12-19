@@ -71,13 +71,14 @@ func lockWaitReplacesReady(schema *operatorv1alpha1.PtahSchema) bool {
 
 // retriedFailure is the ReconciliationFailed condition of a claim tried again
 // after a failure, or nil. retryOperationReporting moves the claim to its next
-// attempt with the phase Failed and records the failure through setFailure,
-// which writes its reason on Ready with the words reconciliationIncomplete. A
-// claim made afresh writes another phase, so a failure that an earlier claim
-// left on ReconciliationFailed is not taken for this claim's.
+// attempt, and operationFailure keeps a claim whose Job could not be built with
+// the phase Failed. Both record the failure through setFailure, which writes
+// its reason on Ready with the words reconciliationIncomplete. A claim made
+// afresh is at attempt 1 and writes its own phase, so a failure that an earlier
+// claim left on ReconciliationFailed is not taken for this claim's.
 func retriedFailure(schema *operatorv1alpha1.PtahSchema) *metav1.Condition {
 	failed := meta.FindStatusCondition(schema.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
-	if schema.Status.Phase != operatorv1alpha1.PhaseFailed || failed == nil || failed.Status != metav1.ConditionTrue {
+	if !schemaAttemptFailed(schema) || failed == nil || failed.Status != metav1.ConditionTrue {
 		return nil
 	}
 	return failed

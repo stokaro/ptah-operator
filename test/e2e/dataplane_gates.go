@@ -273,14 +273,14 @@ func notAfter(a, b *metav1.Time) bool {
 }
 
 // registryRefreshFailed is the reading a registry outage leaves: one failed
-// Resolve retry with no Job behind it, a refresh scheduled, freshness unknown
-// rather than lost, the last verification still standing, and the failure on
-// both failure conditions.
+// Resolve retry with no Job behind it, still Resolving as the claim it goes on
+// under, a refresh scheduled, freshness unknown rather than lost, the last
+// verification still standing, and the failure on both failure conditions.
 func registryRefreshFailed(schema *ptahv1alpha1.PtahSchema) bool {
 	status := schema.Status
 	active := status.ActiveOperation
 	conditions := status.Conditions
-	return status.Phase == ptahv1alpha1.PhaseFailed &&
+	return status.Phase == ptahv1alpha1.PhaseResolving &&
 		active != nil && active.Type == ptahv1alpha1.OperationResolve && active.Attempt == 2 && active.JobUID == "" &&
 		status.NextReconciliationTime != nil &&
 		conditionIs(conditions, "ArtifactResolved", metav1.ConditionUnknown, "RefreshFailed") &&
