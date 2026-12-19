@@ -2825,12 +2825,9 @@ func initBoundaryOf(pods []*corev1.Pod) string {
 				continue
 			}
 			if refusal, refused := sourceAccessRefusal(status); refused {
-				return fmt.Sprintf("the %s step refused the source's access, so the run never started: %s", status.Name, refusal)
+				return workload.InitStepRefusal(status.Name, refusal)
 			}
-			return fmt.Sprintf(
-				"the %s step exited %d, so the run never started",
-				status.Name, terminated.ExitCode,
-			)
+			return workload.InitStepExit(status.Name, terminated.ExitCode)
 		}
 	}
 	return ""
