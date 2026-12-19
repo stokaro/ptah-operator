@@ -151,6 +151,10 @@ func TestASchemaApplyWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.T
 		// goneNode is an executor shown running on a Pod whose node went: the
 		// record says where its log was, with no command.
 		goneNode bool
+		// failedPod is a Pod that failed with no DisruptionTarget condition:
+		// the record keeps the command and says where else the log is if the
+		// node is shut down.
+		failedPod bool
 	}{
 		{name: "a Pod the kubelet refused at admission", status: rejectedByTheKubelet(), logs: &countedLogs{err: kubeletRefusesALostContainer()}},
 		{
@@ -161,7 +165,10 @@ func TestASchemaApplyWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.T
 			name: "a Pod PodGC failed over its executor last reported running", status: failedByPodGCOverARunningExecutor(),
 			logs: &countedLogs{err: apiServerFindsNoNode()}, goneNode: true,
 		},
-		{name: "a Pod whose executor exited", status: exitedWithoutAResult(), logs: &countedLogs{content: []byte("connection reset by peer\n")}, ran: true},
+		{
+			name: "a Pod whose executor exited", status: exitedWithoutAResult(), logs: &countedLogs{content: []byte("connection reset by peer\n")},
+			ran: true, failedPod: true,
+		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -194,6 +201,9 @@ func TestASchemaApplyWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.T
 			applying := meta.FindStatusCondition(settled.Status.Conditions, operatorv1alpha1.ConditionApplying)
 			if applying == nil || !strings.HasPrefix(applying.Message, wantApplying) || !row.ran && applying.Message != wantApplying {
 				t.Errorf("Applying = %#v, want %q", applying, wantApplying)
+			}
+			if shutDown := applying != nil && strings.HasSuffix(applying.Message, ". "+outOfServiceLogSentence); shutDown != row.failedPod {
+				t.Errorf("Applying = %#v, says where the log is if the node is shut down: %t, want %t", applying, shutDown, row.failedPod)
 			}
 			pending := settled.Status.PendingObservation
 			switch {
@@ -232,6 +242,10 @@ func TestAMigrationRunWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.
 		// goneNode is an executor shown running on a Pod whose node went: the
 		// record says where its log was, with no command.
 		goneNode bool
+		// failedPod is a Pod that failed with no DisruptionTarget condition:
+		// the record keeps the command and says where else the log is if the
+		// node is shut down.
+		failedPod bool
 	}{
 		{name: "a Pod the kubelet refused at admission", status: rejectedByTheKubelet(), logs: &countedLogs{err: kubeletRefusesALostContainer()}},
 		{
@@ -242,7 +256,10 @@ func TestAMigrationRunWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.
 			name: "a Pod PodGC failed over its executor last reported running", status: failedByPodGCOverARunningExecutor(),
 			logs: &countedLogs{err: apiServerFindsNoNode()}, heldToTerm: true, goneNode: true,
 		},
-		{name: "a Pod whose executor exited", status: exitedWithoutAResult(), logs: &countedLogs{content: []byte("connection reset by peer\n")}, ran: true},
+		{
+			name: "a Pod whose executor exited", status: exitedWithoutAResult(), logs: &countedLogs{content: []byte("connection reset by peer\n")},
+			ran: true, failedPod: true,
+		},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -286,6 +303,9 @@ func TestAMigrationRunWhosePodEndedBeforeItsExecutorRanPointsAtNoLog(t *testing.
 				}
 				if gone := strings.HasSuffix(text, ". "+goneNodeLogPointer(run.job)); gone != row.goneNode {
 					t.Errorf("%s = %q, says the log was on a node that is gone: %t, want %t", subject, text, gone, row.goneNode)
+				}
+				if shutDown := strings.HasSuffix(text, ". "+outOfServiceLogSentence); shutDown != row.failedPod {
+					t.Errorf("%s = %q, says where the log is if the node is shut down: %t, want %t", subject, text, shutDown, row.failedPod)
 				}
 			}
 		})

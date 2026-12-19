@@ -631,7 +631,9 @@ func alProfileExpressionEqual(actual, expected string) bool {
 }
 
 // alJournalLinesAlert renders with the rules at the chart's default hold, so
-// the profile loads it without naming it. No phase drives it (#1075).
+// the profile loads it without naming it. No phase drives it: its rule is
+// tested with promtool only, and the operations page says why it has no
+// cluster row.
 const alJournalLinesAlert = "PtahOperatorJournalLinesDropped"
 
 // alStateReadGapHoldText is alStateReadGapHold as the chart spells it.

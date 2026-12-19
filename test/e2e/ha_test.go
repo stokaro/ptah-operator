@@ -72,6 +72,17 @@ ptah_operator_webhook_certificate_read_failures_total 0
 # TYPE ptah_operator_journal_lines_dropped_total counter
 ptah_operator_journal_lines_dropped_total 0`
 
+// haListDurations is the List duration histogram of a leader's reading, as
+// the Prometheus client writes it, for one kind.
+const haListDurations = `# HELP ptah_operator_unresolved_view_list_duration_seconds Duration of each List the leader's state reading makes.
+# TYPE ptah_operator_unresolved_view_list_duration_seconds histogram
+ptah_operator_unresolved_view_list_duration_seconds_bucket{kind="PtahSchema",le="0.005"} 0
+ptah_operator_unresolved_view_list_duration_seconds_bucket{kind="PtahSchema",le="0.05"} 2
+ptah_operator_unresolved_view_list_duration_seconds_bucket{kind="PtahSchema",le="3"} 2
+ptah_operator_unresolved_view_list_duration_seconds_bucket{kind="PtahSchema",le="+Inf"} 2
+ptah_operator_unresolved_view_list_duration_seconds_sum{kind="PtahSchema"} 0.042
+ptah_operator_unresolved_view_list_duration_seconds_count{kind="PtahSchema"} 2`
+
 // haTwoCounters is the smallest complete reading: the two counters alone.
 const haTwoCounters = `# HELP ptah_operator_reconciliations_total Total reconciliations.
 # TYPE ptah_operator_reconciliations_total counter
@@ -137,6 +148,18 @@ ptah_operator_mystery_total 1`, haMetricsMalformed},
 ptah_operator_reconciliations_total{family="schema",result="success"} 0`, haMetricsMalformed},
 		{"an always-present family with the wrong type", haCompleteReading + `
 # TYPE ptah_operator_unresolved_attempts counter`, haMetricsMalformed},
+		// A leader's reading carries how long each List took, as the
+		// client library writes a histogram.
+		{"the List durations of the leader's reading", haCompleteReading + "\n" + haListDurations, haMetricsComplete},
+		{"a List duration that is not a number", haCompleteReading + "\n" + strings.Replace(haListDurations,
+			`ptah_operator_unresolved_view_list_duration_seconds_sum{kind="PtahSchema"} 0.042`,
+			`ptah_operator_unresolved_view_list_duration_seconds_sum{kind="PtahSchema"} NaN`, 1), haMetricsMalformed},
+		{"the List durations declared a summary", haCompleteReading + "\n" + strings.Replace(haListDurations,
+			"# TYPE ptah_operator_unresolved_view_list_duration_seconds histogram",
+			"# TYPE ptah_operator_unresolved_view_list_duration_seconds summary", 1), haMetricsMalformed},
+		// Only a family declared a histogram is read with a histogram's
+		// suffixes, so a gauge's name with one is still nobody's family.
+		{"a histogram suffix on a gauge", haCompleteReading + "\nptah_operator_stored_plan_bytes_count 1", haMetricsMalformed},
 		{"a negative gauge", `# HELP ptah_operator_unresolved_attempts Unaccounted mutations.
 # TYPE ptah_operator_unresolved_attempts gauge
 ptah_operator_unresolved_attempts{family="schema"} -1`, haMetricsMalformed},
@@ -682,9 +705,9 @@ func TestHAAdmittedPod(t *testing.T) {
 func haFailedResolveSchema() *ptahv1alpha1.PtahSchema {
 	schema := &ptahv1alpha1.PtahSchema{ObjectMeta: metav1.ObjectMeta{UID: haTestSchemaUID, Generation: 1}}
 	schema.Status.ObservedGeneration = 1
-	schema.Status.Phase = ptahv1alpha1.PhaseFailed
+	schema.Status.Phase = ptahv1alpha1.PhaseResolving
 	schema.Status.NextReconciliationTime = &metav1.Time{Time: time.Date(2026, 9, 28, 13, 0, 0, 0, time.UTC)}
-	schema.Status.ActiveOperation = &ptahv1alpha1.ActiveOperationStatus{Type: ptahv1alpha1.OperationResolve}
+	schema.Status.ActiveOperation = &ptahv1alpha1.ActiveOperationStatus{Type: ptahv1alpha1.OperationResolve, Attempt: 2}
 	schema.Status.Conditions = []metav1.Condition{
 		{Type: "Ready", Status: metav1.ConditionFalse, Reason: "OperationFailed"},
 		{Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "OperationFailed"},
@@ -700,7 +723,7 @@ func TestHAFailedResolveLifecycle(t *testing.T) {
 	for name, mutate := range map[string]func(*ptahv1alpha1.PtahSchema){
 		"another schema":               func(s *ptahv1alpha1.PtahSchema) { s.UID = "other" },
 		"an older generation observed": func(s *ptahv1alpha1.PtahSchema) { s.Generation = 2 },
-		"not failed":                   func(s *ptahv1alpha1.PtahSchema) { s.Status.Phase = ptahv1alpha1.PhaseResolving },
+		"the first attempt":            func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Attempt = 1 },
 		"no retry scheduled":           func(s *ptahv1alpha1.PtahSchema) { s.Status.NextReconciliationTime = nil },
 		"no operation claimed":         func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation = nil },
 		"another operation claimed": func(s *ptahv1alpha1.PtahSchema) {

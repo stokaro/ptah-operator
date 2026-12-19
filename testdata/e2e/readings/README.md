@@ -1,5 +1,20 @@
 # Native readings
 
+A schema read whose Job failed keeps its claim's phase while the operator tries
+it again. The schema readings below that record such a claim at its second
+attempt were stored with `status.phase` reading `Failed`, and that one value
+has been set to the claim's phase: `Resolving` in
+`git-ca-pin-refused-schema.json`, `https-ca-pin-refused-schema.json`,
+`s3-bucket-grant-refused-schema.json`, `s3-ca-pin-refused-schema.json`,
+`s3-endpoint-grant-refused-at-resolve-schema.json`,
+`s3-overwritten-refused-schema.json`, `s3-too-large-refused-schema.json` and
+`s3-wrong-secret-refused-schema.json`; `Observing` in
+`configmap-refused-schema.json`,
+`s3-endpoint-grant-refused-at-fetch-schema.json`, `s3-grown-refused-schema.json`
+and `secret-store-target-refused-schema.json`; `Planning` in
+`secret-store-dev-refused-schema.json`. Every other value is as recorded.
+`https-republished-unreachable-schema.json` is described below.
+
 `alert-schema-recovered.json` and `alert-schema-original-approval.json` were
 captured after the Kubernetes 1.37 amd64 development run of operator
 `5101109f2603c74447c4bf101f76a491aef80ffd` stopped in the unresolved-schema alert
@@ -468,6 +483,12 @@ started at 09:36:28 could not open its target: at 09:36:53 the schema read
 reason `DatabaseUnreachable`, both carrying the operator's
 `database_unreachable` sentence, and the next attempt scheduled for 09:37:23.
 The row's wait ended the scenario on that reading; the rerun of the job passed.
+The file reads the phase `Planning` and carries `status.activeOperation` with
+type `Plan`, the claim's start at 09:36:28 (the recorded `lastAttemptTime`) and
+attempt 2, the reading a retried read gives. The attempt follows from the times:
+the claim started 25 seconds before this failure, less than the 30-second retry
+interval the next attempt shows, so no attempt had failed before it. The rest of
+the claim was not printed and is left out.
 `TestFailedOnUnreachableTargetAcceptsTheOperatorsRetry` and
 `TestFailedOnUnreachableTargetRefusesEveryOtherReading` hold the predicate the
 source waits now go on through such a reading with to accepting it, to refusing
@@ -534,7 +555,7 @@ SecretProviderClass `e2e-store-orders` and its development database's from
 `e2e-store-scratch`, which at first writes that URL as the object `scratch`
 while the schema reads `scratch-url`. The refused reading is the status the
 row's wait matched at generation 1: a Plan claimed for its second attempt,
-phase `Failed`, and `ReconciliationFailed=True` with reason `OperationFailed`
+phase `Planning`, and `ReconciliationFailed=True` with reason `OperationFailed`
 and the runner's `missing_dev` sentence naming the file and the class. The plan
 reading is the status matched at the same generation once the class wrote
 `scratch-url`: `ReconciliationFailed=False` with reason `Succeeded`, a plan with
@@ -557,7 +578,7 @@ In that run every class first writes its URL under another name than the one
 its resource reads: the target's class `e2e-store-orders` writes `orders`
 while the schema reads `orders-url`. The target reading is the status the row's
 wait matched at generation 1 once the Vault role bound the schema's account: an
-Observe claimed for its second attempt, phase `Failed`, and
+Observe claimed for its second attempt, phase `Observing`, and
 `ReconciliationFailed=True` with reason `OperationFailed` and the runner's
 `missing_target` sentence naming the file and the class. The migration
 `e2e-secret-store-ledger` reads its target from a Secret and its drift check's

@@ -232,8 +232,8 @@ func (d *dataPlane) waitForSchemaEvent(name, reason, saying string, recorded fun
 // waitForSchema reads the schema every two seconds until match holds, and
 // returns the document that satisfied it: a claim about the moment the wait
 // ended is made against that document, not a later read. Every reading audits
-// the Jobs that finished since the last, and a schema that entered Failed for
-// the spec it holds ends the wait at once.
+// the Jobs that finished since the last, and a schema whose attempt failed for
+// the spec it holds (failedForCurrentSpec) ends the wait at once.
 func (d *dataPlane) waitForSchema(name, description string, match func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	d.t.Helper()
 	return d.waitForSchemaThrough(name, description, nil, match)
@@ -241,7 +241,7 @@ func (d *dataPlane) waitForSchema(name, description string, match func(*ptahv1al
 
 // waitForSchemaThrough is waitForSchema that goes on through a failure the
 // operator retries and the row is lifting without an edit to the resource: a
-// Failed reading retrying accepts. Any other failure for the spec the schema
+// failed attempt retrying accepts. Any other failure for the spec the schema
 // holds still ends the wait at once.
 func (d *dataPlane) waitForSchemaThrough(name, description string, retrying, match func(*ptahv1alpha1.PtahSchema) bool) *ptahv1alpha1.PtahSchema {
 	d.t.Helper()
@@ -256,7 +256,7 @@ func (d *dataPlane) waitForSchemaThrough(name, description string, retrying, mat
 				return schema
 			}
 			if failedForCurrentSpec(schema) && (retrying == nil || !retrying(schema)) {
-				d.fatalf("%s entered Failed while waiting for %s; %s", name, description, failedConditions(d.scanner, schema.Status.Conditions))
+				d.fatalf("%s failed while waiting for %s; %s", name, description, failedConditions(d.scanner, schema.Status.Conditions))
 			}
 		}
 		d.sleep(2 * time.Second)

@@ -53,7 +53,7 @@ func failedConfigMapSchemaRead(t *testing.T) (*operatorv1alpha1.PtahSchema, *Sch
 		t.Fatal(err)
 	}
 	failed := storedSchema(t, api, schema)
-	if failed.Status.Phase != operatorv1alpha1.PhaseFailed || failed.Status.ActiveOperation == nil ||
+	if failed.Status.Phase != operatorv1alpha1.PhaseObserving || failed.Status.ActiveOperation == nil ||
 		failed.Status.ActiveOperation.Attempt != 2 || failed.Status.ActiveOperation.JobUID != "" {
 		t.Fatalf("the fixture is not a claim between attempts: %#v", failed.Status)
 	}
@@ -495,7 +495,8 @@ func TestAClaimThatOwesItsBindingKeepsItWhenTheSourceMoves(t *testing.T) {
 			t.Fatal(err)
 		}
 		failed := storedSchema(t, api, schema)
-		if failed.Status.Phase != operatorv1alpha1.PhaseFailed || failed.Status.ActiveOperation.JobUID != "" {
+		if failed.Status.Phase != operatorv1alpha1.PhaseVerifyingConvergence || failed.Status.ActiveOperation.Attempt != 2 ||
+			failed.Status.ActiveOperation.JobUID != "" {
 			t.Fatalf("the fixture is not a claim between attempts: %#v", failed.Status)
 		}
 		actual := reconcileSchema(t, reconciler, api, schema)

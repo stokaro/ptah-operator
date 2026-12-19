@@ -413,10 +413,13 @@ func TestPreChildAccessRefusal(t *testing.T) {
 	}
 }
 
+// failedAccessSchema is a Resolve the operator tries again after an OCI access
+// refusal: the claim at its second attempt keeps its phase.
 func failedAccessSchema() *ptahv1alpha1.PtahSchema {
 	next := metav1.NewTime(time.Date(2026, 9, 28, 12, 0, 0, 0, time.UTC))
 	return &ptahv1alpha1.PtahSchema{Status: ptahv1alpha1.PtahSchemaStatus{
-		Phase: ptahv1alpha1.PhaseFailed, NextReconciliationTime: &next,
+		Phase: ptahv1alpha1.PhaseResolving, NextReconciliationTime: &next,
+		ActiveOperation: &ptahv1alpha1.ActiveOperationStatus{Type: ptahv1alpha1.OperationResolve, Attempt: 2},
 		Conditions: []metav1.Condition{{
 			Type: "ReconciliationFailed", Status: metav1.ConditionTrue, Reason: "OperationFailed",
 			Message: "invalid_oci_access: the registry grant names another CA",
@@ -433,7 +436,9 @@ func TestFailedBeforeResolveChild(t *testing.T) {
 		name   string
 		mutate func(*ptahv1alpha1.PtahSchema)
 	}{
-		{"not failed", func(s *ptahv1alpha1.PtahSchema) { s.Status.Phase = ptahv1alpha1.PhaseResolving }},
+		{"a first attempt beside an earlier claim's failure", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Attempt = 1 }},
+		{"no claim", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation = nil }},
+		{"an Apply", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Type = ptahv1alpha1.OperationApply }},
 		{"no retry deadline", func(s *ptahv1alpha1.PtahSchema) { s.Status.NextReconciliationTime = nil }},
 		{"another code", func(s *ptahv1alpha1.PtahSchema) { s.Status.Conditions[0].Message = "invalid_target: refused" }},
 		{"the code inside the message", func(s *ptahv1alpha1.PtahSchema) {
@@ -460,6 +465,11 @@ func TestFailedForCurrentSpec(t *testing.T) {
 	if !failedForCurrentSpec(failed) {
 		t.Fatal("a schema that failed for the spec it holds was not recognized")
 	}
+	refused := failed.DeepCopy()
+	refused.Status.Phase, refused.Status.ActiveOperation = ptahv1alpha1.PhaseFailed, nil
+	if !failedForCurrentSpec(refused) {
+		t.Fatal("a source refused before any Job, which reads Failed with no claim, was not recognized")
+	}
 	for _, test := range []struct {
 		name   string
 		mutate func(*ptahv1alpha1.PtahSchema)
@@ -467,7 +477,10 @@ func TestFailedForCurrentSpec(t *testing.T) {
 		// The reading that failed CI: suspended, and not yet observed.
 		{"failed for the spec before the edit", func(s *ptahv1alpha1.PtahSchema) { s.Generation = 3 }},
 		{"never observed", func(s *ptahv1alpha1.PtahSchema) { s.Status.ObservedGeneration = 0 }},
-		{"not failed", func(s *ptahv1alpha1.PtahSchema) { s.Status.Phase = ptahv1alpha1.PhaseSuspended }},
+		{"not failed", func(s *ptahv1alpha1.PtahSchema) {
+			s.Status.Phase, s.Status.ActiveOperation = ptahv1alpha1.PhaseSuspended, nil
+		}},
+		{"a first attempt beside an earlier claim's failure", func(s *ptahv1alpha1.PtahSchema) { s.Status.ActiveOperation.Attempt = 1 }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

@@ -11,6 +11,7 @@ import (
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -254,26 +255,45 @@ func preChildAccessRefusal(result runner.Result) error {
 	return nil
 }
 
-// failedBeforeResolveChild is a schema that failed for an OCI access refusal
-// and persisted when it tries again.
+// schemaAttemptFailed reports a schema whose last attempt failed. A read the
+// operator tries again keeps its claim and its phase, with the claim past its
+// first attempt and the failure on ReconciliationFailed; the phase Failed is an
+// operation nothing is trying again, or a claim whose Job could not be built.
+// A failure an earlier claim left on ReconciliationFailed beside a claim at its
+// first attempt is not this one's.
+func schemaAttemptFailed(status *ptahv1alpha1.PtahSchemaStatus) bool {
+	return status.Phase == ptahv1alpha1.PhaseFailed || schemaReadRetried(status)
+}
+
+// schemaReadRetried reports a read the operator tries again under its claim:
+// the claim past its first attempt, with the failure on ReconciliationFailed.
+// Only a read is tried again.
+func schemaReadRetried(status *ptahv1alpha1.PtahSchemaStatus) bool {
+	active := status.ActiveOperation
+	return active != nil && active.Type != ptahv1alpha1.OperationApply && active.Attempt > 1 &&
+		meta.IsStatusConditionTrue(status.Conditions, ptahv1alpha1.ConditionReconciliationFailed)
+}
+
+// failedBeforeResolveChild is a schema whose Resolve failed for an OCI access
+// refusal and persisted when it tries again.
 func failedBeforeResolveChild(schema *ptahv1alpha1.PtahSchema) bool {
 	status := schema.Status
-	return status.Phase == ptahv1alpha1.PhaseFailed && status.NextReconciliationTime != nil &&
+	return schemaAttemptFailed(&status) && status.NextReconciliationTime != nil &&
 		slices.ContainsFunc(status.Conditions, func(condition metav1.Condition) bool {
 			return condition.Type == "ReconciliationFailed" && condition.Status == metav1.ConditionTrue &&
 				condition.Reason == "OperationFailed" && strings.HasPrefix(condition.Message, "invalid_oci_access:")
 		})
 }
 
-// failedForCurrentSpec is a schema whose status reports Failed for the spec
-// it holds now. Right after a spec edit the status still describes the spec
-// before it: a schema that had failed reads Failed until the controller
-// observes the edit, and that reading is no verdict on the new spec. A wait
-// that ended on it would fail on the poll that came too soon, which is what the
-// suspension after a refused Resolve did once the poll no longer paid for a
-// kubectl process.
+// failedForCurrentSpec is a schema whose status reports a failed attempt
+// (schemaAttemptFailed) for the spec it holds now. Right after a spec edit the
+// status still describes the spec before it: a schema that had failed reads so
+// until the controller observes the edit, and that reading is no verdict on the
+// new spec. A wait that ended on it would fail on the poll that came too soon,
+// which is what the suspension after a refused Resolve did once the poll no
+// longer paid for a kubectl process.
 func failedForCurrentSpec(schema *ptahv1alpha1.PtahSchema) bool {
-	return schema.Status.Phase == ptahv1alpha1.PhaseFailed && schema.Status.ObservedGeneration == schema.Generation
+	return schemaAttemptFailed(&schema.Status) && schema.Status.ObservedGeneration == schema.Generation
 }
 
 var decimalCount = regexp.MustCompile(`^(0|[1-9][0-9]*)$`)

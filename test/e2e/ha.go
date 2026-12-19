@@ -56,9 +56,9 @@ const (
 
 // haAlwaysPresent is every family a running manager publishes whether or not
 // anything has happened yet, with its type: gauges rebuilt from durable state
-// on every scrape, and the counters that say a scrape could not read it. They
-// are named here rather than allowed by prefix, so a family added without a
-// decision still fails.
+// on every scrape, the counters that say a scrape could not read it, and how
+// long each List of that reading took. They are named here rather than
+// allowed by prefix, so a family added without a decision still fails.
 // The result cleanup counter is also allowed when durable delivery is enabled;
 // its background activity does not supply the required operation evidence.
 var haAlwaysPresent = map[string]string{
@@ -67,6 +67,7 @@ var haAlwaysPresent = map[string]string{
 	"ptah_operator_unresolved_owed_seconds":                      "gauge",
 	"ptah_operator_unresolved_view_synced":                       "gauge",
 	"ptah_operator_unresolved_view_read_failures_total":          "counter",
+	"ptah_operator_unresolved_view_list_duration_seconds":        "histogram",
 	"ptah_operator_resources":                                    "gauge",
 	"ptah_operator_overdue_resources":                            "gauge",
 	"ptah_operator_overdue_seconds":                              "gauge",
@@ -135,6 +136,18 @@ func haFields(line string) []string {
 	return strings.FieldsFunc(line, func(r rune) bool { return r == ' ' || r == '\t' })
 }
 
+// haSampleFamily is the family a sample line belongs to. A histogram writes
+// its samples under its name with _bucket, _sum and _count, and only a family
+// declared a histogram here is read that way.
+func haSampleFamily(series string) string {
+	for _, suffix := range []string{"_bucket", "_sum", "_count"} {
+		if family, cut := strings.CutSuffix(series, suffix); cut && haAlwaysPresent[family] == "histogram" {
+			return family
+		}
+	}
+	return series
+}
+
 // haMetricLines is the text as awk read it: one record per newline.
 func haMetricLines(body []byte) []string {
 	return strings.Split(strings.TrimSuffix(string(body), "\n"), "\n")
@@ -200,7 +213,7 @@ func haValidateCustomOperatorMetrics(body []byte) haMetricVerdict {
 			// A gauge rebuilt from durable state is present on every scrape and
 			// is legitimately zero. A counter at zero is a different thing and
 			// stays excluded, because this phase measures one going up.
-			if _, known := haAlwaysPresent[series]; known {
+			if _, known := haAlwaysPresent[haSampleFamily(series)]; known {
 				if number, ok := haMetricNumber(fields[1]); !ok || number < 0 {
 					malformed = true
 				}
@@ -493,15 +506,16 @@ func haAdmittedPod(job *batchv1.Job, pods []corev1.Pod) bool {
 }
 
 // haFailedResolveLifecycle is the post-failover Resolve settled in its typed
-// failure: the schema observed its own generation, is Failed with a retry
-// scheduled, still holds the Resolve claim, and says the operation failed.
+// failure: the schema observed its own generation, still holds the Resolve
+// claim past its first attempt with a retry scheduled, and says the operation
+// failed. A read tried again keeps its phase, so the phase is not read here.
 func haFailedResolveLifecycle(schema *ptahv1alpha1.PtahSchema, schemaUID types.UID) bool {
 	status := schema.Status
 	return schemaUID != "" && schema.UID == schemaUID &&
 		status.ObservedGeneration == schema.Generation &&
-		status.Phase == ptahv1alpha1.PhaseFailed &&
 		status.NextReconciliationTime != nil &&
 		status.ActiveOperation != nil && status.ActiveOperation.Type == ptahv1alpha1.OperationResolve &&
+		status.ActiveOperation.Attempt > 1 &&
 		slices.ContainsFunc(status.Conditions, func(condition metav1.Condition) bool {
 			return condition.Type == "ReconciliationFailed" && condition.Status == metav1.ConditionTrue &&
 				condition.Reason == "OperationFailed"

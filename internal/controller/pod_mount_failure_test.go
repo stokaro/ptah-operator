@@ -202,9 +202,11 @@ func TestPodConfigurationErrorReadsTheVolumeTheKubeletCouldNotSetUp(t *testing.T
 			},
 		},
 		{
+			// A container past its mounts that waits for a reason this does
+			// not read: the volumes were set up, so the Event is old.
 			name: "a container waits for another reason",
 			mutate: func(f *fixture) {
-				f.pod.Status.ContainerStatuses[0].State.Waiting.Reason = "ImagePullBackOff"
+				f.pod.Status.ContainerStatuses[0].State.Waiting.Reason = "CrashLoopBackOff"
 				f.events = append(f.events, mountEvent(f.pod, "a", failedMountEventReason, mountMissingSecret, earlier))
 			},
 		},

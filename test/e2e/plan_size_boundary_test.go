@@ -176,14 +176,25 @@ func TestPlanSizeExecutableBoundary(t *testing.T) {
 
 func TestPlanSizeOversizedNativeRefusal(t *testing.T) {
 	t.Parallel()
+	// The Plan the operator tries again: its claim past the first attempt keeps
+	// the phase, and the failure is on ReconciliationFailed.
 	schema := &ptahv1alpha1.PtahSchema{ObjectMeta: metav1.ObjectMeta{UID: "original-schema"}}
-	schema.Status.Phase = ptahv1alpha1.PhaseFailed
+	schema.Status.Phase = ptahv1alpha1.PhasePlanning
+	schema.Status.ActiveOperation = &ptahv1alpha1.ActiveOperationStatus{Type: ptahv1alpha1.OperationPlan, Attempt: 2}
+	schema.Status.Conditions = []metav1.Condition{{
+		Type: ptahv1alpha1.ConditionReconciliationFailed, Status: metav1.ConditionTrue, Reason: "OperationFailed",
+	}}
 	schema.Status.Source.Digest, schema.Status.Source.Verified = muDigest, true
 	schema.Status.Target.IdentityDigest, schema.Status.Target.CoordinationDigest = muDigest, muDigest
 	result := runner.Result{OperationID: muOperation, TargetIdentityDigest: muDigest, CoordinationDigest: muDigest,
 		Error: &runner.ResultError{Code: "invalid_plan_output", Message: "plan output exceeds the configured plan limit: saved file has 8388609 bytes; limit is 8388608"}}
 	if err := oversizedNativePlanRefused(schema, result, muDigest); err != nil {
 		t.Fatal(err)
+	}
+	first := schema.DeepCopy()
+	first.Status.ActiveOperation.Attempt = 1
+	if oversizedNativePlanRefused(first, result, muDigest) == nil {
+		t.Fatal("a Plan at its first attempt, beside a failure an earlier claim left, passed as the refusal")
 	}
 	for name, mutate := range map[string]func(*runner.Result){
 		"parser refusal":     func(r *runner.Result) { r.Error.Message = "invalid schema" },

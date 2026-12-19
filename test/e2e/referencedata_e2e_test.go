@@ -573,8 +573,8 @@ func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) *ptah
 	var observed ptahv1alpha1.ReconciliationPhase
 	deadline := time.Now().Add(waitTimeout)
 	for time.Now().Before(deadline) {
-		// The schema is read here rather than as a bare phase, so a Failed
-		// reading can say why with the conditions of that same document. A
+		// The schema is read here rather than as a bare phase, so a failed
+		// attempt can say why with the conditions of that same document. A
 		// schema that cannot be read has no phase.
 		schema := &ptahv1alpha1.PtahSchema{}
 		observed = ""
@@ -584,7 +584,7 @@ func (r *referenceRun) waitForPhase(want ptahv1alpha1.ReconciliationPhase) *ptah
 		if observed == want {
 			return schema
 		}
-		if observed == ptahv1alpha1.PhaseFailed && want != ptahv1alpha1.PhaseFailed {
+		if schemaAttemptFailed(&schema.Status) && want != ptahv1alpha1.PhaseFailed {
 			r.fatalf("%s failed while waiting for %s; %s", r.names.schema, want, failedConditions(r.scanner, schema.Status.Conditions))
 		}
 		r.sleep(referencePoll)
@@ -840,7 +840,7 @@ func (r *referenceRun) assertRemovedDeclarationKeepsRows() {
 			}
 			// A failure on the withdrawn declaration is its verdict; one on the
 			// revision before it is not.
-			if schema.Status.Phase == ptahv1alpha1.PhaseFailed && schema.Status.Source.Digest == digest {
+			if schemaAttemptFailed(&schema.Status) && schema.Status.Source.Digest == digest {
 				r.fatalf("%s failed while waiting for InSync; %s", r.names.schema, failedConditions(r.scanner, schema.Status.Conditions))
 			}
 		}

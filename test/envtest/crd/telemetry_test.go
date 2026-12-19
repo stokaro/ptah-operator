@@ -2,6 +2,7 @@ package crd_test
 
 import (
 	"context"
+	"maps"
 	"testing"
 	"time"
 
@@ -134,7 +135,11 @@ func TestTelemetryReadFailureDoesNotPublishWarmCacheState(t *testing.T) {
 		t.Fatalf("warm-cache control did not retain the original object: count=%d error=%v", len(stale.Items), err)
 	}
 	metrics := read()
-	if len(metrics) != 2 || metrics["ptah_operator_unresolved_view_synced"].GetMetric()[0].GetGauge().GetValue() != 0 ||
+	// How long each List took is the one family a refused reading carries
+	// besides the view's own, and it is not state.
+	state := maps.Clone(metrics)
+	delete(state, "ptah_operator_unresolved_view_list_duration_seconds")
+	if len(state) != 2 || metrics["ptah_operator_unresolved_view_synced"].GetMetric()[0].GetGauge().GetValue() != 0 ||
 		metrics["ptah_operator_unresolved_view_read_failures_total"].GetMetric()[0].GetCounter().GetValue() != baseline+1 {
 		t.Fatalf("real RBAC refusal did not suppress all state and count its failed read: %v", metrics)
 	}

@@ -12,15 +12,16 @@ import (
 	"github.com/stokaro/ptah-operator/internal/dataplane"
 )
 
-// failedOnUnreachableTarget reports whether a schema reads Failed only because
+// failedOnUnreachableTarget reports whether a schema's read failed only because
 // its target database did not answer an operation of generation or later, a
 // failure the operator retries by itself, and returns the DatabaseReachable
 // condition that says so.
 //
-// A read-only operation that could not open its target leaves the schema Failed
-// with the next attempt scheduled (retryOperationReporting), and records the
-// failure on ReconciliationFailed and its kind on DatabaseReachable in one write
-// (setFailure). So the reading is Failed with nextReconciliationTime set;
+// A read-only operation that could not open its target keeps its claim and its
+// phase with the next attempt scheduled (retryOperationReporting), and records
+// the failure on ReconciliationFailed and its kind on DatabaseReachable in one
+// write (setFailure). So the reading is a claim past its first attempt with
+// nextReconciliationTime set (schemaReadRetried);
 // DatabaseReachable is False with reason DatabaseUnreachable; and
 // ReconciliationFailed is True with reason OperationFailed and a sentence that
 // opens with the database_unreachable code. Both conditions are of generation or
@@ -29,12 +30,12 @@ import (
 // earlier attempt left it (databaseUnreached). An Apply that could not open its
 // target reports ApplyOutcomeUnknown, which nothing retries, and stays refused.
 //
-// A PtahMigration has no such reading. It retries a read its target did not
-// answer inside the read's own phase, and reads Failed after a target failure
-// only once an Apply stopped on it, which spent the approval the run carried:
-// nothing but a new approval runs it again.
+// A PtahMigration reads Failed after a target failure only once an Apply stopped
+// on it, which spent the approval the run carried: nothing but a new approval
+// runs it again. Its retried read records the failure on Progressing, which
+// this does not read.
 func failedOnUnreachableTarget(status *ptahv1alpha1.PtahSchemaStatus, generation int64) (*metav1.Condition, bool) {
-	if status.Phase != ptahv1alpha1.PhaseFailed || status.NextReconciliationTime == nil {
+	if !schemaReadRetried(status) || status.NextReconciliationTime == nil {
 		return nil, false
 	}
 	reachable := meta.FindStatusCondition(status.Conditions, ptahv1alpha1.ConditionDatabaseReachable)
@@ -51,7 +52,7 @@ func failedOnUnreachableTarget(status *ptahv1alpha1.PtahSchemaStatus, generation
 	return reachable, true
 }
 
-// unreachableTargetWait is what a wait that ends on a Failed schema keeps to go
+// unreachableTargetWait is what a wait that ends on a failed attempt keeps to go
 // on through the readings failedOnUnreachableTarget accepts: the scanner the
 // line it logs passes through, and the last line, so each attempt is logged
 // once however many polls read it.
@@ -60,7 +61,7 @@ type unreachableTargetWait struct {
 	logged  string
 }
 
-// retrying reports whether the wait goes on through a Failed reading of schema
+// retrying reports whether the wait goes on through a failed attempt of schema
 // at or after generation. note is the line to log, and empty when the reading
 // is an attempt the wait already logged or one it does not go on through.
 func (w *unreachableTargetWait) retrying(schema *ptahv1alpha1.PtahSchema, generation int64) (note string, retrying bool) {

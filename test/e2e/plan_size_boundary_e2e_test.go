@@ -129,7 +129,7 @@ func (d *dataPlane) planSizeBoundaries() {
 				coordinationKey: "e2e/plan-size/" + engine + "/" + revision, interval: "1h", failureRetry: "1h", resources: budget, transactionMode: transactionMode})
 			if oversized {
 				current := window.waitForSchema("the exact oversized native plan refusal", func(s *ptahv1alpha1.PtahSchema) bool {
-					return s.Status.Source.Digest == digest && s.Status.Source.Verified && s.Status.Phase == ptahv1alpha1.PhaseFailed &&
+					return s.Status.Source.Digest == digest && s.Status.Source.Verified && schemaAttemptFailed(&s.Status) &&
 						s.Status.Plan == nil && conditionIs(s.Status.Conditions, ptahv1alpha1.ConditionReconciliationFailed, metav1.ConditionTrue, "OperationFailed")
 				})
 				observe := window.resultControl(current, "observe", before)
