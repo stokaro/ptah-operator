@@ -1,10 +1,10 @@
 {
   "scope": "Isolated CLI readings of the SQL the executor sends for schema diagnostics, plan validation, the refused stale Apply, the allowed Apply, migration History and the refused restored-history Apply; not Kubernetes acceptance.",
-  "capturedOn": "2026-12-12",
+  "capturedOn": "2026-12-19",
   "procedure": "python3 support/qualification/probes/schema_sql_readings.py --context <context> --executor-image <image> --out <dir>",
-  "ptahRelease": "v0.35.2",
-  "ptahCommit": "878d9d13e6dbbaf09dbade392ece89bacdc660d8",
-  "executorImage": "ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9",
+  "ptahRelease": "v0.44.0",
+  "ptahCommit": "b61f27549bccb09ce59680a0656a09ef4a220c09",
+  "executorImage": "ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674",
   "serverImages": {
     "postgresql": "postgres:17-alpine@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73",
     "mysql": "mysql:8.4@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb",
@@ -16,32 +16,32 @@
     "mariadb-11.8": "mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc"
   },
   "clientAddress": "172.19.0.3",
-  "control": "The same procedure run with the Ptah v0.28.0 release image reproduced every checked-in reading record for record, the PostgreSQL 18 and 16 witnesses included, and all four saved exclusion plans byte for byte, apart from the run id and the entry time of the allowed Apply's two ptah_schema_apply_log entries, which every run draws anew and the comparison leaves out. The v0.29.0, v0.29.2 and v0.29.3 release images reproduced every reading the same way, the PostgreSQL 18 and 16 witnesses included, and all four saved exclusion plans byte for byte. The v0.29.4 release image reproduced every PostgreSQL reading, the 18 and 16 witnesses included, both History readings, both restored-history refusals and all four saved exclusion plans the same way. In each of the 30 MySQL schema readings the one statement that moved is the view read, which now also selects DEFINER and CURRENT_USER() (stokaro/ptah#6109), so those 30 are v0.29.4's, and each exit status and record count is the one v0.29.3 gave. The v0.29.5 release image reproduced every MySQL reading, both History readings, both restored-history refusals and all four saved exclusion plans the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, the one statement that moved is the trigger read, which now also joins the namespace of each trigger's function and selects it as function_schema (stokaro/ptah#6129), and with it the name of the prepared statement that carries it, so those 34 are v0.29.5's, and each exit status and record count is the one v0.29.4 gave. The v0.30.1 release image reproduced both MySQL saved exclusion plans byte for byte, and every MySQL schema reading with the exit status and record count v0.29.5 gave: in those 30 readings each catalog read also leaves out schema_migrations_repeatable, the table Ptah keeps repeatable migrations in. Each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, leaves out that table the same way and adds a read of pg_db_role_setting, once in an Observe, a plan validation or an Apply and twice in a plan, and the statements a plan or an Apply sends name their schema (stokaro/ptah#6132). Both PostgreSQL saved exclusion plans name their schema and record placed_schema. Each History reading and each restored-history refusal adds the question whether schema_migrations_repeatable exists, which MySQL asks in a session of its own. So every reading and plan here but the two MySQL saved plans was v0.30.1's. The v0.31.0 release image reproduced every MySQL reading, both History readings, both restored-history refusals and both MySQL saved exclusion plans the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, the read of event triggers no longer also lists publications, and four reads take the rest of its place, of the schemas the database describes and of pg_publication, pg_publication_rel and pg_publication_namespace (stokaro/ptah#6216), once in an Observe, a plan validation or an Apply and twice in a plan. The two PostgreSQL saved exclusion plans hold the same statements under a new source and target fingerprint and name. So the PostgreSQL schema readings and saved plans here are v0.31.0's, and every other reading and plan is the one recorded before. The v0.32.0 release image reproduced every reading the same way, the PostgreSQL 18 and 16 witnesses, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.33.0 release image reproduced every MySQL schema reading but one and both History readings the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, two statements moved: the column read also selects the collation a column declares, read from pg_attribute against its type's collation, beside the one it compares with (stokaro/ptah#6266), and the domain read selects each domain's collation, with the name of the prepared statement that carries each. The allowed Apply's two apply log entries name a new plan on both engines, because the plan's source fingerprint moved. Each refused restored-history Apply asks whether the revision table exists where it sent CREATE TABLE IF NOT EXISTS for it (stokaro/ptah#6234), which adds two records on MySQL. Exit statuses and every other record count are unchanged. All four saved exclusion plans hold the same statements and target fingerprint under a new source fingerprint and name, so they stay. The moved readings here are v0.33.0's. The v0.33.1 release image reproduced every PostgreSQL reading the same way, the 18 and 16 witnesses, the PostgreSQL History reading and the PostgreSQL restored-history refusal included, and all four saved exclusion plans byte for byte as v0.33.0 saved them. Each MySQL session reads SELECT @@SESSION.sql_mode when Ptah connects and again on a pinned session (stokaro/ptah#6295), and each MySQL schema read also asks for the server's character sets and their default collations, the session's default_collation_for_utf8mb4 and the character set utf8 names (stokaro/ptah#6291). Those records are the only change: an Observe has four more, a plan seven, a plan validation, a refused stale Apply and the allowed Apply five, each lock reading nineteen, the History reading two and the refused restored-history Apply six, and every exit status is unchanged. The MySQL readings here are v0.33.1's. The v0.34.0 release image, run again on November 22, 2026 before the v0.35.0 capture, reproduced every checked-in reading the same way, the PostgreSQL 18 and 16 witnesses, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.35.0 release image reproduced the PostgreSQL History reading and the PostgreSQL restored-history refusal. Every MySQL reading adds SELECT DATABASE() for each command it runs (stokaro/ptah#6454), the only change to the MySQL History reading and the MySQL restored-history refusal, and each of the 30 MySQL schema readings also prepares every information_schema read with a schema predicate that compares the name byte for byte unless lower_case_table_names is set (stokaro/ptah#6454). In the PostgreSQL schema readings, the 18 and 16 witnesses included, each probe session asks the transaction timestamp and standard_conforming_strings, the comparison reads which roles hold pg_read_all_data or pg_write_all_data (stokaro/ptah#6418), and each probe runs under SAVEPOINT ptah_probe_transaction with SET LOCAL standard_conforming_strings = on and sends its CREATE TABLE prepared (stokaro/ptah#6462). Exit statuses are unchanged. All four saved exclusion plans hold the same statements under a new target fingerprint and name. The moved readings and the saved plans here are v0.35.0's. The v0.35.0 release image, run again on November 24, 2026 before the v0.35.1 capture, reproduced every checked-in PostgreSQL 17 and MySQL 8.4 reading the same way, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.35.1 release image reproduced every reading the same way, the PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses included, with the exit status and record count v0.35.0 gave, and all four saved exclusion plans byte for byte. No reading or plan here moved. The seven MariaDB 12.3 readings, the three drift witnesses, the two exclusion witnesses, the History reading and the restored-history refusal, are the v0.35.1 release image's on MariaDB 12.3.3 on November 24, 2026, with a capture against the pinned MySQL 8.4 image beside them that reproduced every checked-in reading; the v0.35.0 release image sent MariaDB the same statements record for record earlier that day. On December 11, 2026 the v0.35.1 release image and then the v0.35.2 one reproduced every PostgreSQL 17 and MySQL 8.4 reading, both History readings and both restored-history refusals included, the PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses and the five MariaDB 12.3 schema witnesses the same way, and all four saved exclusion plans byte for byte. No reading or plan here moved. On December 12, 2026 the v0.35.2 release image reproduced the five MariaDB 12.3 schema witnesses the same way, and its five MariaDB 11.8 schema witnesses, taken on MariaDB 11.8.9 the same day, hold the records of the 12.3 ones of the same names with the same exit statuses.",
+  "control": "The same procedure run with the Ptah v0.28.0 release image reproduced every checked-in reading record for record, the PostgreSQL 18 and 16 witnesses included, and all four saved exclusion plans byte for byte, apart from the run id and the entry time of the allowed Apply's two ptah_schema_apply_log entries, which every run draws anew and the comparison leaves out. The v0.29.0, v0.29.2 and v0.29.3 release images reproduced every reading the same way, the PostgreSQL 18 and 16 witnesses included, and all four saved exclusion plans byte for byte. The v0.29.4 release image reproduced every PostgreSQL reading, the 18 and 16 witnesses included, both History readings, both restored-history refusals and all four saved exclusion plans the same way. In each of the 30 MySQL schema readings the one statement that moved is the view read, which now also selects DEFINER and CURRENT_USER() (stokaro/ptah#6109), so those 30 are v0.29.4's, and each exit status and record count is the one v0.29.3 gave. The v0.29.5 release image reproduced every MySQL reading, both History readings, both restored-history refusals and all four saved exclusion plans the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, the one statement that moved is the trigger read, which now also joins the namespace of each trigger's function and selects it as function_schema (stokaro/ptah#6129), and with it the name of the prepared statement that carries it, so those 34 are v0.29.5's, and each exit status and record count is the one v0.29.4 gave. The v0.30.1 release image reproduced both MySQL saved exclusion plans byte for byte, and every MySQL schema reading with the exit status and record count v0.29.5 gave: in those 30 readings each catalog read also leaves out schema_migrations_repeatable, the table Ptah keeps repeatable migrations in. Each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, leaves out that table the same way and adds a read of pg_db_role_setting, once in an Observe, a plan validation or an Apply and twice in a plan, and the statements a plan or an Apply sends name their schema (stokaro/ptah#6132). Both PostgreSQL saved exclusion plans name their schema and record placed_schema. Each History reading and each restored-history refusal adds the question whether schema_migrations_repeatable exists, which MySQL asks in a session of its own. So every reading and plan here but the two MySQL saved plans was v0.30.1's. The v0.31.0 release image reproduced every MySQL reading, both History readings, both restored-history refusals and both MySQL saved exclusion plans the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, the read of event triggers no longer also lists publications, and four reads take the rest of its place, of the schemas the database describes and of pg_publication, pg_publication_rel and pg_publication_namespace (stokaro/ptah#6216), once in an Observe, a plan validation or an Apply and twice in a plan. The two PostgreSQL saved exclusion plans hold the same statements under a new source and target fingerprint and name. So the PostgreSQL schema readings and saved plans here are v0.31.0's, and every other reading and plan is the one recorded before. The v0.32.0 release image reproduced every reading the same way, the PostgreSQL 18 and 16 witnesses, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.33.0 release image reproduced every MySQL schema reading but one and both History readings the same way. In each of the 34 PostgreSQL schema readings, the 18 and 16 witnesses included, two statements moved: the column read also selects the collation a column declares, read from pg_attribute against its type's collation, beside the one it compares with (stokaro/ptah#6266), and the domain read selects each domain's collation, with the name of the prepared statement that carries each. The allowed Apply's two apply log entries name a new plan on both engines, because the plan's source fingerprint moved. Each refused restored-history Apply asks whether the revision table exists where it sent CREATE TABLE IF NOT EXISTS for it (stokaro/ptah#6234), which adds two records on MySQL. Exit statuses and every other record count are unchanged. All four saved exclusion plans hold the same statements and target fingerprint under a new source fingerprint and name, so they stay. The moved readings here are v0.33.0's. The v0.33.1 release image reproduced every PostgreSQL reading the same way, the 18 and 16 witnesses, the PostgreSQL History reading and the PostgreSQL restored-history refusal included, and all four saved exclusion plans byte for byte as v0.33.0 saved them. Each MySQL session reads SELECT @@SESSION.sql_mode when Ptah connects and again on a pinned session (stokaro/ptah#6295), and each MySQL schema read also asks for the server's character sets and their default collations, the session's default_collation_for_utf8mb4 and the character set utf8 names (stokaro/ptah#6291). Those records are the only change: an Observe has four more, a plan seven, a plan validation, a refused stale Apply and the allowed Apply five, each lock reading nineteen, the History reading two and the refused restored-history Apply six, and every exit status is unchanged. The MySQL readings here are v0.33.1's. The v0.34.0 release image, run again on November 22, 2026 before the v0.35.0 capture, reproduced every checked-in reading the same way, the PostgreSQL 18 and 16 witnesses, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.35.0 release image reproduced the PostgreSQL History reading and the PostgreSQL restored-history refusal. Every MySQL reading adds SELECT DATABASE() for each command it runs (stokaro/ptah#6454), the only change to the MySQL History reading and the MySQL restored-history refusal, and each of the 30 MySQL schema readings also prepares every information_schema read with a schema predicate that compares the name byte for byte unless lower_case_table_names is set (stokaro/ptah#6454). In the PostgreSQL schema readings, the 18 and 16 witnesses included, each probe session asks the transaction timestamp and standard_conforming_strings, the comparison reads which roles hold pg_read_all_data or pg_write_all_data (stokaro/ptah#6418), and each probe runs under SAVEPOINT ptah_probe_transaction with SET LOCAL standard_conforming_strings = on and sends its CREATE TABLE prepared (stokaro/ptah#6462). Exit statuses are unchanged. All four saved exclusion plans hold the same statements under a new target fingerprint and name. The moved readings and the saved plans here are v0.35.0's. The v0.35.0 release image, run again on November 24, 2026 before the v0.35.1 capture, reproduced every checked-in PostgreSQL 17 and MySQL 8.4 reading the same way, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.35.1 release image reproduced every reading the same way, the PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses included, with the exit status and record count v0.35.0 gave, and all four saved exclusion plans byte for byte. No reading or plan here moved. The seven MariaDB 12.3 readings, the three drift witnesses, the two exclusion witnesses, the History reading and the restored-history refusal, are the v0.35.1 release image's on MariaDB 12.3.3 on November 24, 2026, with a capture against the pinned MySQL 8.4 image beside them that reproduced every checked-in reading; the v0.35.0 release image sent MariaDB the same statements record for record earlier that day. On December 11, 2026 the v0.35.1 release image and then the v0.35.2 one reproduced every PostgreSQL 17 and MySQL 8.4 reading, both History readings and both restored-history refusals included, the PostgreSQL 18, 16 and 15 and MySQL 9.7 and 26.10 witnesses and the five MariaDB 12.3 schema witnesses the same way, and all four saved exclusion plans byte for byte. No reading or plan here moved. On December 12, 2026 the v0.35.2 release image reproduced the five MariaDB 12.3 schema witnesses the same way, and its five MariaDB 11.8 schema witnesses, taken on MariaDB 11.8.9 the same day, hold the records of the 12.3 ones of the same names with the same exit statuses. On December 19, 2026 the v0.35.2 release image reproduced every PostgreSQL 17 and MySQL 8.4 reading, both History readings and both restored-history refusals included, and all four saved exclusion plans byte for byte. The v0.44.0 release image changed every one of them, and no exit status. Each PostgreSQL schema reading, the 18, 16 and 15 witnesses included, reads sequences through a rewritten query and adds a read of pg_depend for the dependencies between the objects it describes, once in an Observe, a plan validation or an Apply and twice in a plan. Each PostgreSQL History reading and restored-history refusal reads current_schema(), current_user and search_path once more and names the revision table by its schema, \"public\".\"schema_migrations\", which its catalog reads take as a parameter, and the allowed Apply writes \"public\".\"ptah_schema_apply_log\". Each MySQL session also reads @@lower_case_table_names, the connection's character set and collation, and @@GLOBAL.log_bin and log_bin_trust_function_creators. Each MySQL schema reading also reads CURRENT_ROLE(), the database's character set and collation and @@GLOBAL.automatic_sp_privileges, no longer reads mysql.user, compares the schema name of every information_schema read through LOWER under utf8mb3_general_ci where the server folds names, and reads more columns of triggers, routines, parameters and partitions. The MySQL 9.7 and MariaDB 12.3 and 11.8 witnesses are the v0.44.0 image's from the same day. All four saved exclusion plans hold the same statements under a new name and fingerprints. The two MariaDB 12.3 History and restored-history readings stay the v0.35.1 image's.",
   "readings": {
     "mariadb-11.8-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 58,
-      "sha256": "173971b62c364a9b456387ccc78d88f427fdeea04329c47de967ac1e2e739408"
+      "records": 61,
+      "sha256": "23fadf72efbd348823c4f9c44b34c4569a3d9cdfc1236b7f17c17466702a15de"
     },
     "mariadb-11.8-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 111,
-      "sha256": "c6c8f6f6026f85d4caeb04215e01fcc310a66f6441d93998f45ae066aa9b41b6"
+      "records": 114,
+      "sha256": "325a93ef8b32db3386cd3c55913dc95b2a2d28f2528d596dfff32e641fd4febc"
     },
     "mariadb-11.8-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 65,
-      "sha256": "27f06cbe6ec0a962f05c1e65407ea2f154ca1699ad6287eaec37ae5caaaa97cb"
+      "records": 69,
+      "sha256": "15421da886906905e66426421137ee35599adac2bc062101db226c0f514047da"
     },
     "mariadb-11.8-schema-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 59,
-      "sha256": "a854d60ffbfd01069667820debce22b7e8667418aa677640d29dfdbaabdeb12d"
+      "records": 62,
+      "sha256": "132000b6490f912fab24057398239f2bf67bbeae8bd2b738d2d4eb983a457d74"
     },
     "mariadb-11.8-schema-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 113,
-      "sha256": "c2a8337b7e92ea2e35dc78a61263074b4b2eb956d219ddc2ab8034ad8148a037"
+      "records": 116,
+      "sha256": "314ee87590623cdfbb5f962944681a192b0caa81973c9355811dd0d7491b4ff9"
     },
     "mariadb-12.3-migration-history-audit.jsonl": {
       "exitCode": 0,
@@ -55,410 +55,410 @@
     },
     "mariadb-12.3-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 58,
-      "sha256": "6f2a97c79c76e1da97e32ba693be282717eed0e2ad1f084807c692672edf803e"
+      "records": 61,
+      "sha256": "883d603fd7811fb282e592baf59309a5909ad1a0668117011adb3d4b6c685083"
     },
     "mariadb-12.3-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 111,
-      "sha256": "22ef30e1a39a9a71c116c6765cb76434631d1ab68079c2f4fceef15611ec4dc7"
+      "records": 114,
+      "sha256": "96a4d22880a352d1a8f4beda23177a6be4dcbd5bd063020751a8821cb3f29fc5"
     },
     "mariadb-12.3-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 65,
-      "sha256": "fcbfc3e8d46346835275e82154d80deceb42a57d5275346620b4cec5747c0330"
+      "records": 69,
+      "sha256": "6ebfa6360f308767365738968aca3c299aa7b7f3e43d4f7890e8721f5b2eb6b0"
     },
     "mariadb-12.3-schema-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 59,
-      "sha256": "bc0ec7ad709451ba9b6902cb92d0f7c77ed607dff7cf23c94cc1ae6582aebbad"
+      "records": 62,
+      "sha256": "2b71ef03436321bb34998def4b801227535525909352529d112171a19c38b8f5"
     },
     "mariadb-12.3-schema-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 113,
-      "sha256": "2df4ce42c7cb6d894c0c72b572110da20f013ee017938d6a6b3429948755c90e"
+      "records": 116,
+      "sha256": "c0bc32aa8aede7574c436f1bc7b9e23facdf8c4872efbb48d8baa9a2517f9016"
     },
     "mysql-9.7-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "fa27e63467a76414da6c8af640e2597df8184e09331fe5b13e474312c6ec4f1d"
+      "records": 57,
+      "sha256": "576933c907cf703a9335fae5e08039ed9fdad87787dae2511f448c4948a393f1"
     },
     "mysql-9.7-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "19ee93caf29df94d259e525bc38d5b4774ad2d2e0193dacaaa9871ebe1db90ac"
+      "records": 106,
+      "sha256": "e1110e29c3a17a8b74bcbf05ce968e2c7db4bc05dba7cf65b0029157c9ac8d60"
     },
     "mysql-9.7-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 61,
-      "sha256": "86fac14cfb73e85752add9012957bae0676e70ff38f75df762142a6d0381ebe5"
+      "records": 67,
+      "sha256": "b2fe666c795d92a2dc23562c92fe634da527e2e54c33219d1d03b0992a5e8356"
     },
     "mysql-migration-history-audit.jsonl": {
       "exitCode": 0,
-      "records": 21,
-      "sha256": "96312a4c2b8ed78a641dc05245ed7fdad3470617d2f01f45ab94e49470c2aa90"
+      "records": 25,
+      "sha256": "c604727812c01ce9160fa8ae9d7e6ea2da71e85f2479b4eb54da3fdfa020ee9b"
     },
     "mysql-restored-history-refusal.jsonl": {
       "exitCode": 2,
-      "records": 97,
-      "sha256": "b4f213cd8d64fb0082f76892670bf27522aac34baa81873f6b1846072c98179c"
+      "records": 105,
+      "sha256": "bbd59b3fd4220c7dc108d54c3bc5bd56f15cf8dab48f2178ca947dc5ee692faa"
     },
     "mysql-schema-destructive-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "1fd7a74d2bceb573fa2fded60666eed667039567bd7b8d3251fbc654f04b6166"
+      "records": 57,
+      "sha256": "fa21a97a877e3892918ae237c4668200aeff956052c88b8ffb5d4250c9e8e741"
     },
     "mysql-schema-destructive-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "3f63d4eef6ed028ed963be23609ece2cdb6e9842afcdcd6fa3dcf195aa1d3e88"
+      "records": 106,
+      "sha256": "e74cdc4a2ad37c86e9669655b1d0261b7454413464356ad85ed0048acec7550f"
     },
     "mysql-schema-documented-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "7ec185dbc0297ffc6a3a1bb0b63467b05d9218a728828dc239c13eec8c078c39"
+      "records": 57,
+      "sha256": "833ce94d580bbf0cd583eedb16a867305a3eb3314eb0a9c3793bbfea9a0b515a"
     },
     "mysql-schema-documented-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "b31a68de2983a4926e81a3ce96db4d3b720780cb3bdf8613352428296324c4c6"
+      "records": 106,
+      "sha256": "ec0938fb285c59d4615edfc5651e03b0c00a637d6bc5486d98ef81bdae507288"
     },
     "mysql-schema-documented-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 61,
-      "sha256": "dfefad6e990c0e2607bacdcca8eaecdfcfebaf42400e4b144d75045d5c58f09a"
+      "records": 67,
+      "sha256": "9fca3740c57af158db644831edae1d902f05e71ad499cdfc3987524f7cf0c6fe"
     },
     "mysql-schema-documented-drift-validate-plan.jsonl": {
       "exitCode": 0,
-      "records": 61,
-      "sha256": "2c8b9ea41f41bae6b2eef462eeca512076745f17a08eb290a7f2acdbc3d1cc74"
+      "records": 67,
+      "sha256": "4ca208340ac0229c639c230773c1b6349b857ae7bf0bdf5d31fa730a9d34238c"
     },
     "mysql-schema-documented-exclusion-narrow-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "876512bdf87a1273ce47864a20894a912f41d19b4e8234b5396f04fbcc4bfb5e"
+      "records": 57,
+      "sha256": "3a80217c767fc32aaac48ede3e06cc55ccd46b79ada203ab0370e4aca8a7c1e4"
     },
     "mysql-schema-documented-exclusion-narrow-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "4957b4d60eca26c0697864a0a7c71c159cef18591a327a28c7d71a5ce82bfa09"
+      "records": 106,
+      "sha256": "372a60a6a9414bf239f8f0099faa84f209fc54fabe7e4bf5be9f9cc0620c847a"
     },
     "mysql-schema-documented-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "5dfbdb6ff6dd920860e6b120d3e339e5ea50db5957b80f6bdc5335597293c8eb"
+      "records": 57,
+      "sha256": "0190549c3631d2816073386d839f9b12ec91d733f75649feb13508068af3c94e"
     },
     "mysql-schema-documented-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "f7c7cb22a518d3e536015af3363cc9537fc8e6c1a9cebc992f717b5fe75ae4f3"
+      "records": 106,
+      "sha256": "cf0e915da1327fa0fbe6a1f9803d9b4df60c59f965e7e6607fc1e7cc8607bc54"
     },
     "mysql-schema-drift-apply-current.jsonl": {
       "exitCode": 0,
-      "records": 74,
-      "sha256": "44740e0f175506b4606ec3dc2a401d82f84f768aa2243107215795e3bd655469"
+      "records": 81,
+      "sha256": "452e73277a7ced07d3154c3dbfb084ed1363e76bbb028c8a0fd33e1b021d7339"
     },
     "mysql-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "1df8f9da7d7765c613da0fc47e6a0435b9473bc8eb437b2d61090c0452385cdc"
+      "records": 57,
+      "sha256": "5a48afbdc2113e7c3d02bc0cbc4e12605654ed4768db37b23254566f1bab4b20"
     },
     "mysql-schema-drift-plan-before.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "b5c794376c3c1d2e38d4a5d0589fdabf854287f681eaa94943f43ce8a71431e6"
+      "records": 106,
+      "sha256": "cfb248e558bc630a381ec3f554bcc96f3d310d1600048d03e996062c981d7415"
     },
     "mysql-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "9c3d033609e60491dfae851a4ebb8a1129308414e1b1d7f2454cc27433d9b7aa"
+      "records": 106,
+      "sha256": "428e78dd64c8d1674cb6cdd555607f3f633a87116a5b667bdbd0299756275c9a"
     },
     "mysql-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 61,
-      "sha256": "e2e1324df4f6f6e9dbc24869f4099ba5c6a03a18d4ed1524945e06ade461657a"
+      "records": 67,
+      "sha256": "25948cbf7017f6d68d81740b1579e44ec4e175c149e234368998db89709226ad"
     },
     "mysql-schema-drift-validate-plan.jsonl": {
       "exitCode": 0,
-      "records": 61,
-      "sha256": "76c44eef047bf0a97a3756891abc2102f4f9c0d6083890073f2375864acb02ab"
+      "records": 67,
+      "sha256": "9f8e89a27d7c27d34da8fd16aeeb9a79906c79d673a9a624eb8c2e59c06aeaac"
     },
     "mysql-schema-exclusion-narrow-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "30b7d161b997275e1de119b93ec2ba3fcd6f115b012770d2ae7696fc87bac8c5"
+      "records": 57,
+      "sha256": "f682730a100e7373143e4308c28a8dea4f365d43ae0b9ca9c4e999ce0e28dbe6"
     },
     "mysql-schema-exclusion-narrow-plan.json": {
-      "sha256": "3f5f7a7b084e47cd576d1f6495b466410a04f54de171c53dcf71728923ee9a1a"
+      "sha256": "8862db28e6d94ca21e9939a5e799208cc47878735b7611e283a1f44e9e21456f"
     },
     "mysql-schema-exclusion-narrow-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "635ad34450fd00ecd98221b63339fdfaa3b59f9fb2b04d5bd6a71afb898bc93b"
+      "records": 106,
+      "sha256": "d5903614efd8a45dfb75e8395999432c02d3ee608492c4b7b55f98c3b01294bb"
     },
     "mysql-schema-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "ef06a331496d943935d8cc5d032516d64e9e3bcc1aa39cd5b2270bbc64519932"
+      "records": 57,
+      "sha256": "8972d504881b552c4c8457a18b037ff8b8d66d7c746d61ee5c2a3bd3e05c0e3e"
     },
     "mysql-schema-exclusion-wide-plan.json": {
-      "sha256": "976d4326a90e151d140590e7d067d0cb2af323a2ba4db291afd009fb6e345fa9"
+      "sha256": "8cdb339152f50d4bab8f5f650fcc52cfafd797ca692bf52d6774f31f12c606b4"
     },
     "mysql-schema-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "09e48c067f2fe86d059c405fd9f5b67309199b7a83b9be46016dac8653da6c1e"
+      "records": 106,
+      "sha256": "88f9d98de958c6866c8dd5ece8d55b750ee462795778e1d29adc9f762d47d577"
     },
     "mysql-schema-initial-v1-observe.jsonl": {
       "exitCode": 1,
-      "records": 51,
-      "sha256": "d163de4c1dfc2013f9a4256785fe74c583037b3711a3cf47950f0fc40149c629"
+      "records": 56,
+      "sha256": "8cc29765f93356bf594be2396a94a2086c934793490be0e4bca77345b10ce75e"
     },
     "mysql-schema-initial-v1-plan.jsonl": {
       "exitCode": 0,
-      "records": 97,
-      "sha256": "112a265a0cfcf803bdf7c90326a8776aec75ceb24d175a358873431c0010d590"
+      "records": 104,
+      "sha256": "88fe14123492e49a577eeef18b8badc1073e678e8c9f965b86b5eeb4fc38ad3a"
     },
     "mysql-schema-lock-45-plan.jsonl": {
       "exitCode": 0,
-      "records": 259,
-      "sha256": "550ffdbe768fcf271b68860c8626870fcb224121c0ad97c81cca1c15b212dca5"
+      "records": 279,
+      "sha256": "ffeb19c89e0019e994d23dbfce54e087e2b0497a74903f4d977e25f55fc9e2a7"
     },
     "mysql-schema-lock-60-plan.jsonl": {
       "exitCode": 0,
-      "records": 259,
-      "sha256": "49b26d5a2c52ec37bc9b0e189dd894a9ce18679c8b74e62c6aeb55241f8e112a"
+      "records": 279,
+      "sha256": "ae5081ace325e098d1fb6ed6e2d61cde7d1acc352d9755b2651ea9d067e498e5"
     },
     "mysql-schema-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "7c2d44e8d7c75fe4c252fba7fda97b5d77b30114be94f3556c5157a84633a584"
+      "records": 57,
+      "sha256": "a614b17328eb8b93033ed42978172baa8d3240e9e4470f851a33ed29b02344ac"
     },
     "mysql-schema-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "f6fc3ea989277155c1713d2120f4899cdd072019252fe906715913cd9005fc82"
+      "records": 106,
+      "sha256": "b5367710681be8af8d35bcc039d55f7d005a2b06ee5be26532808daed0b261fe"
     },
     "mysql-schema-tag-v2-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "5b2e71359952a07ea69562a68fad16b88464e9acaeb4fa1249fdfe89e2bcb4bd"
+      "records": 57,
+      "sha256": "41c2a11feef2f48c1083fc6274102992b7620b205dfff5affe9e7b82d3ca0639"
     },
     "mysql-schema-tag-v2-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "c49650dee1f3c4cfcc24c248fdfb41e043e46dd096906bcde32ec8145bf219b1"
+      "records": 106,
+      "sha256": "18df1341f70a2b52783b9871ae92e0674127191f0b3eaa4b6a3064b23741a85f"
     },
     "mysql-schema-tag-v3-observe.jsonl": {
       "exitCode": 1,
-      "records": 52,
-      "sha256": "531a2af648ce404c7bc68ff99c4a6b6475374b71f1101b9e6e011d2274b38b00"
+      "records": 57,
+      "sha256": "d4b23f7925407cca459dfd365f8e431fdc34144fc07809509670714f06ab32b4"
     },
     "mysql-schema-tag-v3-plan.jsonl": {
       "exitCode": 0,
-      "records": 99,
-      "sha256": "123a16cfa6873ec22a054b14a6209e19c2332220b54ca868f76c897f6f14b70c"
+      "records": 106,
+      "sha256": "f5d3e5a490918956460902b67182b7f9e75e039e05ca40fd67ed3a8cfb009e0f"
     },
     "postgresql-15-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "d48d44e45460990b966c8a34177ba53cb342fb4496ec68ccf4dbb0baa348aac8"
+      "records": 68,
+      "sha256": "f024a9b2ffae1fc3f54731f1ef0b1010ddd2465114f10eb05cd90e17196e7b08"
     },
     "postgresql-15-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "e7bcf7c194407bef7cb7008c871140c561c9893975a9aa10f3dce5aa06e6e092"
+      "records": 120,
+      "sha256": "0581390cec8b0c86f8cf8c081d9b8ca524c97ee911223854be1476c5a77fb4eb"
     },
     "postgresql-15-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 59,
-      "sha256": "53934e699260c5f3c66ddb6a29b620887c7de0b5c2d6bd7735008ef580d027b2"
+      "records": 60,
+      "sha256": "e85b540f1863e189001a894c2aef07c486102cb4af972732f645b34fbab740c2"
     },
     "postgresql-16-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "d48d44e45460990b966c8a34177ba53cb342fb4496ec68ccf4dbb0baa348aac8"
+      "records": 68,
+      "sha256": "f024a9b2ffae1fc3f54731f1ef0b1010ddd2465114f10eb05cd90e17196e7b08"
     },
     "postgresql-16-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "e7bcf7c194407bef7cb7008c871140c561c9893975a9aa10f3dce5aa06e6e092"
+      "records": 120,
+      "sha256": "0581390cec8b0c86f8cf8c081d9b8ca524c97ee911223854be1476c5a77fb4eb"
     },
     "postgresql-16-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 59,
-      "sha256": "53934e699260c5f3c66ddb6a29b620887c7de0b5c2d6bd7735008ef580d027b2"
+      "records": 60,
+      "sha256": "e85b540f1863e189001a894c2aef07c486102cb4af972732f645b34fbab740c2"
     },
     "postgresql-18-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "2b90906c31915d2b9af7faf229c570f85999e32967d0cc6f74ef9a8d32b34520"
+      "records": 68,
+      "sha256": "936a2994397136081f577e5a94c26a58bd70c2e5e569fb3f715f7a7b22884d8e"
     },
     "postgresql-18-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "1853a84fe68351248b9701d04eaf02ae472ce4fc7df868966c61d40ba45766e0"
+      "records": 120,
+      "sha256": "701543180ca627185d57083055224dd2049eb955f34531e2fcaa51e2315012e7"
     },
     "postgresql-18-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 59,
-      "sha256": "fae5910827cbb39386a4d9be1fcd65d763dcf68eb3e95149d1732d033844ae03"
+      "records": 60,
+      "sha256": "ebb2384dfef413da6fc81feb46873323b3c9fa01cb4d60114b057a16c627f1e1"
     },
     "postgresql-migration-history-audit.jsonl": {
       "exitCode": 0,
-      "records": 11,
-      "sha256": "aa2eaa1ac973a87980bdd0006a828c4cf7589331d72092702096f30d90cb8d11"
+      "records": 12,
+      "sha256": "8923c081f5221086d5e787582348771ede1de4530200a2eefacb849d8d2820b0"
     },
     "postgresql-restored-history-refusal.jsonl": {
       "exitCode": 2,
-      "records": 35,
-      "sha256": "d812020f10d1ee6366883ccbaf4107e05453e51c3b48634a5967ea77d9e8cab2"
+      "records": 36,
+      "sha256": "86062e3e67917a642cddcb6f1efb9b32fa248f52aa36f963962280ece539b6a2"
     },
     "postgresql-schema-destructive-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "a43eca8a41d564017f9d3c760a3d428b7ca5bb892bb1904cadc87f1b0a21482c"
+      "records": 68,
+      "sha256": "06ee0529da8975e01fe1c60ede63ac4590549ffa3a48e8cf4b4932fa070a82ea"
     },
     "postgresql-schema-destructive-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "8826d1eedf6f9546f94c45c6d2ea05bcdce95c647097dfbd0c3a52d01f165e61"
+      "records": 120,
+      "sha256": "c0ac4b6b49de534766b4559a55b6572dba3a10115ab369ca0e4ce6e32e93cdfe"
     },
     "postgresql-schema-documented-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "e47025a6a25c24d18d1664afbbec12baf49461be1c0b8389e7b2e36e4791ca22"
+      "records": 68,
+      "sha256": "fbcef0fcb17e36077d379c741884454c2120cffa9185de1f7f98ca3190eaace4"
     },
     "postgresql-schema-documented-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "42173f916593dc98a0758d6fe4614a19c0fee15b12c4106aabe04e97daa1c568"
+      "records": 120,
+      "sha256": "869b192e14bd7c9fee43ce3cc4fa33df141987e675bc1334a167855f300560b7"
     },
     "postgresql-schema-documented-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 59,
-      "sha256": "15f3b8b6675e8f17bcba03588fdec427c10ddeef2e4096ce4b69f18445998ed6"
+      "records": 60,
+      "sha256": "8dc43a0f305c7dc4ea55a7c315333fb19ebe2f39253c3e8dbe6b2de135371029"
     },
     "postgresql-schema-documented-drift-validate-plan.jsonl": {
       "exitCode": 0,
-      "records": 59,
-      "sha256": "15f3b8b6675e8f17bcba03588fdec427c10ddeef2e4096ce4b69f18445998ed6"
+      "records": 60,
+      "sha256": "8dc43a0f305c7dc4ea55a7c315333fb19ebe2f39253c3e8dbe6b2de135371029"
     },
     "postgresql-schema-documented-exclusion-narrow-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "84508f2f1ac8f3d5ccd386cd4c72eb4c23f9d074e2aa0919e5e364fb9de7e2a8"
+      "records": 68,
+      "sha256": "34adf8011984c406f6bacdf2ca7a62feeeb14a577b2c2ea1d7a447d9024e8289"
     },
     "postgresql-schema-documented-exclusion-narrow-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "faa0cbf269509b89bdf0c70137e47dd7f6dd0fc1545a66305e83cbcb0c19aba3"
+      "records": 120,
+      "sha256": "01c5f59582139917a5fa88f4c3043f98c1e885120189fcf0067818b0d3d4cc59"
     },
     "postgresql-schema-documented-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "84508f2f1ac8f3d5ccd386cd4c72eb4c23f9d074e2aa0919e5e364fb9de7e2a8"
+      "records": 68,
+      "sha256": "34adf8011984c406f6bacdf2ca7a62feeeb14a577b2c2ea1d7a447d9024e8289"
     },
     "postgresql-schema-documented-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "faa0cbf269509b89bdf0c70137e47dd7f6dd0fc1545a66305e83cbcb0c19aba3"
+      "records": 120,
+      "sha256": "01c5f59582139917a5fa88f4c3043f98c1e885120189fcf0067818b0d3d4cc59"
     },
     "postgresql-schema-drift-apply-current.jsonl": {
       "exitCode": 0,
-      "records": 69,
-      "sha256": "5998f3c4a62c027e5df0acf33436f50d9223667a76ac8f76a0664f9aaccdce40"
+      "records": 71,
+      "sha256": "e00ff50e62bfe694baac6e4a2f2142a9900dbe971b4c955873fd115c05067aa5"
     },
     "postgresql-schema-drift-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "a43eca8a41d564017f9d3c760a3d428b7ca5bb892bb1904cadc87f1b0a21482c"
+      "records": 68,
+      "sha256": "06ee0529da8975e01fe1c60ede63ac4590549ffa3a48e8cf4b4932fa070a82ea"
     },
     "postgresql-schema-drift-plan-before.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "6f5840c265f5a639cdd3f82f38bf9418205df434ee15bb359b9c84af4111893e"
+      "records": 120,
+      "sha256": "7204bc5964257c01bcfca8eb1e52260a731ded56202b0df7b52e96492b817526"
     },
     "postgresql-schema-drift-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "8826d1eedf6f9546f94c45c6d2ea05bcdce95c647097dfbd0c3a52d01f165e61"
+      "records": 120,
+      "sha256": "c0ac4b6b49de534766b4559a55b6572dba3a10115ab369ca0e4ce6e32e93cdfe"
     },
     "postgresql-schema-drift-stale-apply.jsonl": {
       "exitCode": 2,
-      "records": 59,
-      "sha256": "de3da034d7aab0d68986d820394db7164c5d5168ecdca21846e1ac7a913b8217"
+      "records": 60,
+      "sha256": "fdc7e6ecf8d0cfeaf609e916de43be2bc27b632e452e1b36e628fe2cef92ecb2"
     },
     "postgresql-schema-drift-validate-plan.jsonl": {
       "exitCode": 0,
-      "records": 59,
-      "sha256": "de3da034d7aab0d68986d820394db7164c5d5168ecdca21846e1ac7a913b8217"
+      "records": 60,
+      "sha256": "fdc7e6ecf8d0cfeaf609e916de43be2bc27b632e452e1b36e628fe2cef92ecb2"
     },
     "postgresql-schema-exclusion-narrow-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "36af393f67bacee164fe6cec8c17b9bc2d96c8a4079292e789666de0e8974a14"
+      "records": 68,
+      "sha256": "15ac6f24828eaa5ce9c4db6f72b10647e5e00ee00227b4129f4a4da72504f5f0"
     },
     "postgresql-schema-exclusion-narrow-plan.json": {
-      "sha256": "421b2e5baa523edc7be47ce2da93e39dbf1d0c8b9056c1fbe32eafa65bc8767a"
+      "sha256": "4225c24e1ffcf44c4078f890aae37e3601ffde655800caaecba51e029868ba2c"
     },
     "postgresql-schema-exclusion-narrow-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "6f5840c265f5a639cdd3f82f38bf9418205df434ee15bb359b9c84af4111893e"
+      "records": 120,
+      "sha256": "7204bc5964257c01bcfca8eb1e52260a731ded56202b0df7b52e96492b817526"
     },
     "postgresql-schema-exclusion-wide-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "36af393f67bacee164fe6cec8c17b9bc2d96c8a4079292e789666de0e8974a14"
+      "records": 68,
+      "sha256": "15ac6f24828eaa5ce9c4db6f72b10647e5e00ee00227b4129f4a4da72504f5f0"
     },
     "postgresql-schema-exclusion-wide-plan.json": {
-      "sha256": "1a20a984ba92f3fc0a5c65bb174bf366895ab3ca060383122cbd289c6ee2e0b7"
+      "sha256": "e56c62ff5cc31c4b9d5822278592d2810ae0aff8da9e4dea517968c42de7fd14"
     },
     "postgresql-schema-exclusion-wide-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "6f5840c265f5a639cdd3f82f38bf9418205df434ee15bb359b9c84af4111893e"
+      "records": 120,
+      "sha256": "7204bc5964257c01bcfca8eb1e52260a731ded56202b0df7b52e96492b817526"
     },
     "postgresql-schema-initial-v1-observe.jsonl": {
       "exitCode": 1,
-      "records": 55,
-      "sha256": "72aad38835090efdda231ab2d907626413353a5e42f54c301ab8f81ab638a27f"
+      "records": 56,
+      "sha256": "e8f0180f80f7115a4933711c2aa81987db8087d98a186a37b557734b52cbb419"
     },
     "postgresql-schema-initial-v1-plan.jsonl": {
       "exitCode": 0,
-      "records": 104,
-      "sha256": "14c327d5a28691bfeebcfe5849adeb0f27376bc4ad37b4cb48182e417df69a42"
+      "records": 106,
+      "sha256": "64c36ddc0169fb7cec208bb959ed85a8f1901bf201d8588bb386b606d1f964c4"
     },
     "postgresql-schema-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "36af393f67bacee164fe6cec8c17b9bc2d96c8a4079292e789666de0e8974a14"
+      "records": 68,
+      "sha256": "15ac6f24828eaa5ce9c4db6f72b10647e5e00ee00227b4129f4a4da72504f5f0"
     },
     "postgresql-schema-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "6f5840c265f5a639cdd3f82f38bf9418205df434ee15bb359b9c84af4111893e"
+      "records": 120,
+      "sha256": "7204bc5964257c01bcfca8eb1e52260a731ded56202b0df7b52e96492b817526"
     },
     "postgresql-schema-tag-v2-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "a43eca8a41d564017f9d3c760a3d428b7ca5bb892bb1904cadc87f1b0a21482c"
+      "records": 68,
+      "sha256": "06ee0529da8975e01fe1c60ede63ac4590549ffa3a48e8cf4b4932fa070a82ea"
     },
     "postgresql-schema-tag-v2-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "8826d1eedf6f9546f94c45c6d2ea05bcdce95c647097dfbd0c3a52d01f165e61"
+      "records": 120,
+      "sha256": "c0ac4b6b49de534766b4559a55b6572dba3a10115ab369ca0e4ce6e32e93cdfe"
     },
     "postgresql-schema-tag-v3-observe.jsonl": {
       "exitCode": 1,
-      "records": 67,
-      "sha256": "a43eca8a41d564017f9d3c760a3d428b7ca5bb892bb1904cadc87f1b0a21482c"
+      "records": 68,
+      "sha256": "06ee0529da8975e01fe1c60ede63ac4590549ffa3a48e8cf4b4932fa070a82ea"
     },
     "postgresql-schema-tag-v3-plan.jsonl": {
       "exitCode": 0,
-      "records": 118,
-      "sha256": "8826d1eedf6f9546f94c45c6d2ea05bcdce95c647097dfbd0c3a52d01f165e61"
+      "records": 120,
+      "sha256": "c0ac4b6b49de534766b4559a55b6572dba3a10115ab369ca0e4ce6e32e93cdfe"
     }
   }
 }

@@ -46,7 +46,14 @@ and on MySQL 26.10.0
 (`mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999`).
 On 2026-11-24 the v0.35.1 release image (`ff4a4368`) reproduced both readings
 record for record, and the MySQL one on MySQL 26.10.0 as well. On 2026-12-11 the
-v0.35.2 release image (`878d9d13`) reproduced both record for record. They
+v0.35.2 release image (`878d9d13`) reproduced both record for record. On
+2026-12-19 the v0.44.0 release image (`b61f2754`) changed both: the PostgreSQL
+refusal reads the session's schema, login and `search_path` once more and names
+the revision table `"public"."schema_migrations"`, 36 records where it had 35,
+and the MySQL one reads `@@lower_case_table_names`, the connection's character
+set and collation, and `@@GLOBAL.log_bin` with
+`log_bin_trust_function_creators`, 105 records where it had 97. The readings here
+are v0.44.0's, and the MariaDB 12.3 one stays v0.35.1's. They
 exercise the migration selection guard used by the operator's `restoredHistoryProof`.
 
 The probe applied the repository's two-migration fixture, then removed
@@ -84,13 +91,13 @@ networks were removed; the borrowed images were preserved.
 
 - Reading: [postgresql-restored-history-refusal.jsonl](postgresql-restored-history-refusal.jsonl)
 - Server image: `postgres:17-alpine@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73`
-- Reading SHA-256: `d812020f10d1ee6366883ccbaf4107e05453e51c3b48634a5967ea77d9e8cab2`
+- Reading SHA-256: `86062e3e67917a642cddcb6f1efb9b32fa248f52aa36f963962280ece539b6a2`
 
 ## Mysql
 
 - Reading: [mysql-restored-history-refusal.jsonl](mysql-restored-history-refusal.jsonl)
 - Server image: `mysql:8.4@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb`
-- Reading SHA-256: `b4f213cd8d64fb0082f76892670bf27522aac34baa81873f6b1846072c98179c`
+- Reading SHA-256: `bbd59b3fd4220c7dc108d54c3bc5bd56f15cf8dab48f2178ca947dc5ee692faa`
 
 ## MariaDB 12.3
 
@@ -100,7 +107,7 @@ networks were removed; the borrowed images were preserved.
 
 The same probe on 2026-11-24 with the v0.35.1 release image (`ff4a4368`),
 under engine `mysql`. The refused Apply exits 2 as on MySQL, and its 91
-records are the MySQL reading's less five reads of
+records are the v0.35.1 MySQL reading's less five reads of
 `restrict_fk_on_non_standard_key`, a variable MariaDB does not have, and one
 Prepare of the lock query; every Execute of the lock is there. The MySQL
 predicate admits it unchanged, and

@@ -495,7 +495,8 @@ def capture_migrations(context, image, engine, out, scratch):
 # A schema Apply writes its run's id and the time of each entry into
 # ptah_schema_apply_log (stokaro/ptah#6014), and every run draws both anew. A
 # rerun changes those two values of each entry and nothing else it sends.
-APPLY_LOG_COLUMNS = re.compile(r'INSERT\b.*?\bINTO [`"]ptah_schema_apply_log[`"] \(([^)]*)\)\s*VALUES \(', re.S)
+# Ptah v0.44.0 names the log by its schema on PostgreSQL, "public"."ptah_schema_apply_log".
+APPLY_LOG_COLUMNS = re.compile(r'INSERT\b.*?\bINTO (?:"[^"]+"\.)?[`"]ptah_schema_apply_log[`"] \(([^)]*)\)\s*VALUES \(', re.S)
 APPLY_LOG_RERUN_VALUES = ('run_id', 'logged_at')
 RERUN_VALUE = '<changes on every run>'
 

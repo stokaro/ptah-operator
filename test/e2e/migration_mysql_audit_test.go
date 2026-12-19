@@ -50,11 +50,11 @@ func mysqlAuditClients() map[string]operationSQLClient {
 func TestMySQLMigrationSQLAuditAcceptsActualHistory(t *testing.T) {
 	t.Parallel()
 	rows, before := mysqlMigrationAuditReading(t), mysqlAuditBaseline()
-	if len(rows) != 21 {
-		t.Fatalf("expected the complete 21-record reading, got %d", len(rows))
+	if len(rows) != 25 {
+		t.Fatalf("expected the complete 25-record reading, got %d", len(rows))
 	}
 	counts, err := mysqlMigrationRefusalSQL(before, append(slices.Clone(before), rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients())
-	if err != nil || len(counts) != 1 || counts[mysqlAuditHost] != 11 {
+	if err != nil || len(counts) != 1 || counts[mysqlAuditHost] != 15 {
 		t.Fatalf("actual History: counts=%v error=%v", counts, err)
 	}
 	// Before this window an unrelated Pod can have used the same IP. Its old
@@ -238,15 +238,15 @@ func withRunnerSessionBounds(t *testing.T, rows []mysqlStatementRecord) []mysqlS
 }
 
 // The runner's session bound is accepted as each connection's first command
-// and is not counted as a diagnostic, so the History reading keeps its 11.
+// and is not counted as a diagnostic, so the History reading keeps its 15.
 func TestMySQLStatementAuditAcceptsTheRunnerSessionBound(t *testing.T) {
 	t.Parallel()
 	rows, before := withRunnerSessionBounds(t, mysqlMigrationAuditReading(t)), mysqlAuditBaseline()
-	if len(rows) != 23 {
-		t.Fatalf("expected the 21-record reading with one bound per connection, got %d", len(rows))
+	if len(rows) != 27 {
+		t.Fatalf("expected the 25-record reading with one bound per connection, got %d", len(rows))
 	}
 	counts, err := mysqlMigrationRefusalSQL(before, append(slices.Clone(before), rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients())
-	if err != nil || len(counts) != 1 || counts[mysqlAuditHost] != 11 {
+	if err != nil || len(counts) != 1 || counts[mysqlAuditHost] != 15 {
 		t.Fatalf("History with the session bound: counts=%v error=%v", counts, err)
 	}
 }
