@@ -92,6 +92,11 @@ func TestAPlanThatWouldChangeAProtectedTableIsRefusedByName(t *testing.T) {
 			t.Fatalf("%s does not name the fence: %#v", expected.condition, actual.Status.Conditions)
 		}
 	}
+	// The refusal holds the schema, and Blocked carries it with the fence's
+	// reason, as the migration's Blocked carries a refusal.
+	if !conditionMatches(actual.Status.Conditions, operatorv1alpha1.ConditionBlocked, metav1.ConditionTrue, operatorv1alpha1.ReasonProtectedTable) {
+		t.Fatalf("Blocked does not hold the fence refusal: %#v", actual.Status.Conditions)
+	}
 	// Ptah refuses only a plan that would change a fenced table, so the scope
 	// differs from the artifact.
 	if !conditionMatches(actual.Status.Conditions, operatorv1alpha1.ConditionDriftDetected, metav1.ConditionTrue, operatorv1alpha1.ReasonProtectedTable) {
