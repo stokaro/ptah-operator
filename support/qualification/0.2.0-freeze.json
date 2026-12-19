@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T21:43:40.624200+00:00",
+  "frozenAt": "2026-12-19T22:02:07.110041+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "8ba3e27dc31f686605bd88d3f9ad6e104294d0674ca8e872a3490bbc892f4315"
+      "sha256": "00603a97a75a14ed58b6d7e8e00dca2ecc8e0c3fc61ef887dff85c3ceeb19453"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
