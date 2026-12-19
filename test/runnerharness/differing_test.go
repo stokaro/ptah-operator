@@ -1893,6 +1893,18 @@ func TestDifferingCheckRefusesAReadingThatMissedItsShape(t *testing.T) {
 			},
 		},
 		{
+			name: "a narrowing over a fraction that planned", row: "differs-precision-rounded-postgres", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-precision-postgres/plan", "differs-precision-rounded-postgres/plan", "schema plan")
+			},
+		},
+		{
+			name: "a narrowing over a fraction refused under another code", row: "differs-precision-rounded-mysql", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-view-invoker-unstated-postgres/plan", "differs-precision-rounded-mysql/plan", "schema plan")
+			},
+		},
+		{
 			name: "a plan of another shape", row: "differs-precision-postgres", want: `want "ALTER COLUMN`,
 			edit: func(captures *runnerharness.Captures) {
 				usePlan(captures, "differs-identity-postgres", "differs-precision-postgres")
