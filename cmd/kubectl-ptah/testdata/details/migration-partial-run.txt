@@ -2,6 +2,7 @@ Migration:            application/orders
 Phase:                Resolving
 Ready:                False, HistoryDirty: The revision table holds a dirty row
 Blocked:              True, HistoryDirty: Revision 4 is recorded dirty; a person has to decide what the interrupted run did
+Source:               OCI
 Artifact:             oci://e2e-registry.ptah-test-a-1-36-4-enh920-mig-8a3858119c.svc.cluster.local:5000/migrations/postgresql@sha256:33d6d2db6e9e8871a93f3b2de140cbfcc1e19c53e7e74aa692b0e31f93743c97
 History read:         2026-11-12T17:24:01Z
 Current version:      3
@@ -13,6 +14,7 @@ Last run:             Partial, started 2026-11-12T17:22:45Z, finished 2026-11-12
   Job:                ptah-m-apply-e2e-migrations-postgresql-86b299c22594a75b, UID fefdc744-0c10-4f0d-9384-3f2365e3c19e
   Operation:          sha256:ebb57d14e23606b70f6778129a495af49468c9c12cdcb32c71e633469493c614
   Plan:               ptah-mplan-f84af4e9756cd32102e155d6, fingerprint sha256:f84af4e9756cd32102e155d64dcdd674a02b8ffe9f6e937edb550746b48d9e49
+  Source:             the content resolved now
   Authorized:         approval e2e-migrations-postgresql-partial-approval (UID d1f4e72e-7350-4ab2-88d7-c86065ebe839) by kubernetes-admin at 2026-11-12T17:22:45Z
   Read back:          Blocked at version 3, 2026-11-12T17:24:01Z
   Stopped at:         version 4, statement 2 of 2, SQLSTATE 42P01

@@ -671,15 +671,72 @@ every Job started after the replacement reads the new one.
 `CommitResolved` for a Git one and `DownloadVerified` for an HTTPS or an S3
 one, whose message names the download or object digest and the content digest,
 and for S3 the version every operation reads. `kubectl ptah schema` and
-`kubectl ptah migration` print the source, the commit, snapshot, download or
-object, and the content digest; the status records the same:
+`kubectl ptah migration` print the same after `Policy`: the kind of source and
+where it is, what was asked of it, what it resolved to, and `Content`, the
+digest of the files read. Every address is printed without user information, a
+query or a fragment. [Where the content came from](../read-a-plan/#source) has
+every line.
 
-```sh
-kubectl -n application get ptahschema inventory \
-  -o jsonpath='{.status.source.snapshot.name}{"\n"}'
-kubectl -n application get ptahmigration orders \
-  -o jsonpath='{.status.artifact.git.commit} {.status.artifact.git.contentDigest}{"\n"}'
+### A ConfigMap
+
+```text
+Source:               ConfigMap inventory-schema
+Revision:             0b7e6c1a-9d2f-4e3b-8a5c-1f2e3d4c5b6a, resourceVersion 18703
+File:                 schema.sql
+Snapshot:             ptah-src-4e3a8c461a04db069291c364
+Content:              sha256:...
 ```
+
+`Revision` is the object that was read, by UID, and the version of it. The UID
+is what a plan binds, so a ConfigMap deleted and created again under the same
+name retires the plan even when its files match. `File` is the one file a
+schema reads; a migration reads every file its items select and prints no
+`File` line.
+
+### A Git repository
+
+```text
+Source:               Git https://git.example.com/acme/inventory.git
+Ref:                  tag v1.4.0
+Path:                 db/schema.sql
+Commit:               3f1c2b0a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a
+Content:              sha256:...
+Source policy:        sha256:...
+```
+
+`Ref` is the branch, tag or commit the spec asks for, and `Commit` the commit
+it named when it resolved. An SSH URL prints without its user name.
+
+### An HTTPS download
+
+```text
+Source:               HTTPS https://artifacts.example.com/acme/inventory-1.4.0.tar.gz
+Format:               TarGzip
+Path:                 inventory-1.4.0/db/schema.sql
+Download:             sha256:...
+Content:              sha256:...
+```
+
+`Download` is the digest the spec pins and the bytes were held to; `Path` is
+what the source selects inside the archive.
+
+### An S3 object
+
+```text
+Source:               S3 s3://inventory-releases/inventory/1.4.0.tar.gz
+Endpoint:             https://objects.example.com:9000
+Region:               us-east-1
+Version:              3HL4kqtJlcpXroDTDmJ+rmSpXd3dIbrHY
+Format:               TarGzip
+Path:                 inventory-1.4.0/db/schema.sql
+Object:               sha256:...
+Content:              sha256:...
+```
+
+`Version` is the version every operation reads, empty for a bucket that keeps
+none, and `Object` the digest the object's bytes were held to.
+
+### Which plan the content belongs to
 
 A plan computed from any of these sources is bound to that content and to
 the source's identity, the ConfigMap's UID, the URL and path of a repository
@@ -690,3 +747,33 @@ schema plan, and `kubectl ptah approve` for a schema or a migration plan: the
 kind of source, its revision, the content digest, and the source policy's
 digest when the resource names one, as
 [What comes out](../read-a-plan/#what-comes-out) shows.
+
+`kubectl ptah schema` and `kubectl ptah migration` compare that binding with
+the source resolved now, as the operator does before it runs the plan. The
+plan says `computed from the content resolved now`, or names the first
+difference, such as `other content of the same Git source, sha256:...` after
+a push changed the selected files. A schema's `Applied source` and a
+migration's last run say the same of what was last applied. The status records
+the same:
+
+```sh
+kubectl -n application get ptahschema inventory \
+  -o jsonpath='{.status.source.snapshot.name}{"\n"}'
+kubectl -n application get ptahmigration orders \
+  -o jsonpath='{.status.artifact.git.commit} {.status.artifact.git.contentDigest}{"\n"}'
+```
+
+### When a read fails
+
+When the last read or verification of the source failed, the view prints
+`Source failure` after the source lines, with the failure the conditions
+record:
+
+```text
+Source failure:       ResolveFailed: source refused: the source policy refuses this source: allowedS3Buckets does not name objects.example.com/inventory-releases
+```
+
+`RefreshFailed` in place of `ResolveFailed` says the source lines above are
+what resolved before the failure, and every operation still reads them.
+[Condition reasons](../../troubleshoot/condition-reasons/#a-source-access-refused-before-the-fetch)
+lists what a refused fetch writes.

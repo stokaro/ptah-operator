@@ -107,26 +107,34 @@ func TestFromSchemaNamesTheKindItResolvedAndWhatItResolvedTo(t *testing.T) {
 			},
 		},
 		{
+			// The UID is the revision a plan binds, and the file is the one
+			// the schema reads out of the snapshot.
 			name: "a ConfigMap and its snapshot",
 			status: operatorv1alpha1.SchemaSourceStatus{
-				ConfigMap: &operatorv1alpha1.ConfigMapSourceRevision{Name: "app-schema", UID: "cm-uid"},
-				Snapshot:  &operatorv1alpha1.SourceSnapshotBinding{Name: "ptah-src-0a1b2c3d4e5f6a7b8c9d0e1f", ContentDigest: contentDigest},
+				ConfigMap: &operatorv1alpha1.ConfigMapSourceRevision{Name: "app-schema", UID: "cm-uid", ResourceVersion: "4711"},
+				Snapshot: &operatorv1alpha1.SourceSnapshotBinding{
+					Name: "ptah-src-0a1b2c3d4e5f6a7b8c9d0e1f", ContentDigest: contentDigest, SchemaFile: "db/schema.sql",
+				},
 			},
 			want: []sourceview.Field{
 				{"Source", "ConfigMap app-schema"},
+				{"Revision", "cm-uid, resourceVersion 4711"},
+				{"File", "db/schema.sql"},
 				{"Snapshot", "ptah-src-0a1b2c3d4e5f6a7b8c9d0e1f"},
 				{"Content", contentDigest},
 				{"Source policy", ""},
 			},
 		},
 		{
-			// An OCI source prints what it printed before the other kinds
-			// existed.
+			// The reference the resolution answered is the request, and the
+			// artifact what it resolved to.
 			name: "a verified OCI artifact",
 			status: operatorv1alpha1.SchemaSourceStatus{
-				ResolvedReference: "oci://registry.example/acme/app@" + ociDigest, Digest: ociDigest, Verified: true,
+				RequestedReference: "oci://registry.example/acme/app:v1.4.0",
+				ResolvedReference:  "oci://registry.example/acme/app@" + ociDigest, Digest: ociDigest, Verified: true,
 			},
 			want: []sourceview.Field{
+				{"Source", "OCI oci://registry.example/acme/app:v1.4.0"},
 				{"Artifact", "oci://registry.example/acme/app@" + ociDigest},
 				{"Verified", "true"},
 			},
@@ -144,6 +152,7 @@ func TestFromSchemaNamesTheKindItResolvedAndWhatItResolvedTo(t *testing.T) {
 func TestFromSchemaKeepsEachKindToItsOwnFields(t *testing.T) {
 	t.Parallel()
 
+	// The SSH user name is user information, and a view keeps none.
 	git := sourceview.FromSchema(operatorv1alpha1.SchemaSourceStatus{
 		Git: &operatorv1alpha1.GitSourceRevision{
 			URL: "ssh://git@git.example.com/acme/app.git", Ref: operatorv1alpha1.GitRef{Tag: "v1.4.0"},
@@ -151,7 +160,7 @@ func TestFromSchemaKeepsEachKindToItsOwnFields(t *testing.T) {
 		},
 	})
 	want := &sourceview.View{
-		Kind: sourceview.KindGit, Repository: "ssh://git@git.example.com/acme/app.git",
+		Kind: sourceview.KindGit, Repository: "ssh://git.example.com/acme/app.git",
 		Ref: &operatorv1alpha1.GitRef{Tag: "v1.4.0"}, Path: "db/schema.sql", Commit: commit, ContentDigest: contentDigest,
 	}
 	if !reflect.DeepEqual(git, want) {
@@ -174,6 +183,7 @@ func TestFromMigrationReadsTheArtifactBindingAndTheConfigMapBesideIt(t *testing.
 		artifact  *operatorv1alpha1.SourceAccessBinding
 		configMap *operatorv1alpha1.ConfigMapSourceRevision
 		policy    *operatorv1alpha1.SourcePolicyBinding
+		requested string
 		want      *sourceview.View
 	}{
 		{
@@ -226,22 +236,29 @@ func TestFromMigrationReadsTheArtifactBindingAndTheConfigMapBesideIt(t *testing.
 		{
 			name:      "a ConfigMap snapshot",
 			artifact:  &operatorv1alpha1.SourceAccessBinding{Snapshot: &operatorv1alpha1.SourceSnapshotBinding{Name: "ptah-src-ffffffffffffffffffffffff", ContentDigest: contentDigest}},
-			configMap: &operatorv1alpha1.ConfigMapSourceRevision{Name: "orders-migrations"},
+			configMap: &operatorv1alpha1.ConfigMapSourceRevision{Name: "orders-migrations", UID: "cm-uid", ResourceVersion: "4711"},
+			// A spec reference is an OCI source's request, and a ConfigMap
+			// source has none.
+			requested: "oci://registry.example/acme/orders:v1.4.0",
 			want: &sourceview.View{
-				Kind: sourceview.KindConfigMap, ConfigMap: "orders-migrations",
+				Kind: sourceview.KindConfigMap, ConfigMap: "orders-migrations", ConfigMapUID: "cm-uid", ConfigMapResourceVersion: "4711",
 				Snapshot: "ptah-src-ffffffffffffffffffffffff", ContentDigest: contentDigest,
 			},
 		},
 		{
-			name:     "an OCI artifact",
-			artifact: &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
-			want:     &sourceview.View{Kind: sourceview.KindOCI, Reference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
+			name:      "an OCI artifact",
+			artifact:  &operatorv1alpha1.SourceAccessBinding{ResolvedReference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest},
+			requested: "oci://registry.example/acme/orders:v1.4.0",
+			want: &sourceview.View{
+				Kind: sourceview.KindOCI, Requested: "oci://registry.example/acme/orders:v1.4.0",
+				Reference: "oci://registry.example/acme/orders@" + ociDigest, Digest: ociDigest,
+			},
 		},
 		{name: "nothing resolved yet"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
-			if got := sourceview.FromMigration(row.artifact, row.configMap, row.policy); !reflect.DeepEqual(got, row.want) {
+			if got := sourceview.FromMigration(row.artifact, row.configMap, row.policy, row.requested); !reflect.DeepEqual(got, row.want) {
 				t.Fatalf("view = %+v, want %+v", got, row.want)
 			}
 		})

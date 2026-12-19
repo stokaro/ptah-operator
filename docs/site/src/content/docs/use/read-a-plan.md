@@ -282,6 +282,7 @@ Schema:               application/storefront
 Phase:                AwaitingApproval
 Ready:                False, AwaitingApproval: Plan is waiting for approval
 Policy:               apply OnApproval, allowDestructive true, driftSeverity all
+Source:               OCI oci://registry.example/acme/storefront:v2
 Artifact:             oci://registry.example/acme/storefront@sha256:...
 Verified:             true
 Observed:             2026-09-16T06:00:00Z
@@ -292,6 +293,7 @@ Reference data:       2 to insert, 1 to update, 3 to delete
   data_rows_updated                       1  destructive
 
 Plan ptah-plan-4b44084123f0958600629632, 4 statements, stored 2026-09-16T06:01:00Z
+  computed from the content resolved now
   destructive
   not approved
   ApprovalRequired: True, Waiting: Create an approval bound to the current plan fingerprint
@@ -371,28 +373,6 @@ The last lines name the commands for what this one does not print: the plan's
 SQL, and the schema's Events, which `kubectl events` reads and follows with
 `--watch`.
 
-A schema read from a ConfigMap, a Git repository, an HTTPS download or an S3
-object prints its source in place of the `Artifact` line:
-
-```text
-Source:               Git https://git.example.com/acme/storefront.git
-Ref:                  branch main
-Path:                 db/schema.sql
-Commit:               3f1c2b0a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a
-Content:              sha256:...
-Source policy:        sha256:...
-```
-
-`Content` is the digest of the selected files, the content a plan computed
-from them is bound to. A ConfigMap source prints `Source: ConfigMap` with the
-ConfigMap's name, and `Snapshot`, the copy every operation reads. An HTTPS
-source prints `Source: HTTPS` with the URL, then `Format`, `Path` and
-`Download`, the digest the bytes were held to. An S3 source prints
-`Source: S3 s3://<bucket>/<key>`, then `Endpoint`, `Region`, `Version`, the
-version every operation reads and empty for a bucket that keeps none,
-`Format`, `Path` and `Object`, the digest the object's bytes were held to.
-`Source policy` appears only when the resource names one.
-
 `Observed: not yet` and `Drift: none` are different answers. The first is a
 schema nothing has read; the second is a database that matches its declaration
 as far as the login can read it, which on MySQL
@@ -408,6 +388,81 @@ A change the drift report has no category for prints
 `Drift: found, in no category the report counts; the plan says what changes`.
 The report saw a difference and counted nothing, so there is no count and no
 severity to show; the plan below names the privilege kinds it changes.
+
+### Where the content came from {#source}
+
+The source lines say where the schema's content came from: the kind of
+source and where it is, what was asked of it, what it resolved to, and the
+digest of the files read. An OCI source prints `Source: OCI` with the
+reference the resolution answered, a tag or a digest, then `Artifact`, the
+reference pinned to the digest it resolved to, and `Verified` once its
+verification policy accepted it. Every address on these lines is printed
+without user information, a query or a fragment, so a line can be pasted into
+a ticket. A schema read from a ConfigMap, a Git repository, an HTTPS download
+or an S3 object prints its source in place of the `Artifact` line:
+
+```text
+Source:               Git https://git.example.com/acme/storefront.git
+Ref:                  branch main
+Path:                 db/schema.sql
+Commit:               3f1c2b0a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a
+Content:              sha256:...
+Source policy:        sha256:...
+```
+
+`Content` is the digest of the selected files, the content a plan computed
+from them is bound to. A ConfigMap source prints `Source: ConfigMap` with the
+ConfigMap's name, then `Revision`, the UID and `resourceVersion` of the object
+that was read, `File`, the one file the schema reads, and `Snapshot`, the copy
+every operation reads. A ConfigMap deleted and created again under the same
+name has another UID, and a plan bound to the first one is not a plan of the
+second. An HTTPS source prints `Source: HTTPS` with the URL, then `Format`,
+`Path` and `Download`, the digest the bytes were held to. An S3 source prints
+`Source: S3 s3://<bucket>/<key>`, then `Endpoint`, `Region`, `Version`, the
+version every operation reads and empty for a bucket that keeps none,
+`Format`, `Path` and `Object`, the digest the object's bytes were held to.
+`Source policy` appears only when the resource names one.
+
+The plan's first line under its name says which content it was computed from,
+measured the way the operator measures it before it runs the plan: the kind of
+source, the object read, the content digest and the source policy.
+`computed from the content resolved now` is the content the source lines
+above name. Anything else names the first difference:
+
+```text
+  computed from other content of the same Git source, sha256:...
+  computed from the same content, read from another repository or path
+  computed from another OCI artifact, sha256:...
+  computed from the content resolved now, checked against another source policy
+```
+
+`Applied source` says the same of the plan the last confirmed apply ran, so
+`Applied source: another OCI artifact, sha256:...` is a database that holds
+content the source no longer resolves to. It is absent when the status records
+neither an artifact nor a source for that apply.
+
+When the last read or verification of the source failed, `Source failure`
+says why, after the source lines:
+
+```text
+Source failure:       ResolveFailed: source refused: the source policy refuses this source: allowedGitHosts does not name git.example.com
+```
+
+It reads the conditions. `ArtifactResolved` names the source's failure, with
+`ResolveFailed` when nothing was resolved before and `RefreshFailed` when the
+source lines still show the content resolved before it, and the message is the
+failure itself from `ReconciliationFailed`. An Observe, a Plan or an Apply
+fetches the resolved content again in an init container, and one that stopped
+there prints `OperationFailed` with the message that names the step. An OCI
+artifact a verification policy refused prints `PolicyRefused` with the
+refusal. A failure of anything else, a database that refused the login for
+instance, prints no such line.
+[Condition reasons](../../troubleshoot/condition-reasons/#a-source-access-refused-before-the-fetch)
+lists the messages a refused fetch writes.
+
+`-o json` carries the same under `source`, `sourceFailure`, and `origin` on
+`plan` and `applied`, with `resolved` true where the content is the content
+resolved now.
 
 ### The reference-data line {#reference-data}
 
@@ -503,6 +558,7 @@ Migration:            application/orders
 Phase:                AwaitingApproval
 Ready:                False, AwaitingApproval: The plan is waiting for the approval its policy requires
 Policy:               apply OnApproval
+Source:               OCI oci://registry.example/acme/orders-migrations:v3
 Artifact:             oci://registry.example/acme/orders-migrations@sha256:...
 History read:         2026-08-30T12:00:00Z
 Current version:      2
@@ -513,12 +569,14 @@ Last run:             Applied, started 2026-08-28T12:00:00Z, finished 2026-08-28
   Job:                ptah-m-apply-orders-6f1c2d3e4a5b6c7d, UID 0b7e6c1a-9d2f-4e3b-8a5c-1f2e3d4c5b6a
   Operation:          sha256:...
   Plan:               ptah-mplan-fedcba9876543210fedcba98, fingerprint sha256:...
+  Source:             another OCI artifact, sha256:...
   Authorized:         approval orders-approve-2 (UID 7c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f) by alice@example.com at 2026-08-28T11:59:00Z
   Read back:          InSync at version 2, 2026-08-28T12:01:20Z
   Versions:           2
 
 Plan ptah-mplan-0123456789abcdef01234567, 1 migration from version 2:
   3                    add the orders index
+  computed from the content resolved now
   ApprovalRequired: True, AwaitingApproval: 1 planned migration needs an approval naming this plan
 
 Approvals: none
@@ -538,6 +596,21 @@ kubectl events -n application --for ptahmigration/orders prints its Events.
 
 The lines under `Phase` and the plan's `ApprovalRequired` line read as they do
 for a schema. `Policy` is `spec.policy.apply`.
+
+The source lines, the plan's `computed from` line and `Source failure` read as
+they do [for a schema](#source), with two differences. A migration's status
+records no requested reference, so `Source: OCI` names the reference the spec
+asks for now; when `Status for` says the status is behind the spec, the
+`Artifact` line may still be the answer to an earlier reference. And a
+migration has no `ArtifactResolved` condition. `Source failure` reads
+`Progressing`: while a Resolve that failed is tried again, while an operation
+that stopped in the step that fetches the source is, and when the controller
+refused the source before it started an operation, such as a missing
+ConfigMap or a source a source policy refuses. It also appears when a
+verification policy refused the artifact. The `Source` line under `Last run`
+says which content the run carried out, measured against the source resolved
+now, so a run of an earlier release reads `another OCI artifact`. `-o json`
+carries these as `sourceFailure`, and as `origin` on `plan` and `lastRun`.
 
 `Last run` is the most recent execution: its outcome, when it started and
 finished, the Job it ran as by name and UID, the Apply claim it ran under, the
