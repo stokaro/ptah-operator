@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T22:02:32.748135+00:00",
+  "frozenAt": "2026-12-19T22:47:26.789620+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,7 +31,7 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "ae39900025372cc8ef4715d7933f02ee9bea281d33b87d1acb43ef707cfd5ad9"
+      "sha256": "3a2493d9e1f76353347ebf300fd7985f6b7801bf7071705f9fb1ae1821b9ebc7"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
@@ -84,8 +84,8 @@
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
   "revision": 159,
   "supersedes": {
-    "freezeCommit": "0e0489996c003ac60ccc5175ed08a135b783f7ce",
-    "sha256": "a9ea8dac7b6fec9ce449b801041cd93fae6b8182e1dca9f8af4bdac42c615338"
+    "freezeCommit": "a3620756a551e37561b4a57d3c167b486abad46a",
+    "sha256": "9073aba917a1ebe86b24a7c6ea9bc06fd46d2986ae04d79236c8d706418f19c8"
   },
   "revisionReason": "Add a limitation to the edge row of support/ptah.json: the operator reads the exclude selectors Ptah v0.44.0 lists as matching nothing and records them on the resource, status.target.unmatchedExclude and spec.unmatchedExclude on a PtahSchema and its plan, status.lastRun.unmatchedDriftExclude and driftAdvice.unmatchedExclude on a PtahMigration, each read as the comma-separated parts Ptah lists, with a Warning Event when the list differs from the one the resource holds, at CRD schema version 31. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
 }
