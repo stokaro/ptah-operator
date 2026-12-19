@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -95,6 +96,12 @@ const (
 	// serve it.
 	applyLogHoldsReportOnGoneNode
 	applyLogUnreadOnGoneNode
+	// applyLogHoldsReportOnFailedPod and applyLogUnreadOnFailedPod are the
+	// first two readings for a log on a Pod that failed with no
+	// DisruptionTarget condition (executorLogsOnFailedPods). Its node may be
+	// shut down, and no kubelet serves the log then: see onFailedPod.
+	applyLogHoldsReportOnFailedPod
+	applyLogUnreadOnFailedPod
 )
 
 // onGoneNode is reading for a log that was on a node that is gone. A reading
@@ -115,6 +122,33 @@ func (reading applyLogReading) nodeGone() bool {
 	return reading == applyLogHoldsReportOnGoneNode || reading == applyLogUnreadOnGoneNode
 }
 
+// onFailedPod is reading for a log on a Pod that failed with no
+// DisruptionTarget condition. A reading that promises nothing, or that already
+// says the node is gone, stays as it is.
+//
+// PodGC marks a terminating Pod Failed with no condition when its node is not
+// ready and tainted node.kubernetes.io/out-of-service, as a node that was shut
+// down is. No kubelet serves that Pod's log, so `kubectl logs` fails. The
+// manager does not read Nodes, so it cannot tell such a Pod from one whose
+// executor failed on a node that is up: the pointer keeps its command and says
+// where else the log can be read.
+func (reading applyLogReading) onFailedPod() applyLogReading {
+	switch reading {
+	case applyLogHoldsReport:
+		return applyLogHoldsReportOnFailedPod
+	case applyLogUnread:
+		return applyLogUnreadOnFailedPod
+	default:
+		return reading
+	}
+}
+
+// failedPod is a reading for a log on a Pod that failed with no
+// DisruptionTarget condition.
+func (reading applyLogReading) failedPod() bool {
+	return reading == applyLogHoldsReportOnFailedPod || reading == applyLogUnreadOnFailedPod
+}
+
 // resultCodeError is a failure read from a result. It keeps the code, because the
 // code is what says whether the runner wrote Ptah's sentence to the Pod log.
 type resultCodeError struct {
@@ -133,7 +167,9 @@ func (e resultCodeError) Error() string { return e.message }
 // or the Pod ended before any executor ran, and that holds for a coded failure as
 // well: a durable result outlives the log the runner also wrote it to. A log that
 // was on a node that is gone (executorLogsOnGoneNodes) holds what it held, and
-// the reading says where it was.
+// the reading says where it was. A log on a Pod that failed with no
+// DisruptionTarget condition (executorLogsOnFailedPods) says so, since its node
+// may be shut down.
 func failedApplyLogReading(ctx context.Context, reader client.Reader, job *batchv1.Job, failure error) applyLogReading {
 	// A target the run could not open has its sentence whole in status.
 	var target *targetFailureError
@@ -158,15 +194,20 @@ func failedApplyLogReading(ctx context.Context, reader client.Reader, job *batch
 	if executorLogsOnGoneNodes(pods) {
 		return applyLogUnreadOnGoneNode
 	}
+	if executorLogsOnFailedPods(pods) {
+		return applyLogUnreadOnFailedPod
+	}
 	return applyLogUnread
 }
 
 // servedLogReading is reading once the Job's Pods have been asked whether the
 // API server serves the executor's log: a reading that promises a log promises
-// nothing when no Pod's executor has one (executorLogsLost), and says the log
+// nothing when no Pod's executor has one (executorLogsLost), says the log
 // was on a node that is gone when every log there is was on one
-// (executorLogsOnGoneNodes). A Job whose Pods are gone, or a list that fails,
-// leaves the reading as the result gave it.
+// (executorLogsOnGoneNodes), and says the log is on a Pod that failed with no
+// DisruptionTarget condition when one is (executorLogsOnFailedPods). A Job
+// whose Pods are gone, or a list that fails, leaves the reading as the result
+// gave it.
 func servedLogReading(ctx context.Context, reader client.Reader, job *batchv1.Job, reading applyLogReading) applyLogReading {
 	if reading == applyLogSaysNothing || job == nil {
 		return reading
@@ -179,6 +220,8 @@ func servedLogReading(ctx context.Context, reader client.Reader, job *batchv1.Jo
 		return applyLogSaysNothing
 	case executorLogsOnGoneNodes(pods):
 		return reading.onGoneNode()
+	case executorLogsOnFailedPods(pods):
+		return reading.onFailedPod()
 	default:
 		return reading
 	}
@@ -265,6 +308,26 @@ func executorLogsOnGoneNodes(pods []*corev1.Pod) bool {
 	return gone
 }
 
+// executorLogsOnFailedPods is a list of Pods one of which failed with no
+// DisruptionTarget condition while its executor has a log the API server
+// serves (executorLogUnserved). PodGC leaves a Pod that way when it was
+// terminating on a node that is shut down and tainted out of service, and so
+// does an executor that failed on a node that is up: only the Node says which
+// (applyLogReading.onFailedPod).
+func executorLogsOnFailedPods(pods []*corev1.Pod) bool {
+	for _, pod := range pods {
+		if pod.Status.Phase != corev1.PodFailed || executorLogUnserved(pod) {
+			continue
+		}
+		if !slices.ContainsFunc(pod.Status.Conditions, func(condition corev1.PodCondition) bool {
+			return condition.Type == corev1.DisruptionTarget
+		}) {
+			return true
+		}
+	}
+	return false
+}
+
 // deletedByPodGC is a Pod PodGC marked Failed because its Node object is gone:
 // it carries the DisruptionTarget condition with podGCDeletionReason. The
 // condition's status is not read: the disruption controller resets a stale
@@ -297,9 +360,13 @@ func deletedByPodGC(pod *corev1.Pod) bool {
 //
 // A log that was on a node that is gone has no command that reads it, so the
 // pointer names none: it says where the log was and where else it can be read,
-// whatever the Job's TTL, since no TTL keeps a log no kubelet serves.
+// whatever the Job's TTL, since no TTL keeps a log no kubelet serves. A log on a
+// Pod that failed with no DisruptionTarget condition keeps the command, and the
+// pointer adds where else the log can be read if the node is shut down
+// (applyLogReading.onFailedPod).
 func failedApplyLogPointer(job *batchv1.Job, reading applyLogReading, stays bool) string {
 	subject := applyLogSubject(reading)
+	var pointer string
 	switch {
 	case job == nil || subject == "":
 		return ""
@@ -307,23 +374,31 @@ func failedApplyLogPointer(job *batchv1.Job, reading applyLogReading, stays bool
 		return fmt.Sprintf("%s was in the Pod log of Job %s on a node that is gone, so it can be read only from that node or from a log shipper",
 			subject, job.Name)
 	case job.Spec.TTLSecondsAfterFinished != nil:
-		return fmt.Sprintf("%s is in the Pod log for %s after the Job finishes: kubectl logs -n %s job/%s -c %s",
+		pointer = fmt.Sprintf("%s is in the Pod log for %s after the Job finishes: kubectl logs -n %s job/%s -c %s",
 			subject, retentionWords(*job.Spec.TTLSecondsAfterFinished), job.Namespace, job.Name, executorContainerName)
 	case stays:
-		return fmt.Sprintf("%s is in the Pod log until the Job is deleted: kubectl logs -n %s job/%s -c %s",
+		pointer = fmt.Sprintf("%s is in the Pod log until the Job is deleted: kubectl logs -n %s job/%s -c %s",
 			subject, job.Namespace, job.Name, executorContainerName)
 	default:
 		return ""
 	}
+	if reading.failedPod() {
+		pointer += ". " + outOfServiceLogSentence
+	}
+	return pointer
 }
+
+// outOfServiceLogSentence is what a log pointer adds for a Pod that failed with
+// no DisruptionTarget condition (applyLogReading.onFailedPod).
+const outOfServiceLogSentence = "If the Pod's node is shut down or out of service, the log can be read only on that node or from a log shipper"
 
 // applyLogSubject names what the reading says the Pod log holds, and is empty
 // when it holds nothing to read.
 func applyLogSubject(reading applyLogReading) string {
 	switch reading {
-	case applyLogHoldsReport, applyLogHoldsReportOnGoneNode:
+	case applyLogHoldsReport, applyLogHoldsReportOnGoneNode, applyLogHoldsReportOnFailedPod:
 		return "What Ptah reported"
-	case applyLogUnread, applyLogUnreadOnGoneNode:
+	case applyLogUnread, applyLogUnreadOnGoneNode, applyLogUnreadOnFailedPod:
 		return "Anything the run wrote"
 	default:
 		return ""

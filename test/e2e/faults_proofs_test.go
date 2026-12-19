@@ -598,7 +598,7 @@ type principalFixture struct {
 
 func buildPrincipalFixture() *principalFixture {
 	schema := proofSchema("e2e-fault-pg-principal", ptahv1alpha1.PtahSchemaStatus{
-		Phase: ptahv1alpha1.PhaseFailed,
+		Phase: ptahv1alpha1.PhasePlanning,
 		Source: ptahv1alpha1.SchemaSourceStatus{
 			Digest: proofDigest("a"), Verified: true, ArtifactType: schemaArtifactType,
 		},
@@ -630,7 +630,7 @@ func TestPrincipalFailedClosedWaitsForTheLongBarrier(t *testing.T) {
 		{"a short retry interval", func(f *principalFixture) {
 			f.schema.Spec.Execution.FailureRetryInterval = metav1.Duration{Duration: 5 * time.Second}
 		}},
-		{"another phase", func(f *principalFixture) { f.schema.Status.Phase = ptahv1alpha1.PhasePlanning }},
+		{"Failed, which is no retry", func(f *principalFixture) { f.schema.Status.Phase = ptahv1alpha1.PhaseFailed }},
 		{"no active operation", func(f *principalFixture) { f.schema.Status.ActiveOperation = nil }},
 		{"another operation", func(f *principalFixture) { f.schema.Status.ActiveOperation.Type = ptahv1alpha1.OperationObserve }},
 		{"the first attempt", func(f *principalFixture) { f.schema.Status.ActiveOperation.Attempt = 1 }},

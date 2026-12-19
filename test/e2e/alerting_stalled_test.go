@@ -236,17 +236,17 @@ func TestAlStalledAccountedRequiresTheOriginalAttemptAndDeferredRetry(t *testing
 			deadline := metav1.NewTime(finished.Add(time.Hour + time.Second))
 			switch r := object.(type) {
 			case *ptahv1.PtahSchema:
-				r.Status.Phase = ptahv1.PhaseFailed
+				r.Status.Phase = ptahv1.PhaseResolving
 				r.Status.NextReconciliationTime = &deadline
-				r.Status.ActiveOperation = &ptahv1.ActiveOperationStatus{ID: claim.id, Type: ptahv1.OperationResolve, JobName: "retry-job", StartedAt: metav1.NewTime(claim.started)}
+				r.Status.ActiveOperation = &ptahv1.ActiveOperationStatus{ID: claim.id, Type: ptahv1.OperationResolve, JobName: "retry-job", StartedAt: metav1.NewTime(claim.started), Attempt: 2}
 			case *ptahv1.PtahMigration:
 				r.Status.Phase = ptahv1.MigrationPhaseResolving
-				r.Status.ActiveOperation = &ptahv1.MigrationOperationStatus{ID: claim.id, Type: ptahv1.MigrationOperationResolve, JobName: "retry-job", StartedAt: metav1.NewTime(finished.Add(time.Second)), RetryNotBefore: &deadline}
+				r.Status.ActiveOperation = &ptahv1.MigrationOperationStatus{ID: claim.id, Type: ptahv1.MigrationOperationResolve, JobName: "retry-job", StartedAt: metav1.NewTime(finished.Add(time.Second)), RetryNotBefore: &deadline, Attempt: 2}
 			}
 			if !alStalledAccounted(object, claim, finished) {
 				t.Fatal("accounted failed operation with deferred retry rejected")
 			}
-			for _, field := range []string{"uid", "generation", "id", "jobName", "jobUID", "deadline", "phase", "interval", "active"} {
+			for _, field := range []string{"uid", "generation", "id", "jobName", "jobUID", "deadline", "phase", "interval", "active", "attempt"} {
 				t.Run(field, func(t *testing.T) {
 					bad := object.DeepCopyObject().(client.Object)
 					switch field {
@@ -268,11 +268,13 @@ func TestAlStalledAccountedRequiresTheOriginalAttemptAndDeferredRetry(t *testing
 						case "deadline":
 							r.Status.NextReconciliationTime = &early
 						case "phase":
-							r.Status.Phase = ptahv1.PhaseResolving
+							r.Status.Phase = ptahv1.PhaseFailed
 						case "interval":
 							r.Spec.Execution.FailureRetryInterval.Duration = time.Minute
 						case "active":
 							r.Status.ActiveOperation = nil
+						case "attempt":
+							r.Status.ActiveOperation.Attempt = 1
 						}
 					case *ptahv1.PtahMigration:
 						switch field {
@@ -290,6 +292,8 @@ func TestAlStalledAccountedRequiresTheOriginalAttemptAndDeferredRetry(t *testing
 							r.Spec.Execution.FailureRetryInterval.Duration = time.Minute
 						case "active":
 							r.Status.ActiveOperation = nil
+						case "attempt":
+							r.Status.ActiveOperation.Attempt = 1
 						}
 					}
 					if alStalledAccounted(bad, claim, finished) {

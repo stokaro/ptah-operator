@@ -2928,7 +2928,23 @@ with NotFound for the node. So the message names no command there and says where
 the log was:
 `Anything the run wrote was in the Pod log of Job ptah-apply-orders-5d06b0eaaa30addb on a node that is gone, so it can be read only from that node or from a log shipper`.
 A Pod that has not ended and reports no executor yet keeps the
-pointer, since it can still start one. A run whose result nobody read, because its
+pointer, since it can still start one.
+
+PodGC also marks a Pod `Failed` when it was terminating on a node that is not
+ready and carries the `node.kubernetes.io/out-of-service` taint, as a node that
+was shut down does, and that Pod carries no `DisruptionTarget` condition. No
+kubelet serves its log, so the printed command fails. Telling that Pod apart from
+one whose executor failed on a node that is up takes the Node's taint and its
+`Ready` condition, and the manager does not read Nodes: a `get` on Nodes would
+be one more cluster-wide permission in every installation, to correct one
+message on a rare path. So where a Pod whose log is pointed at failed with no
+`DisruptionTarget` condition, the message keeps the command and ends with one
+more sentence:
+`If the Pod's node is shut down or out of service, the log can be read only on that node or from a log shipper`.
+A Pod the eviction API, a preemption or the kubelet stopped carries that
+condition, and its node was up, so its message has no such sentence. Neither
+does one whose Pods are already gone when the run is recorded: the operator
+cannot tell then whether a Pod failed. A run whose result nobody read, because its
 frame was lost or its Job ran more than one Pod, says
 `Anything the run wrote is in the Pod log`. An execution binding change during a
 running Apply retires the claim with no Job to name,
@@ -3021,12 +3037,35 @@ Apply's outcome as unknown until the resource goes.
 
 The leader reads both resource families and both plan kinds directly from the
 API server once per scrape, sharing those results across the unresolved,
-resource-state and plan-store gauges. All four lists share a three-second
-budget. A failed or timed-out list suppresses every state gauge for that scrape
+resource-state and plan-store gauges. The four lists run at once and share a
+three-second budget, so a reading takes as long as its slowest list. A failed
+or timed-out list suppresses every state gauge for that scrape
 and increments the read-failure counter; a warm controller cache cannot conceal
 the loss of API access. Followers publish no state. Losing leadership cancels
 an in-progress read. These are separate lists, not an atomic cross-kind snapshot.
 Plan chunks and ConfigMap payloads are not listed.
+
+Each list's duration is recorded under its kind, `PtahSchema`,
+`PtahMigration`, `PtahSchemaPlan` or `PtahMigrationPlan`, whether it succeeded
+or not:
+
+| Series | What it is |
+| --- | --- |
+| `ptah_operator_unresolved_view_list_duration_seconds{kind}` | Seconds each list of the leader's reading took, as a histogram with buckets from 5 milliseconds to the three-second budget. A list the budget cut short is recorded too, at about three seconds |
+
+A reading that runs out of its budget also logs one line for each list that
+did, `a List of the state reading ran out of its time budget`, from the logger
+`telemetry-snapshot`, with the `kind`, the `elapsed` time and the `budget`. So
+when `PtahOperatorUnresolvedViewReadFailures` fires on a timeout, the manager's
+log names the list that took the time, and the histogram says whether that kind
+is slow on every scrape or only on that one:
+
+```promql
+histogram_quantile(0.99, sum by (kind, le) (rate(ptah_operator_unresolved_view_list_duration_seconds_bucket[1h])))
+```
+
+A follower reads nothing and records nothing, and neither does a leader whose
+reading its lost lease cut short.
 
 **Every alert on these has to require the view first.** A manager that has just
 started, or one whose read failed, publishes no counts at all and reports
@@ -3136,7 +3175,7 @@ while `ptah_operator_unresolved_view_synced` reads 0.
 | `ptah_operator_overdue_resources{family}` | Resources, not suspended, past their own `status.nextReconciliationTime` |
 | `ptah_operator_overdue_seconds{family}` | How far past it the latest one is. Absent where none is overdue |
 | `ptah_operator_blocked_seconds{family}` | How long the longest-blocked resource, not suspended, has been blocked, from its `status.blockedSince`. Absent where none is. [Blocked resources](#blocked-resources) says what dates a block |
-| `ptah_operator_active_operations{family,operation}` | Resources with an operation in flight, by type. A failed attempt waiting for its retry is not in flight |
+| `ptah_operator_active_operations{family,operation}` | Resources with an operation in flight, by type. A failed attempt waiting for its retry is not in flight; the attempt after it is, from the retry deadline |
 | `ptah_operator_active_operation_seconds{family,operation}` | How long the oldest of each type has been eligible to run, excluding a declared retry delay |
 | `ptah_operator_pending_lock_releases{family}` | Resources still owing the release of a realm Lease |
 | `ptah_operator_stored_plans{family}` | Plans retained in the cluster. The operator prunes none; [pruning stored plans](#prune-plans) is the procedure |
@@ -3196,9 +3235,10 @@ unknown. The `Ready` condition's reason names which, and
 
 The phase cannot say how long that has lasted. A blocked resource still repeats
 its read at its interval, and while that read runs the phase names the step
-under way: `Resolving`, `Verifying`, `Observing` or `Planning` for a schema,
-`Resolving`, `Verifying` or `Reading` for a migration, and `Failed` while a step
-that failed waits for its retry. It returns to `Blocked` when the read ends. A
+under way: `Resolving`, `Verifying`, `Observing` or `Planning` for a schema, and
+`Resolving`, `Verifying` or `Reading` for a migration. A step that failed keeps
+that phase while it waits for its retry. It returns to `Blocked` when the read
+ends. A
 duration over `ptah_operator_resources{phase="Blocked"}` starts over at every
 such read, so it never outlasts one interval.
 
@@ -3275,6 +3315,9 @@ not move. Compare the collector's copy with `status.journal` to find those.
 [The journal in the manager's log](../audit/#journal-lines) lists every way a
 line can be missing.
 
+The alert is tested against its rule with promtool and has no cluster row.
+[What reaches a receiver](#alert-delivery) gives the reason.
+
 #### What reaches a receiver {#alert-delivery}
 
 The rules are tested against synthetic series with promtool, and the path a
@@ -3305,11 +3348,19 @@ every 30 seconds has a target larger by the same amount.
 The phase does not drive a certificate close to expiry, an admission webhook
 the API server cannot reach, a failed upgrade hook, or a journal line the
 manager could not write. Their rules are tested with promtool only, and the
-phase's Prometheus holds the journal rule loaded and healthy. The manager's
-standard output stops only when the node's container runtime stops reading it,
-and stopping the runtime stops every container on that node, so the journal
-alert has no cluster row yet
-([#1075](https://github.com/stokaro/ptah-operator/issues/1075)). `PtahOperatorAdmissionUnavailable` reads the API server's
+phase's Prometheus holds the journal rule loaded and healthy.
+
+`PtahOperatorJournalLinesDropped` is tested against its rule with promtool, on
+synthetic series, and has no cluster row, by design. The manager's standard
+output stops only when the node's container runtime stops reading it, and each
+way to make that happen on a cluster costs more than the row would show.
+Freezing the runtime on a worker that runs only the manager is a real fault, but
+the node goes NotReady, and that becomes part of what the row measures. A
+manager flag that writes the journal to a file, which a row could hand to a
+reader that stalls, adds a production surface whose only caller would be the
+test.
+
+`PtahOperatorAdmissionUnavailable` reads the API server's
 own `apiserver_admission_webhook_rejection_count`, and a Job that a hook left
 failed is Kubernetes object state; both come from the cluster's Kubernetes
 monitoring, not from this operator's endpoint.

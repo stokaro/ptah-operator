@@ -463,8 +463,9 @@ func TestAProofFailingForAnotherReasonIsNotBlocked(t *testing.T) {
 			schema, reconciler, api := proofFixture(t, operatorv1alpha1.PendingObservationApplySucceeded, nil)
 			reconciler.Logs = staticLogs{content: movedTargetFrame(t, schema, row.digest, failure)}
 			actual := reconcileSchema(t, reconciler, api, schema)
-			if actual.Status.Phase != operatorv1alpha1.PhaseFailed {
-				t.Fatalf("phase %s, want Failed", actual.Status.Phase)
+			if actual.Status.Phase != operatorv1alpha1.PhaseVerifyingConvergence || actual.Status.ActiveOperation == nil ||
+				actual.Status.ActiveOperation.Attempt != 2 {
+				t.Fatalf("phase %s, claim %#v; want VerifyingConvergence and a second attempt", actual.Status.Phase, actual.Status.ActiveOperation)
 			}
 			if failed := meta.FindStatusCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed); failed == nil ||
 				failed.Reason != string(operatorv1alpha1.ReasonOperationFailed) {
@@ -678,8 +679,9 @@ func TestTheApplysIDAloneArmsNothing(t *testing.T) {
 	schema, reconciler, api := proofFixture(t, operatorv1alpha1.PendingObservationApplySucceeded, nil)
 	reconciler.Logs = staticLogs{content: movedTargetFrame(t, schema, testDigest, failure)}
 	down := reconcileSchema(t, reconciler, api, schema)
-	if down.Status.Phase != operatorv1alpha1.PhaseFailed {
-		t.Fatalf("the fixture is not a proof failing on its own target: phase %s", down.Status.Phase)
+	if down.Status.Phase != operatorv1alpha1.PhaseVerifyingConvergence || down.Status.ActiveOperation == nil ||
+		down.Status.ActiveOperation.Attempt != 2 {
+		t.Fatalf("the fixture is not a proof failing on its own target: phase %s, claim %#v", down.Status.Phase, down.Status.ActiveOperation)
 	}
 
 	setSettledApply(t, api, schema, "apply-operation")
@@ -763,8 +765,8 @@ func TestAStatementHoldsUntilTheProofEnds(t *testing.T) {
 		setSettledApply(t, api, blocked, movedValue())
 		down := nextProofRead(t, reconciler, api, blocked, "second", testDigest, failure)
 		assertProofStillOwed(t, down)
-		if down.Status.Phase != operatorv1alpha1.PhaseFailed {
-			t.Fatalf("phase %s, want Failed", down.Status.Phase)
+		if down.Status.Phase != operatorv1alpha1.PhaseVerifyingConvergence || !schemaReadRetried(down.Status.ActiveOperation) {
+			t.Fatalf("phase %s, claim %#v; want VerifyingConvergence and a retried read", down.Status.Phase, down.Status.ActiveOperation)
 		}
 		assertStopPrints(t, nextProofRead(t, reconciler, api, blocked, "third", safetyOtherDigest, nil), movedValue(), heldThis)
 		assertSettled(t, nextProofRead(t, reconciler, api, blocked, "fourth", safetyOtherDigest, nil))
@@ -828,8 +830,8 @@ func TestAReadWhoseJobFailedNamesNoTarget(t *testing.T) {
 			failed := proofReadEnding(t, reconciler, api, blocked, "second", row.shape)
 
 			assertProofStillOwed(t, failed)
-			if failed.Status.Phase != operatorv1alpha1.PhaseFailed {
-				t.Fatalf("phase %s, want Failed", failed.Status.Phase)
+			if failed.Status.Phase != operatorv1alpha1.PhaseVerifyingConvergence || !schemaReadRetried(failed.Status.ActiveOperation) {
+				t.Fatalf("phase %s, claim %#v; want VerifyingConvergence and a retried read", failed.Status.Phase, failed.Status.ActiveOperation)
 			}
 			condition := meta.FindStatusCondition(failed.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
 			if condition == nil || condition.Reason != string(operatorv1alpha1.ReasonOperationFailed) ||

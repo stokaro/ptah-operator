@@ -529,8 +529,9 @@ func convergedAfterApply(schema *ptahv1alpha1.PtahSchema, observe, plan runner.R
 }
 
 // principalFailedClosed ports the wait run_credential_principal_refusal makes:
-// the Plan failed on its second attempt with no Job bound, and the next try
-// is at least 3500 seconds after now, under a one-hour failure retry.
+// the Plan failed and its claim, still Planning, waits for its second attempt
+// with no Job bound, and the next try is at least 3500 seconds after now, under
+// a one-hour failure retry.
 //
 // The shell compared the stored interval with "1h" and "1h0m0s"; a typed read
 // has the duration alone, so another spelling of an hour passes here. The
@@ -538,7 +539,7 @@ func convergedAfterApply(schema *ptahv1alpha1.PtahSchema, observe, plan runner.R
 func principalFailedClosed(schema *ptahv1alpha1.PtahSchema, now time.Time) bool {
 	status, active := schema.Status, schema.Status.ActiveOperation
 	return schema.Spec.Execution.FailureRetryInterval.Duration == time.Hour &&
-		status.Phase == ptahv1alpha1.PhaseFailed && active != nil &&
+		status.Phase == ptahv1alpha1.PhasePlanning && active != nil &&
 		active.Type == ptahv1alpha1.OperationPlan && active.Attempt == 2 && active.JobUID == "" &&
 		conditionIs(status.Conditions, ptahv1alpha1.ConditionReconciliationFailed, metav1.ConditionTrue, "OperationFailed") &&
 		status.NextReconciliationTime != nil && status.NextReconciliationTime.After(now.Add(3500*time.Second))

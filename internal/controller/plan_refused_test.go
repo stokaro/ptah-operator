@@ -434,7 +434,7 @@ func TestARefusedPlanThroughTheRunnerStopsBlocked(t *testing.T) {
 				return
 			}
 			failed := findCondition(actual.Status.Conditions, operatorv1alpha1.ConditionReconciliationFailed)
-			if actual.Status.Phase != operatorv1alpha1.PhaseFailed || actual.Status.ActiveOperation == nil ||
+			if actual.Status.Phase != operatorv1alpha1.PhasePlanning || actual.Status.ActiveOperation == nil ||
 				actual.Status.ActiveOperation.Type != operatorv1alpha1.OperationPlan || actual.Status.ActiveOperation.Attempt != 2 ||
 				failed == nil || failed.Status != metav1.ConditionTrue || failed.Message != said {
 				t.Fatalf("the Plan was not tried again: phase %s, claim %#v, ReconciliationFailed %#v",

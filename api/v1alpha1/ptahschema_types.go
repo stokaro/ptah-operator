@@ -1929,6 +1929,18 @@ const (
 	ReasonResolveFailed                ConditionReason = "ResolveFailed"
 	ReasonRunnerProtocolMismatch       ConditionReason = "RunnerProtocolMismatch"
 	ReasonSatisfied                    ConditionReason = "Satisfied"
+	// ReasonPodContainerCreateError says the operation's Pod exists and the
+	// container runtime cannot create one of its containers: the kubelet
+	// leaves it waiting as CreateContainerError and tries again. The message
+	// names the Pod and the container and not the kubelet's words, which come
+	// from the runtime.
+	ReasonPodContainerCreateError ConditionReason = "PodContainerCreateError"
+	// ReasonPodImagePullError says the operation's Pod exists and its node
+	// cannot pull the image of one of its containers: the kubelet leaves it
+	// waiting as ErrImagePull, ImagePullBackOff or InvalidImageName. The
+	// message names the Pod and the container and not the kubelet's words,
+	// which come from the image service and can name a registry.
+	ReasonPodImagePullError ConditionReason = "PodImagePullError"
 	// ReasonPlanRefused says a Plan stopped on a refusal Ptah names by a code,
 	// which the runner reports as plan_refused: a view whose security option
 	// or definer the schema does not state, a drop something else depends on,

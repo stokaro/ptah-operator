@@ -114,8 +114,8 @@ func TestTheStateGaugesReportTheFleetAsItIs(t *testing.T) {
 		},
 		// Never reconciled: no phase yet.
 		{},
-		// A Resolve that failed an hour ago and waits for its retry. The claim
-		// stays in status and is not an operation in flight.
+		// A Resolve whose Job could not be built an hour ago, which waits for
+		// its retry. The claim stays in status and is not an operation in flight.
 		{Status: operatorv1alpha1.PtahSchemaStatus{
 			Phase:           "Failed",
 			ActiveOperation: &operatorv1alpha1.ActiveOperationStatus{Type: "Resolve", StartedAt: *minutesBefore(60)},
@@ -289,6 +289,54 @@ func writeCertificate(t *testing.T, path string, notAfter time.Time) {
 	}
 	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A schema's read tried again keeps its claim and phase, as a migration's does,
+// and waits for the deadline its retry wrote on nextReconciliationTime. The wait
+// is not an operation in flight, and the attempt after it is aged from the
+// deadline. A first attempt is aged from its start whatever the deadline says.
+func TestSchemaRetryWaitIsNotAnOperationInFlight(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name       string
+		attempt    int32
+		delay      time.Duration
+		dispatched bool
+		// wantAge is the published age in seconds, or "" for no operation.
+		wantAge string
+	}{
+		{name: "future", attempt: 2, delay: time.Minute},
+		{name: "due", attempt: 2, delay: 0, wantAge: "0"},
+		{name: "overdue", attempt: 2, delay: -30 * time.Second, wantAge: "30"},
+		{name: "dispatched retry", attempt: 3, delay: -30 * time.Second, dispatched: true, wantAge: "30"},
+		{name: "a first attempt is aged from its start", attempt: 1, delay: time.Minute, wantAge: "600"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			deadline := metav1.NewTime(collectorNow.Add(tt.delay))
+			active := &operatorv1alpha1.ActiveOperationStatus{
+				Type: operatorv1alpha1.OperationObserve, StartedAt: *minutesBefore(10), Attempt: tt.attempt,
+			}
+			if tt.dispatched {
+				active.JobUID = "retry-job"
+			}
+			out := gatherState(t, stateView{synced: true, schemas: []operatorv1alpha1.PtahSchema{{Status: operatorv1alpha1.PtahSchemaStatus{
+				Phase: operatorv1alpha1.PhaseObserving, NextReconciliationTime: &deadline, ActiveOperation: active,
+			}}}})
+			labels := "{family=schema}{operation=Observe}"
+			if tt.wantAge == "" {
+				if strings.Contains(out, labels) {
+					t.Fatalf("deferred retry published as in flight:\n%s", out)
+				}
+				return
+			}
+			for _, want := range []string{"ptah_operator_active_operations" + labels + " 1\n", "ptah_operator_active_operation_seconds" + labels + " " + tt.wantAge + "\n"} {
+				if !strings.Contains(out, want) {
+					t.Errorf("missing %q:\n%s", want, out)
+				}
+			}
+		})
 	}
 }
 

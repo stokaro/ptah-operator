@@ -123,8 +123,8 @@ func TestARefusedPlanIsAFailedPlanThatNamesTheRefusal(t *testing.T) {
 				!strings.Contains(failed.Message, "publish the plan: ") || !strings.Contains(failed.Message, test.says) {
 				t.Fatalf("ReconciliationFailed = %#v, want PlanPublicationRefused naming %q", failed, test.says)
 			}
-			if actual.Status.Phase != operatorv1alpha1.PhaseFailed || actual.Status.Plan != nil {
-				t.Fatalf("phase %s with plan %#v, want Failed and no plan", actual.Status.Phase, actual.Status.Plan)
+			if actual.Status.Phase != operatorv1alpha1.PhasePlanning || actual.Status.Plan != nil {
+				t.Fatalf("phase %s with plan %#v, want Planning and no plan", actual.Status.Phase, actual.Status.Plan)
 			}
 			operation := actual.Status.ActiveOperation
 			if operation == nil || operation.Type != operatorv1alpha1.OperationPlan || operation.ID != claimed.ID ||

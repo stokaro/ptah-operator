@@ -68,8 +68,9 @@ func Next(current *metav1.Time, end End, now func() time.Time) *metav1.Time {
 //
 // Blocked is decided by the phase even with a claim in status: a proof whose
 // target moved keeps its claim while it waits for a person. Every other phase
-// with a claim is a pass still under way. A read that failed is phase Failed
-// with its claim kept for the retry, and keeps the date like any claim.
+// with a claim is a pass still under way. A read that failed keeps its claim
+// and its phase for the retry, and keeps the date like any claim; so does a
+// claim whose Job could not be built, which shows Failed.
 //
 // A spec edit keeps the date: a schema that was Blocked, was edited, and
 // stops at Blocked again has needed a person since the first block, whatever

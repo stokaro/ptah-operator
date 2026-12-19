@@ -188,7 +188,7 @@ func (c *configMapRun) waitForSchemaThrough(what string, retrying bool, done fun
 		if err := c.get(configMapSchema, schema); err != nil {
 			return false, err.Error()
 		}
-		if schema.Status.Phase == ptahv1alpha1.PhaseFailed && !retrying {
+		if schemaAttemptFailed(&schema.Status) && !retrying {
 			note, unreachable := through.retrying(schema, schema.Generation)
 			if !unreachable {
 				c.fatalf("%s failed while waiting for %s; %s", configMapSchema, what, failedConditions(c.scanner, schema.Status.Conditions))

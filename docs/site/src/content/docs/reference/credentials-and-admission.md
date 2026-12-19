@@ -603,9 +603,9 @@ A value the operator cannot use is reported when the operation that reads it run
 | What the Secret holds | What the run reported |
 | --- | --- |
 | No key `url` | The operation waits, as below, with `references non-existent secret key: url` |
-| A `/` in the password, not escaped | `Failed`, `OperationFailed`: `invalid_target: database URL is invalid` |
+| A `/` in the password, not escaped | `ReconciliationFailed=True`, `OperationFailed`: `invalid_target: database URL is invalid` |
 | A newline after the URL | The same |
-| A host outside printable ASCII, such as `db.İnternal` or `db.%C4%B0nternal` | `Failed`, `OperationFailed`: `invalid_target: the database URL: the host "db.\u0130nternal" is not printable ASCII: write an internationalized name in its xn-- form` |
+| A host outside printable ASCII, such as `db.İnternal` or `db.%C4%B0nternal` | `ReconciliationFailed=True`, `OperationFailed`: `invalid_target: the database URL: the host "db.\u0130nternal" is not printable ASCII: write an internationalized name in its xn-- form` |
 
 ### Before the Secret exists {#external-secret-stores-not-synced}
 
@@ -649,9 +649,10 @@ apart, so the operation goes on within that time, and nobody has to touch
 anything.
 
 The Job still has its `spec.execution.activeDeadlineSeconds`. Past that, a
-`PtahSchema` read reports `Failed`, `OperationFailed`: `read Observe result: ptah
-runner result frame not found; last reported before that:` followed by what it
-reported before, and tries again after `spec.execution.failureRetryInterval`. An
+`PtahSchema` read stays in its phase and reports `ReconciliationFailed=True`,
+`OperationFailed`: `read Observe result: ptah runner result frame not found; last
+reported before that:` followed by what it reported before, and tries again after
+`spec.execution.failureRetryInterval`. An
 Apply in the same position, approved while the Secret was gone, reports
 `ApplyOutcomeUnknown` with `apply result is uncertain: ptah runner result frame not
 found; last reported before that:` and the same words, though its container never
@@ -771,7 +772,7 @@ While a plan waits for approval, on a `PtahSchema` unless the row says otherwise
 | What changed | What the resource did |
 | --- | --- |
 | Rotated | Nothing. The plan kept its name, UID and fingerprint, also across a scheduled re-read. An approval created afterwards bound it, the Apply used the new password, and the schema reached `InSync`. A `PtahMigration`'s plan also stayed the same across a requested read, and ran to `InSync` |
-| The Secret and the database disagree, because one moved first | Nothing until a read. The read fails: `Failed`, `OperationFailed`, `child_exit: ptah exited with code 2`, tried again after `failureRetryInterval`. `status.plan` and `ApprovalRequired=True` stay, while admission refuses an approval with `referenced schema is not awaiting approval`, and `kubectl ptah approve` waits five minutes and approves nothing. Once the two agree, the same plan under the same fingerprint is waiting again, and an approval binds it |
+| The Secret and the database disagree, because one moved first | Nothing until a read. The read fails with `ReconciliationFailed=True`, `OperationFailed`, `child_exit: ptah exited with code 2`, and is tried again in its phase after `failureRetryInterval`. `status.plan` and `ApprovalRequired=True` stay, while admission refuses an approval with `referenced schema is not awaiting approval`, and `kubectl ptah approve` waits five minutes and approves nothing. Once the two agree, the same plan under the same fingerprint is waiting again, and an approval binds it |
 | The same, approved before a read noticed | The Apply reported `ApplyOutcomeUnknown` and ran no statement, and the approval was consumed. Reads failed until the two agreed. Then the same plan under the same fingerprint was waiting, and a new approval ran it to `InSync` |
 | A new username | The username is part of the plan's target identity. A scheduled re-read publishes a plan with a new fingerprint, a `PlanStale` Warning names both plans, and an approval of the new plan ran it to `InSync`. An Apply approved before that read is refused by the runner, `database target identity changed after planning` in the Pod's log, and runs no statement. The resource reads `ApplyOutcomeUnknown`, then stops as the row for a new username below describes. With the first username back in the store, the read passed and the same plan under the same fingerprint was waiting for a new approval. A `PtahMigration` in the same position records `Unknown` and `Blocked`, naming `target_binding_mismatch: database target identity changed after planning`, and ran no migration. A `PtahMigrationRunAcknowledgment` settled it, and a plan under the new username, with its own approval, reached `InSync` |
 | `GRANT role TO role` on any role of the server | See the paragraph after the next table |
@@ -782,7 +783,7 @@ While an Apply runs:
 | --- | --- | --- |
 | Rotated | The statement finished, the post-Apply read used the new password, `InSync` | `Failed` at the next file, on the password the Pod still held: `Migration 3 (Add C) failed and committed nothing; 2 migrations before it are recorded applied`. The history read found one pending and a new plan waited for a new approval, which ran it to `InSync`. With the sleep in the only file, the run ended `Applied` and `InSync` |
 | Rotated, and the sessions killed with `pg_terminate_backend` | `ApplyOutcomeUnknown`, no index. The read-only observation republished the same plan under the same fingerprint, for a new approval | `Unknown`, SQLSTATE `57P01`, `Blocked`: Ptah could not reconnect to record what happened. The revision stayed dirty. It took a `PtahMigrationRunAcknowledgment`, then `ptah migrations repair --force`, then a new approval to reach `InSync`. That recorded the file applied without running it, which cost nothing only because this file did nothing but sleep; [a file with real statements is retried instead](../../use/recovery/#failed-statement) |
-| The store moved, the database kept the old password | The statement finished. The post-Apply read failed and retried, with `Failed`, `OperationFailed`, until the database took the password, then `InSync` | `Applied`, every file, on the password the Pod held. The history read failed and retried until the database took the password, then `InSync` |
+| The store moved, the database kept the old password | The statement finished. The post-Apply read failed and retried in `VerifyingConvergence`, with `ReconciliationFailed=True`, `OperationFailed`, until the database took the password, then `InSync` | `Applied`, every file, on the password the Pod held. The history read failed and retried until the database took the password, then `InSync` |
 | A new username | The statement finished, the index exists, and the journal says `ApplyFinished`, `Succeeded`. The post-Apply read is bound to the plan's identity, and the runner refuses it before it connects under the new one: `Blocked`, `TargetIdentityChanged`, trying the read again at `failureRetryInterval`. It does not end by itself, and [a person ends it](../../use/recovery/#a-schema-whose-target-moved): with the first username back the proof finishes, and settling it starts again under the new one, with no Apply recorded and, under `apply: Always`, no approval for the next plan unless it is destructive or changes privileges | `Applied`, every file, then `InSync`: a history read is not bound to the plan the run came from |
 
 A plan also records a fingerprint of the database as Ptah found it, and on

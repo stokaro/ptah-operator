@@ -18,7 +18,9 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/telemetry"
@@ -108,6 +110,19 @@ func emittedSeriesLabels(t *testing.T) map[string][]string {
 		t.Fatalf("gather the operator collectors: %v", err)
 	}
 	gathered = append(gathered, failures...)
+	// How long each List of the leader's reading took belongs to the reading
+	// itself, so it comes from a snapshot collector that read once as leader.
+	// That reading is of an empty fleet and leaves out series the views above
+	// fill, so it adds only the families no collector above registered.
+	registered := make(map[string]bool, len(gathered))
+	for _, family := range gathered {
+		registered[family.GetName()] = true
+	}
+	for _, family := range leaderSnapshotFamilies(t) {
+		if !registered[family.GetName()] {
+			gathered = append(gathered, family)
+		}
+	}
 	emitted := make(map[string][]string, len(gathered))
 	for _, family := range gathered {
 		var labels []string
@@ -124,6 +139,45 @@ func emittedSeriesLabels(t *testing.T) map[string][]string {
 		t.Fatal("no collector was gathered, so this check would pass over nothing")
 	}
 	return emitted
+}
+
+// leaderSnapshotFamilies is what a snapshot collector publishes once it has
+// read as leader.
+func leaderSnapshotFamilies(t *testing.T) []*dto.MetricFamily {
+	t.Helper()
+	registry := prometheus.NewRegistry()
+	collector := telemetry.NewSnapshotCollector(registry, emptyListReader{}, time.Now)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- collector.Start(ctx) }()
+	defer func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		families, err := registry.Gather()
+		if err != nil {
+			t.Fatalf("gather the snapshot collector: %v", err)
+		}
+		for _, family := range families {
+			if family.GetName() == "ptah_operator_unresolved_view_synced" && family.GetMetric()[0].GetGauge().GetValue() == 1 {
+				return families
+			}
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("the snapshot collector never read as leader, so the families of its reading were not gathered")
+	return nil
+}
+
+// emptyListReader answers every List with nothing.
+type emptyListReader struct{ client.Reader }
+
+func (emptyListReader) List(context.Context, client.ObjectList, ...client.ListOption) error {
+	return nil
 }
 
 func readOperationsGuide(t *testing.T) []byte {

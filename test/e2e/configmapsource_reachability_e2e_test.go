@@ -19,8 +19,8 @@ import (
 // or of no condition at all. Correcting the Secret has to bring each back to True
 // through the operation's own retry, with nothing else touched.
 //
-// Both waits read the condition and not a phase: a resource retrying its
-// operation is Failed for part of every cycle and not for the rest.
+// Both waits read the condition and not a phase: the phase a resource shows
+// while it retries its operation says nothing about the target.
 func (c *configMapRun) targetReachability() {
 	c.t.Helper()
 	c.schemaReachability()

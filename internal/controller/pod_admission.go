@@ -41,6 +41,15 @@ const (
 	// createContainerConfigError is the waiting reason the kubelet writes for a
 	// container whose configuration it cannot build. It retries by itself.
 	createContainerConfigError = "CreateContainerConfigError"
+	// createContainerError is the waiting reason the kubelet writes for a
+	// container the runtime refused to create, and errImagePull,
+	// imagePullBackOff and invalidImageName the ones it writes for an image
+	// the node cannot pull (pkg/kubelet/images). The kubelet retries each by
+	// itself.
+	createContainerError = "CreateContainerError"
+	errImagePull         = "ErrImagePull"
+	imagePullBackOff     = "ImagePullBackOff"
+	invalidImageName     = "InvalidImageName"
 	// failedMountEventReason is what the kubelet records against a Pod whose
 	// volume it cannot set up, and mountSetUpFailure begins the message that
 	// says which volume and why (pkg/volume/util/operationexecutor,
@@ -142,6 +151,8 @@ func boundedClusterText(text string) string {
 
 // podConfiguration is what the kubelet said about a Job's Pods.
 type podConfiguration struct {
+	// reason is the condition reason the message goes under.
+	reason operatorv1alpha1.ConditionReason
 	// message is why a Pod cannot start, empty when no Pod says so.
 	message string
 	// alive is a Pod that is not on its way out, and so can answer for the
@@ -170,6 +181,14 @@ type podConfiguration struct {
 // user check in pkg/kubelet/kuberuntime. Each name in it is one the Job already
 // holds, and an acceptance row reads a Secret's value against what this reports.
 //
+// An image the node cannot pull (ErrImagePull, ImagePullBackOff,
+// InvalidImageName) or a container the runtime cannot create
+// (CreateContainerError) stalls the Pod the same way, and gets a reason of its
+// own (podWaitingMessage). The kubelet's words are not copied there: they come
+// from the image service and the runtime rather than from names the Job holds,
+// they can name a registry, and nothing here can show they never carry a
+// credential.
+//
 // The read goes to the API server for the reason podCreationRefusal's does, and
 // a Job with a ready Pod does not make it. The Job controller's writes do not
 // report this state, so the Job's poll is what finds it.
@@ -195,10 +214,28 @@ func podConfigurationError(ctx context.Context, reader client.Reader, job *batch
 		reading.alive = true
 		for _, status := range slices.Concat(pod.Status.InitContainerStatuses, pod.Status.ContainerStatuses) {
 			waiting := status.State.Waiting
-			if waiting != nil && waiting.Reason == createContainerConfigError && waiting.Message != "" {
-				reading.message = fmt.Sprintf("Job %s cannot start its Pod: %s", job.Name, boundedClusterText(waiting.Message))
-				return reading, nil
+			if waiting == nil {
+				continue
 			}
+			switch waiting.Reason {
+			case createContainerConfigError:
+				if waiting.Message == "" {
+					continue
+				}
+				reading.reason = operatorv1alpha1.ReasonPodConfigurationError
+				reading.message = fmt.Sprintf("Job %s cannot start its Pod: %s", job.Name, boundedClusterText(waiting.Message))
+			case errImagePull, imagePullBackOff, invalidImageName:
+				reading.reason = operatorv1alpha1.ReasonPodImagePullError
+				reading.message = podWaitingMessage(job, pod,
+					fmt.Sprintf("the node cannot pull the image of container %s in Pod %s", status.Name, pod.Name))
+			case createContainerError:
+				reading.reason = operatorv1alpha1.ReasonPodContainerCreateError
+				reading.message = podWaitingMessage(job, pod,
+					fmt.Sprintf("the container runtime cannot create container %s in Pod %s", status.Name, pod.Name))
+			default:
+				continue
+			}
+			return reading, nil
 		}
 		if mountPending(pod) {
 			unmounted = append(unmounted, pod)
@@ -210,11 +247,27 @@ func podConfigurationError(ctx context.Context, reader client.Reader, job *batch
 			return podConfiguration{}, err
 		}
 		if failure != "" {
+			reading.reason = operatorv1alpha1.ReasonPodConfigurationError
 			reading.message = fmt.Sprintf("Job %s cannot start its Pod: %s", job.Name, failure)
 			return reading, nil
 		}
 	}
 	return reading, nil
+}
+
+// podWaitingMessage says that a container of pod waits for a reason whose words
+// stay on the Pod: cause, which names the container and the Pod, and the command
+// that shows the kubelet's words. The container name is one the Job's template
+// holds and the Pod's name is the Job controller's, so nothing here is text the
+// image service or the runtime wrote.
+//
+// The kubelet's own reason is left out: it writes ErrImagePull after each pull
+// that fails and ImagePullBackOff while it waits to try again, and a message
+// that followed it would change, write status and record an Event at every
+// look that fell on the other one.
+func podWaitingMessage(job *batchv1.Job, pod *corev1.Pod, cause string) string {
+	return fmt.Sprintf("Job %s cannot start its Pod: %s. The kubelet says why: kubectl describe pod -n %s %s",
+		job.Name, cause, pod.Namespace, pod.Name)
 }
 
 // mountPending is a Pod on a node that may still be waiting for its volumes.
@@ -402,10 +455,23 @@ func withUnstartedPod(failure error, report lastPodReport) error {
 	return withLastPodReport(failure, report)
 }
 
+// podCannotStart is a reason judgePodAdmission writes for a Pod that exists and
+// whose container the kubelet does not start: it cannot configure it
+// (PodConfigurationError), the node cannot pull its image (PodImagePullError),
+// or the runtime cannot create it (PodContainerCreateError).
+func podCannotStart(reason string) bool {
+	switch operatorv1alpha1.ConditionReason(reason) {
+	case operatorv1alpha1.ReasonPodConfigurationError, operatorv1alpha1.ReasonPodImagePullError,
+		operatorv1alpha1.ReasonPodContainerCreateError:
+		return true
+	}
+	return false
+}
+
 // standing is a report that says why the claim's Pod is not running: the
-// kubelet cannot configure its container (PodConfigurationError), or the API
-// server refused to create it (PodAdmissionRefused). judgePodAdmission writes
-// both from a look at the claim's Job, and both name that Job first.
+// kubelet does not start its container (podCannotStart), or the API server
+// refused to create it (PodAdmissionRefused). judgePodAdmission writes both
+// from a look at the claim's Job, and both name that Job first.
 //
 // A refusal is kept for the same reason as the kubelet's words. The Job's
 // deadline ends a Job whose Pod was never created, the run then ends with no
@@ -418,13 +484,10 @@ func (report lastPodReport) standing() bool {
 	if reported == nil || !strings.HasPrefix(reported.Message, "Job "+report.jobName+" ") {
 		return false
 	}
-	switch operatorv1alpha1.ConditionReason(reported.Reason) {
-	case operatorv1alpha1.ReasonPodConfigurationError:
+	if podCannotStart(reported.Reason) {
 		return true
-	case operatorv1alpha1.ReasonPodAdmissionRefused:
-		return !report.created
 	}
-	return false
+	return reported.Reason == string(operatorv1alpha1.ReasonPodAdmissionRefused) && !report.created
 }
 
 // lastPodReportError is a failure with the resource's last report about its
@@ -477,7 +540,9 @@ type podAdmissionConditionChange struct {
 // transition against current, the condition the resource carries now. apply is
 // a Job that runs an Apply, whose Pod is also judged by its readiness
 // (unaccountedApplyPod). A refusal comes first, then a Pod that cannot start,
-// since each says why the Pod is not Ready.
+// since each says why the Pod is not Ready. ApplyUnaccounted is what is left
+// when neither explains it, so a Pod that cannot pull its image keeps saying so
+// past applyUnaccountedAfter.
 func judgePodAdmission(
 	ctx context.Context,
 	reader client.Reader,
@@ -492,7 +557,7 @@ func judgePodAdmission(
 	if err == nil && !reported {
 		pods, err = podConfigurationError(ctx, reader, job)
 		if pods.message != "" {
-			reason, message, reported = operatorv1alpha1.ReasonPodConfigurationError, pods.message, true
+			reason, message, reported = pods.reason, pods.message, true
 		}
 	}
 	if err == nil && !reported && apply {
@@ -505,7 +570,7 @@ func judgePodAdmission(
 		return podAdmissionConditionChange{}, err
 	}
 	admissionRefused := current != nil && current.Reason == string(operatorv1alpha1.ReasonPodAdmissionRefused)
-	cannotStart := current != nil && current.Reason == string(operatorv1alpha1.ReasonPodConfigurationError)
+	cannotStart := current != nil && podCannotStart(current.Reason)
 	unaccounted := current != nil && current.Reason == string(operatorv1alpha1.ReasonApplyUnaccounted)
 	switch {
 	case reported:
@@ -519,7 +584,8 @@ func judgePodAdmission(
 		// an operation in flight reports.
 		return podAdmissionConditionChange{changed: true}, nil
 	case cannotStart && pods.alive:
-		// A Pod is past what stopped it: the Secret arrived.
+		// A Pod is past what stopped it: the Secret arrived, or the image
+		// pulled.
 		return podAdmissionConditionChange{changed: true}, nil
 	case unaccounted:
 		// The Pod is Ready again, or no Pod of the Job is left to be unsure
