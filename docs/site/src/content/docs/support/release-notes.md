@@ -18,7 +18,19 @@ out of silence.
 
 ## 0.2.22
 
-**Before you upgrade.** A migration plan may carry drift advice, so the CRD
+**Before you upgrade.** If a PostgreSQL target sits behind PgBouncer, or
+behind another pooler that refuses startup parameters it does not track, add
+`tcp_keepalives_idle`, `tcp_keepalives_interval`, `tcp_keepalives_count`,
+`tcp_user_timeout` and `client_connection_check_interval` to its
+`ignore_startup_parameters` first. The runner sends them on every connection to
+the target, and until the pooler accepts them every operation on that target
+fails with an error that names the parameter. A PostgreSQL server that cannot
+report a closed socket, such as one on Windows, refuses the connection until
+the target URL sets `client_connection_check_interval=0`. A script or alert
+that finds a failing schema read by `status.phase` `Failed` has to read the
+`ReconciliationFailed` condition or `status.activeOperation.attempt` instead:
+a read that is tried again keeps the phase of its claim.
+A migration plan may carry drift advice, so the CRD
 schema version moves from 28 to 29. Once this release's hook has updated the
 CRDs, 0.2.21's CRD hook refuses [a rollback](../../use/operations/#rollback)
 to 0.2.21, since they are newer than 0.2.21 reads. The controller-state
@@ -48,6 +60,39 @@ it.
   carries an unresolved run, or whose earlier History Job a suspension left
   running, does not check. See
   [What the reviewer sees before approving](../../use/migrations/#drift-advice).
+- **The runner bounds its sessions to the target.** On PostgreSQL it sets TCP
+  keepalives, `tcp_user_timeout` and `client_connection_check_interval`, so a
+  session whose peer is gone ends instead of holding its locks; a value the
+  target URL sets wins. On MySQL and MariaDB it sets `wait_timeout` to 300
+  seconds, so a session that waits longer for its next command ends. Ptah
+  pings its lock sessions every second, so a running migration keeps its lock.
+  See [Session bounds](../databases/#session-bounds).
+- **An Apply Pod that stops reporting is named.** An Apply whose Pod has not
+  been Ready for five minutes is reported `ApplyUnaccounted`. The Lease stays
+  held, because the Pod may still write. A Pod that says why it cannot start
+  keeps that reason however long it waits. See
+  [An Apply whose node stopped reporting](../../use/recovery/#apply-unaccounted).
+- **A Pod that cannot start says why.** A Pod that cannot pull its image is
+  reported `PodImagePullError`, and one whose container cannot be created
+  `PodContainerCreateError`, each with a Warning Event of the same name. The
+  message names the Pod and the container, never the kubelet's text, and
+  `kubectl ptah` waits name the same blocker.
+- **A `PtahSchema` held by a refusal is `Blocked`.** A plan its policy
+  disallows (`DestructiveChangesDisabled`), one that would change a fenced
+  table (`ProtectedTable`) and an artifact its verification policy refused
+  (`PolicyRefused`) set the new `Blocked` condition. A schema already held by
+  one of them gains it at its next Plan or Verify.
+- **A MySQL view that keeps its invoker's rights needs no approval.** A
+  statement that states `SQL SECURITY INVOKER` over a view whose effect records
+  `INVOKER` before and after is not raised as `SecurityDefiner`, so a change to
+  the body of such a view does not wait for an approval under `Always`. A plan
+  published before the upgrade that raised such a statement is planned again
+  before its Apply. See
+  [Plans that change privileges](../../reference/plans-and-approvals/#privilege-changes).
+- **The leader's state reading is timed.**
+  `ptah_operator_unresolved_view_list_duration_seconds{kind}` records each of
+  its four Lists, and a reading that misses its budget logs the List that ran
+  out of time.
 
 ## 0.2.21
 
