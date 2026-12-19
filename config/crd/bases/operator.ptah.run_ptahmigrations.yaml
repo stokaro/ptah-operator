@@ -4,8 +4,8 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "28"
-    operator.ptah.run/crd-schema-digest: "sha256:c76e7f2960a1b652ab0115c8591544ffb5808d0f31c38e89334ad9ef20ca1908"
+    operator.ptah.run/crd-schema-version: "29"
+    operator.ptah.run/crd-schema-digest: "sha256:ff5484865ef6f7e5d57639c6bd522b82e966657844fa2e8d64d67716d3684d05"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahmigrations.operator.ptah.run
 spec:
@@ -1467,6 +1467,8 @@ spec:
                     format: date-time
                     type: string
                   dispatchStarted:
+                    type: boolean
+                  driftAdvice:
                     type: boolean
                   executionBindingID:
                     pattern: ^v1-[0-9a-f]{32}$

@@ -189,11 +189,12 @@ func TestCheckCountHoldsWhatRanToTheDeclaredSet(t *testing.T) {
 func TestCommandWordsNamesTheValidationApart(t *testing.T) {
 	t.Parallel()
 	for args, want := range map[string]string{
-		"schema apply --plan /p --auto-approve --json":           "schema apply",
-		"schema apply --plan /p --auto-approve --json --dry-run": "schema apply --dry-run",
-		"oci resolve oci://r/a:v1 --format json":                 "oci resolve",
-		"migrations up --migrations-dir /m --json --check-drift": "migrations up --check-drift",
-		"migrations up --migrations-dir /m --json":               "migrations up",
+		"schema apply --plan /p --auto-approve --json":                     "schema apply",
+		"schema apply --plan /p --auto-approve --json --dry-run":           "schema apply --dry-run",
+		"oci resolve oci://r/a:v1 --format json":                           "oci resolve",
+		"migrations up --migrations-dir /m --json --check-drift":           "migrations up --check-drift",
+		"migrations up --migrations-dir /m --json":                         "migrations up",
+		"migrations up --migrations-dir /m --json --dry-run --check-drift": "migrations up --dry-run --check-drift",
 		"version": "version",
 	} {
 		if got := runnerharness.CommandWords(strings.Fields(args)); got != want {

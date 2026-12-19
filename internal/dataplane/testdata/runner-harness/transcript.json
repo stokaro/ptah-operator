@@ -20461,11 +20461,32 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-clean-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 0,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n=== DRY RUN MODE ===\nNo actual changes will be made to the database\n\n=== MIGRATE UP ===\nDatabase: postgres://postgres:***@harness-postgres:5432/harness_drift_clean_postgres?sslmode=disable\nDialect: postgres\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 2\nTotal migrations: 3\nPending migrations: 1\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=2 totalMigrations=3\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"[DRY RUN] Would begin transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"[DRY RUN] Would execute SQL\" correlation_id=<random> command=migrations.up sql=\"UPDATE e2e_migration_widgets SET color = 'blue' WHERE id = 1\" args=[]\ntime=<time> level=INFO msg=\"[DRY RUN] Would commit transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database matches the schema its 2 applied migrations produce\n",
+        "stdout": "runner-harness/documents/migrations-drift-clean-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "clean",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -20871,11 +20892,33 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-drifted-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -20952,11 +20995,33 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-drifted-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-drifted-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -21364,11 +21429,35 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-exclude-refused-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=public.e2e_migration_widgets.nickname.extra"
+        ],
+        "exit": 2,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nerror: error running migrations: the drift check could not compare the database with its applied history, so no pending migration was run: applied history shadow check failed: select the objects to compare: apply exclude selectors to current schema: too many parts in pattern \"public.e2e_migration_widgets.nickname.extra\": this run covers every schema, so a pattern names schema, schema.object or schema.object.child\n",
+        "stdout": "runner-harness/documents/migrations-drift-exclude-refused-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "unable",
+          "reason": "scope_error",
+          "replayed": 2,
+          "stage": "scope"
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -21445,11 +21534,35 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-exclude-refused-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=public.e2e_migration_widgets.nickname.extra"
+        ],
+        "exit": 2,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nerror: error running migrations: the drift check could not compare the database with its applied history, so no pending migration was run: applied history shadow check failed: select the objects to compare: apply exclude selectors to current schema: too many parts in pattern \"public.e2e_migration_widgets.nickname.extra\": this run covers every schema, so a pattern names schema, schema.object or schema.object.child\n",
+        "stdout": "runner-harness/documents/migrations-drift-exclude-refused-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "unable",
+          "reason": "scope_error",
+          "replayed": 2,
+          "stage": "scope"
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -21857,11 +21970,35 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-excluded-drifted-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=-not-a-flag",
+          "--drift-exclude=public.harness_job_queue"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nWarning: the --drift-exclude selection matched no objects: \"-not-a-flag\".\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-excluded-drifted-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -21938,11 +22075,35 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-excluded-drifted-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=-not-a-flag",
+          "--drift-exclude=public.harness_job_queue"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nWarning: the --drift-exclude selection matched no objects: \"-not-a-flag\".\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra column e2e_migration_widgets.nickname\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-excluded-drifted-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -22431,11 +22592,34 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-excluded-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=-not-a-flag",
+          "--drift-exclude=public.harness_job_queue"
+        ],
+        "exit": 0,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nWarning: the --drift-exclude selection matched no objects: \"-not-a-flag\".\n=== DRY RUN MODE ===\nNo actual changes will be made to the database\n\n=== MIGRATE UP ===\nDatabase: postgres://postgres:***@harness-postgres:5432/harness_drift_excluded_postgres?sslmode=disable\nDialect: postgres\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 2\nTotal migrations: 3\nPending migrations: 1\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=2 totalMigrations=3\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"[DRY RUN] Would begin transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"[DRY RUN] Would execute SQL\" correlation_id=<random> command=migrations.up sql=\"UPDATE e2e_migration_widgets SET color = 'blue' WHERE id = 1\" args=[]\ntime=<time> level=INFO msg=\"[DRY RUN] Would commit transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database matches the schema its 2 applied migrations produce\n",
+        "stdout": "runner-harness/documents/migrations-drift-excluded-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "clean",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -22842,11 +23026,34 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-policy-by-schema-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=public.harness_widgets_reader[type=policy]"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nWarning: the --drift-exclude selection matched no objects: \"public.harness_widgets_reader[type=policy]\".\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - feature mismatch ptah.run/pgpolicy/policy public.e2e_migration_widgets.harness_widgets_reader: ptah.run/pgpolicy/policy-change drops a row-security policy; a rollback recreates it from the captured definition\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-policy-by-schema-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -22923,11 +23130,34 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-policy-by-schema-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=public.harness_widgets_reader[type=policy]"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nWarning: the --drift-exclude selection matched no objects: \"public.harness_widgets_reader[type=policy]\".\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - feature mismatch ptah.run/pgpolicy/policy public.e2e_migration_widgets.harness_widgets_reader: ptah.run/pgpolicy/policy-change drops a row-security policy; a rollback recreates it from the captured definition\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-policy-by-schema-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 1,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -23415,11 +23645,33 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-policy-through-table-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift",
+          "--drift-exclude=e2e_migration_widgets.harness_widgets_reader[type=policy]"
+        ],
+        "exit": 0,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\n=== DRY RUN MODE ===\nNo actual changes will be made to the database\n\n=== MIGRATE UP ===\nDatabase: postgres://postgres:***@harness-postgres:5432/harness_drift_policy_through_table_postgres?sslmode=disable\nDialect: postgres\nMigrations directory: /source/migrations\nMigration directory format: auto\nTransaction mode: file\n\nCurrent version: 2\nTotal migrations: 3\nPending migrations: 1\n\ntime=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=2 totalMigrations=3\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"[DRY RUN] Would begin transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"[DRY RUN] Would execute SQL\" correlation_id=<random> command=migrations.up sql=\"UPDATE e2e_migration_widgets SET color = 'blue' WHERE id = 1\" args=[]\ntime=<time> level=INFO msg=\"[DRY RUN] Would commit transaction\" correlation_id=<random> command=migrations.up\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=3 description=\"Recolor First Widget\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database matches the schema its 2 applied migrations produce\n",
+        "stdout": "runner-harness/documents/migrations-drift-policy-through-table-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "clean",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -23826,11 +24078,34 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-shadow-not-empty-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 2,
+        "stderr": "error: error running migrations: the drift check could not compare the database with its applied history, so no pending migration was run: applied history shadow check failed: connected database is not clean: found table \"left_behind\" in schema \"public\"; Ptah resets this database before and after the replay, so point the URL at an empty database\n",
+        "stdout": "runner-harness/documents/migrations-drift-shadow-not-empty-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "unable",
+          "reason": "not_clean",
+          "replayed": 2,
+          "stage": "claim"
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -23907,11 +24182,34 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-shadow-not-empty-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 2,
+        "stderr": "error: error running migrations: the drift check could not compare the database with its applied history, so no pending migration was run: applied history shadow check failed: connected database is not clean: found table \"left_behind\" in schema \"public\"; Ptah resets this database before and after the replay, so point the URL at an empty database\n",
+        "stdout": "runner-harness/documents/migrations-drift-shadow-not-empty-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "outcome": "unable",
+          "reason": "not_clean",
+          "replayed": 2,
+          "stage": "claim"
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -24317,11 +24615,33 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-unmigrated-table-postgres/history-after/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra table harness_job_queue\n  - extra constraint harness_job_queue.harness_job_queue_pkey\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-unmigrated-table-postgres/history-after/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 2,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,
@@ -24398,11 +24718,33 @@
         ],
         "exit": 0,
         "stdout": "runner-harness/documents/migrations-drift-unmigrated-table-postgres/history-pending/1-migrations-status.json"
+      },
+      {
+        "command": "migrations up --dry-run --check-drift",
+        "args": [
+          "migrations",
+          "up",
+          "--migrations-dir",
+          "/source/migrations",
+          "--json",
+          "--dry-run",
+          "--check-drift"
+        ],
+        "exit": 1,
+        "stderr": "time=<time> level=INFO msg=\"Migrating up\" correlation_id=<random> command=migrations.up currentVersion=0 totalMigrations=2\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=1 description=\"Create Widgets\"\ntime=<time> level=INFO msg=\"Applying migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"Applied migration\" correlation_id=<random> command=migrations.up version=2 description=\"Add Widget Color\"\ntime=<time> level=INFO msg=\"All migrations applied successfully\" correlation_id=<random> command=migrations.up\nDrift check: the database differs from the schema its 2 applied migrations produce:\n  - extra table harness_job_queue\n  - extra constraint harness_job_queue.harness_job_queue_pkey\nNo pending migration was run. Bring the database back to its history, or record the change in a migration, then run again.\n",
+        "stdout": "runner-harness/documents/migrations-drift-unmigrated-table-postgres/history-pending/2-migrations-up---dry-run---check-drift.json"
       }
     ],
     "result": {
       "childExitCode": 0,
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftAdvice": {
+        "check": {
+          "findings": 2,
+          "outcome": "drifted",
+          "replayed": 2
+        }
+      },
       "migrationHistory": {
         "contract_version": 2,
         "current_version": 2,

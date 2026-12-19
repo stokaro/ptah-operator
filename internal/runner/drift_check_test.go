@@ -360,6 +360,10 @@ func TestADriftCheckAnswersWhatTheRunnerAsked(t *testing.T) {
 		{name: "asked, none reported, migrations ran", document: appliedCheckedDocument(""), shadow: true, wantRefused: true},
 		{name: "not asked, one reported", document: appliedCheckedDocument(cleanCheck), wantRefused: true},
 		{name: "asked, stopped by the sequence guard before it", document: sequenceRefusal, exitCode: 1, shadow: true},
+		// The decoder takes it, since it is how a dry run the check stopped
+		// reports; the Apply is no dry run.
+		{name: "asked, stopped by the check, and reported as a dry run", shadow: true, exitCode: 1, wantRefused: true,
+			document: strings.Replace(refusedRunDocument(driftedCheck), `"outcome":"failed"`, `"outcome":"dry-run"`, 1)},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -458,8 +462,9 @@ func mustFrame(t *testing.T, result Result) []byte {
 	return frame
 }
 
-// The check is asked for by the argument alone, on the Apply alone, and only
-// when the plan bound a shadow.
+// The Apply's run is asked for the check by the argument alone, and only when
+// the plan bound a shadow. A history read's status command never is: the
+// check it runs for the reviewer is a child of its own.
 func TestOnlyAnApplyWithAShadowBindingIsAskedForTheCheck(t *testing.T) {
 	t.Parallel()
 	inputs := Inputs{MigrationsDir: "/source/migrations", ExpectedSequencePath: "/work/sequence.json"}

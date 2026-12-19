@@ -393,6 +393,9 @@ func renderPlan(text *strings.Builder, plan *PlanView, approvalRequired *Conditi
 		}
 		fmt.Fprintf(text, "  %-20s %s [%s]\n", "repeatable", statusview.Clean(planned.Identity), state)
 	}
+	if advice := statusview.DriftAdvice(plan.DriftAdvice); advice != "" {
+		fmt.Fprintf(text, "  Drift check: %s\n  %s\n", advice, statusview.DriftAdviceNotice)
+	}
 	if approvalRequired != nil {
 		fmt.Fprintf(text, "  ApprovalRequired: %s\n", statusview.Summary(*approvalRequired))
 	}

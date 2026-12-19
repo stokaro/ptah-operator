@@ -564,7 +564,12 @@ func (m *migrationRun) reads(row string, kind operatorv1alpha1.MigrationOperatio
 
 func (m *migrationRun) history(name string, adjust ...func(*rowSpec)) rowOutcome {
 	m.t.Helper()
-	job := m.build(m.reads(m.family+"/"+name, operatorv1alpha1.MigrationOperationHistory), nil)
+	// A checked migration's read asks for the drift check for the reviewer,
+	// as the controller's does when no published plan is current, which is
+	// every read here: the harness publishes no plan.
+	operation := m.reads(m.family+"/"+name, operatorv1alpha1.MigrationOperationHistory)
+	operation.DriftAdvice = m.migration.Spec.Policy.DriftCheck != nil
+	job := m.build(operation, nil)
 	row := m.row(name, runner.OperationMigrationHistory, job)
 	for _, change := range adjust {
 		change(&row)

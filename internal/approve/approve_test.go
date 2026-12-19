@@ -17,6 +17,7 @@ import (
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/approve"
+	"github.com/stokaro/ptah-operator/internal/statusview"
 	"github.com/stokaro/ptah-operator/pkg/planread"
 	"github.com/stokaro/ptah-operator/pkg/planread/planreadtest"
 )
@@ -988,4 +989,43 @@ func TestLoadShowsNoPlanUnderAnotherPlansIdentity(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "changed while it was read") {
 		t.Fatalf("Load() error = %v, want the plan replaced between the two reads refused", err)
 	}
+}
+
+// A review shows what the drift check the publishing read ran found, beside
+// the plan and with the reminder that it authorizes nothing. A plan without
+// advice shows no drift line.
+func TestRenderReviewShowsTheDriftAdvice(t *testing.T) {
+	t.Parallel()
+	review := func(t *testing.T, advice *operatorv1alpha1.MigrationDriftAdvice) string {
+		t.Helper()
+		api := planreadtest.NewClient(t, waitingMigration(func(_ *operatorv1alpha1.PtahMigration, p *operatorv1alpha1.PtahMigrationPlan) {
+			p.Spec.ShadowIdentityDigest = "sha256:" + strings.Repeat("5", 64)
+			p.Spec.DriftAdvice = advice
+		})...)
+		loaded, err := approve.Load(context.Background(), api, approve.Migration, "application", "shipments")
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		var out strings.Builder
+		if err := approve.RenderReview(&out, loaded); err != nil {
+			t.Fatalf("RenderReview() error = %v", err)
+		}
+		return out.String()
+	}
+	t.Run("drifted", func(t *testing.T) {
+		t.Parallel()
+		text := review(t, &operatorv1alpha1.MigrationDriftAdvice{Outcome: operatorv1alpha1.MigrationDriftAdviceDrifted, Findings: 2})
+		want := "\nDrift check when the plan was published: Drifted: 2 differences between the database's schema and " +
+			"the one its applied migrations produce. An Apply that meets this schema stops before it runs anything.\n" +
+			statusview.DriftAdviceNotice + "\n"
+		if !strings.Contains(text, want) {
+			t.Fatalf("RenderReview() wrote\n%s\nmissing %q", text, want)
+		}
+	})
+	t.Run("no advice", func(t *testing.T) {
+		t.Parallel()
+		if text := review(t, nil); strings.Contains(text, "Drift check") {
+			t.Fatalf("RenderReview() wrote a drift line for a plan without advice:\n%s", text)
+		}
+	})
 }

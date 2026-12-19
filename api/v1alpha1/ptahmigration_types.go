@@ -205,6 +205,14 @@ type MigrationOperationStatus struct {
 	// +optional
 	ApprovedAt *metav1.Time `json:"approvedAt,omitempty"`
 
+	// DriftAdvice records that this History read runs the drift check for
+	// the reviewer of the plan it may publish. The controller sets it on a
+	// History claim of a migration that declares policy.driftCheck when no
+	// plan the evidence still supports is published, so the read can publish
+	// a new one. The claim keeps it so the Job it builds stays the same.
+	// +optional
+	DriftAdvice bool `json:"driftAdvice,omitempty"`
+
 	// Actor is the name this Apply writes to the database's own migration log:
 	// the username admission stamped on the approval ApprovalRef names, or,
 	// under apply: Always, a fixed name that says no person approved. The value
@@ -276,7 +284,10 @@ type MigrationPolicy struct {
 	// DriftCheck asks Ptah to compare the target's live schema with the schema
 	// its applied history replays to, under the migration lock and before any
 	// pending migration runs. An Apply whose check does not come back clean
-	// runs nothing and leaves the history as it was.
+	// runs nothing and leaves the history as it was. A history read that can
+	// publish a new plan runs the same check as a dry run, without the lock,
+	// and the plan records the result as its driftAdvice for the reviewer.
+	// The advice authorizes nothing.
 	//
 	// Unset checks nothing, which is how every resource without it runs.
 	// +optional

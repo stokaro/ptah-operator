@@ -84,6 +84,12 @@ func renderMigrationPlan(out io.Writer, review Review) error {
 			}
 		}
 	}
+	if advice := statusview.DriftAdvice(plan.Spec.DriftAdvice); advice != "" {
+		// What the read that published the plan found, beside the plan and
+		// never inside it: the approval names the fingerprint, which leaves
+		// the advice out.
+		fmt.Fprintf(&text, "\nDrift check when the plan was published: %s\n%s\n", advice, statusview.DriftAdviceNotice)
+	}
 	text.WriteString("\nA migration plan records versions and checksums. Its SQL is read from the\nsource the plan binds, and it is not shown here:\n")
 	for _, line := range planSource(plan.Spec) {
 		fmt.Fprintf(&text, "  %-16s %s\n", line[0]+":", line[1])

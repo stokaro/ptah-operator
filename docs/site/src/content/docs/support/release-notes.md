@@ -16,6 +16,30 @@ release that says so, and this is where it is said. A version that asks
 nothing of you says so in as many words, rather than leaving you to read it
 out of silence.
 
+## 0.2.22
+
+**Before you upgrade.** A migration plan may carry drift advice, so the CRD
+schema version moves from 28 to 29. Once this release's hook has updated the
+CRDs, 0.2.21's CRD hook refuses [a rollback](../../use/operations/#rollback)
+to 0.2.21, since they are newer than 0.2.21 reads. The controller-state
+version and the runner protocol are those of 0.2.21. A history read that
+0.2.21 dispatched asks for no check, and this release rebuilds the same Job for
+it.
+
+- **A migration plan shows drift before anyone approves it.** Under
+  `spec.policy.driftCheck`, a history read that can publish a new plan runs
+  `ptah migrations up --dry-run --check-drift` against the same shadow and
+  `exclude` list. The dry run takes no migration lock and runs no migration.
+  The plan records the result in `spec.driftAdvice`: `Clean`, `Drifted` with
+  a count of differences, or `NotChecked` with a reason. The advice authorizes
+  nothing, and the Apply still checks under the lock. A check that fails or
+  runs out of its bound, which ends before half the read's Job deadline, never
+  fails the read. `kubectl ptah migration` and `kubectl ptah approve` print
+  the advice, and `kubectl get ptahmigrationplans` shows its outcome in the
+  `Drift` column. Such a read replays the applied history into the shadow
+  once more, so it takes longer than a read without one. See
+  [What the reviewer sees before approving](../../use/migrations/#drift-advice).
+
 ## 0.2.21
 
 **Before you upgrade.** Check that every `PtahMigration`'s

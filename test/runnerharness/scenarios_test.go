@@ -509,18 +509,21 @@ func driftChecks(t *testing.T, l *lab) {
 		code    string
 		// check holds the checked run to the row's claim beyond its code.
 		check func(t *testing.T, outcome rowOutcome)
+		// advised is the outcome of the check the pending read runs for the
+		// reviewer, which meets the databases the Apply's check meets.
+		advised string
 	}{
-		{name: "drift-clean-postgres", change: func(*testing.T, string, string) {}},
+		{name: "drift-clean-postgres", change: func(*testing.T, string, string) {}, advised: dataplane.MigrationDriftClean},
 		{
-			name: "drift-unmigrated-table-postgres", code: "child_exit",
+			name: "drift-unmigrated-table-postgres", code: "child_exit", advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) { unmigrated(t, target) },
 		},
 		{
-			name: "drift-excluded-postgres", exclude: excluded,
+			name: "drift-excluded-postgres", exclude: excluded, advised: dataplane.MigrationDriftClean,
 			change: func(t *testing.T, target, _ string) { unmigrated(t, target) },
 		},
 		{
-			name: "drift-excluded-drifted-postgres", exclude: excluded, code: "child_exit",
+			name: "drift-excluded-drifted-postgres", exclude: excluded, code: "child_exit", advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) {
 				unmigrated(t, target)
 				l.sql(t, enginePostgres, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname TEXT")
@@ -528,26 +531,30 @@ func driftChecks(t *testing.T, l *lab) {
 		},
 		{
 			name: "drift-exclude-refused-postgres", stored: "migrations-up-drift-exclude-refused-postgres.json",
-			exclude: []string{"public.e2e_migration_widgets.nickname.extra"}, code: "child_exit",
+			exclude: []string{"public.e2e_migration_widgets.nickname.extra"}, code: "child_exit", advised: dataplane.MigrationDriftUnable,
 			change: func(*testing.T, string, string) {},
 		},
 		{
 			name: "drift-policy-through-table-postgres", exclude: []string{"e2e_migration_widgets.harness_widgets_reader[type=policy]"},
-			change: func(t *testing.T, target, _ string) { strayPolicy(t, target) },
+			advised: dataplane.MigrationDriftClean,
+			change:  func(t *testing.T, target, _ string) { strayPolicy(t, target) },
 		},
 		{
 			name: "drift-policy-by-schema-postgres", exclude: []string{"public.harness_widgets_reader[type=policy]"}, code: "child_exit",
-			change: func(t *testing.T, target, _ string) { strayPolicy(t, target) },
-			check:  func(t *testing.T, outcome rowOutcome) { requireDriftNames(t, outcome, "harness_widgets_reader") },
+			advised: dataplane.MigrationDriftDrifted,
+			change:  func(t *testing.T, target, _ string) { strayPolicy(t, target) },
+			check:   func(t *testing.T, outcome rowOutcome) { requireDriftNames(t, outcome, "harness_widgets_reader") },
 		},
 		{
 			name: "drift-drifted-postgres", stored: "migrations-up-drifted-postgres.json", code: "child_exit",
+			advised: dataplane.MigrationDriftDrifted,
 			change: func(t *testing.T, target, _ string) {
 				l.sql(t, enginePostgres, target, "ALTER TABLE e2e_migration_widgets ADD COLUMN nickname TEXT")
 			},
 		},
 		{
 			name: "drift-shadow-not-empty-postgres", stored: "migrations-up-drift-shadow-not-empty-postgres.json", code: "child_exit",
+			advised: dataplane.MigrationDriftUnable,
 			change: func(t *testing.T, _, shadow string) {
 				l.sql(t, enginePostgres, shadow, "CREATE TABLE left_behind (id INTEGER PRIMARY KEY)")
 			},
@@ -571,6 +578,7 @@ func driftChecks(t *testing.T, l *lab) {
 			row.change(t, database, database+"_shadow")
 			run.resolve("resolve-v2")
 			before := run.history("history-pending")
+			requireDriftAdvice(t, before, row.advised)
 			var adjust []func(*rowSpec)
 			if row.stored != "" {
 				adjust = append(adjust, storedAs("migrations up --check-drift", row.stored))
@@ -584,6 +592,30 @@ func driftChecks(t *testing.T, l *lab) {
 			}
 			run.history("history-after")
 		})
+	}
+}
+
+// requireDriftAdvice holds a history read to the drift check it ran for the
+// reviewer: one dry run of `migrations up --check-drift`, a frame that reports
+// the check's outcome, and the read itself answered as it is without one. The
+// Apply's check runs after it against the same shadow, so a clean row whose
+// Apply succeeds proves the advisory check left the shadow empty.
+func requireDriftAdvice(t *testing.T, outcome rowOutcome, want string) {
+	t.Helper()
+	if outcome.result.Error != nil || outcome.result.MigrationHistory == nil {
+		t.Fatalf("the read that checked for the reviewer failed: %+v", outcome.result.Error)
+	}
+	if advice := outcome.result.DriftAdvice; advice == nil || advice.Check == nil || advice.Check.Outcome != want {
+		t.Fatalf("the read reports drift advice %+v, want a check that came back %s", outcome.result.DriftAdvice, want)
+	}
+	checks := 0
+	for _, child := range outcome.children {
+		if runnerharness.CommandWords(child.Args) == "migrations up --dry-run --check-drift" {
+			checks++
+		}
+	}
+	if checks != 1 {
+		t.Errorf("the read ran `ptah migrations up --dry-run --check-drift` %d times, want once", checks)
 	}
 }
 

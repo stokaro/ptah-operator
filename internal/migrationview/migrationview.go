@@ -112,6 +112,10 @@ type PlanView struct {
 	Migrations     []PlannedMigrationView `json:"migrations"`
 	// Repeatables run after Migrations, in this order.
 	Repeatables []PlannedRepeatableView `json:"repeatables,omitempty"`
+	// DriftAdvice is what the drift check the read that published the plan
+	// ran for the reviewer found, as the plan records it. It authorizes
+	// nothing.
+	DriftAdvice *operatorv1alpha1.MigrationDriftAdvice `json:"driftAdvice,omitempty"`
 }
 
 // PlannedRepeatableView is one repeatable migration the plan runs: its
@@ -340,6 +344,7 @@ func planOf(plan *operatorv1alpha1.PtahMigrationPlan) *PlanView {
 		CurrentVersion: plan.Spec.CurrentVersion,
 		CreatedAt:      plan.Spec.CreatedAt,
 		Migrations:     make([]PlannedMigrationView, 0, len(plan.Spec.Migrations)),
+		DriftAdvice:    plan.Spec.DriftAdvice.DeepCopy(),
 	}
 	for _, planned := range plan.Spec.Migrations {
 		view.Migrations = append(view.Migrations, PlannedMigrationView{

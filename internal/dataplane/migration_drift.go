@@ -114,7 +114,9 @@ func (s *MigrationDriftSummary) Refused() bool {
 
 // validateDriftCheck holds a run's drift check to the run around it. A check
 // that did not come back clean stopped the run before any pending migration,
-// so the run failed, applied nothing and sent no statement.
+// so the run applied nothing and sent no statement. Such a run reports failed,
+// or dry-run when it was one: Ptah reports a dry run as dry-run however it
+// ended, and puts why it stopped in the error beside the check.
 func (r MigrationRunReport) validateDriftCheck() error {
 	if r.DriftCheck == nil {
 		return nil
@@ -137,7 +139,8 @@ func (r MigrationRunReport) validateDriftCheck() error {
 		}
 		seen[identity] = struct{}{}
 	}
-	if summary.Refused() && (r.Outcome != MigrationOutcomeFailed || len(r.Applied) != 0 || len(r.AppliedRepeatables) != 0 || r.Failure != nil) {
+	stopped := r.Outcome == MigrationOutcomeFailed || r.Outcome == MigrationOutcomeDryRun
+	if summary.Refused() && (!stopped || len(r.Applied) != 0 || len(r.AppliedRepeatables) != 0 || r.Failure != nil) {
 		return fmt.Errorf("a drift check that came back %s stopped a run that reports %s, an applied version or a failed statement",
 			summary.Outcome, r.Outcome)
 	}

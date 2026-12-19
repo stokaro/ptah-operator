@@ -60,6 +60,7 @@ var Declared = struct {
 		"migrations status",
 		"migrations up",
 		"migrations up --check-drift",
+		"migrations up --dry-run --check-drift",
 		"oci inspect",
 		"oci resolve",
 		"oci verify",

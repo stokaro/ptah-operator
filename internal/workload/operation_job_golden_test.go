@@ -416,7 +416,21 @@ func goldenJobCases() []goldenJobCase {
 			unreleased: true,
 		},
 		{
-			// What the check leaves out reaches the Apply alone, as a set.
+			// A history read asked to check for the reviewer carries the
+			// instant the check has to be over by, and what it leaves out.
+			name: "migration-history-drift-advice",
+			build: func() (*batchv1.Job, error) {
+				migration := migrationFixture()
+				migration.Spec.Policy.DriftCheck = goldenDriftCheck()
+				migration.Spec.Policy.DriftCheck.Exclude = []string{"reporting.*", "public.job_queue"}
+				operation := migrationOperationFixture(operatorv1alpha1.MigrationOperationHistory)
+				operation.DriftAdvice = true
+				return builder.BuildMigration(migration, operation, nil)
+			},
+			unreleased: true,
+		},
+		{
+			// What the check leaves out reaches the Apply that checks, as a set.
 			name: "migration-apply-drift-check-exclude",
 			build: func() (*batchv1.Job, error) {
 				migration := migrationFixture()

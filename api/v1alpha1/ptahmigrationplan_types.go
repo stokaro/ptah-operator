@@ -84,6 +84,7 @@ type PlannedRepeatableMigration struct {
 // +kubebuilder:validation:XValidation:rule="self == oldSelf",message="a plan is immutable; generate a new plan instead"
 // +kubebuilder:validation:XValidation:rule="has(self.migrations) || has(self.repeatables)",message="a plan carries at least one migration or repeatable migration"
 // +kubebuilder:validation:XValidation:rule="self.contractVersion == 1 ? (has(self.artifactDigest) && has(self.verificationPolicyUID) && has(self.verificationPolicyDigest) && !has(self.source)) : (has(self.source) && !has(self.artifactDigest) && !has(self.verificationPolicyUID) && !has(self.verificationPolicyDigest))",message="contract version 1 binds artifactDigest and a verification policy; contract version 2 binds source"
+// +kubebuilder:validation:XValidation:rule="!has(self.driftAdvice) || has(self.shadowIdentityDigest)",message="driftAdvice needs the shadowIdentityDigest of the shadow database the check replayed into"
 type PtahMigrationPlanSpec struct {
 	// ContractVersion versions plan publication separately from the Kubernetes
 	// API version. Version 1 is a plan computed from an OCI artifact, and
@@ -160,6 +161,16 @@ type PtahMigrationPlanSpec struct {
 	// +optional
 	// +kubebuilder:validation:Pattern=`^sha256:[0-9a-f]{64}$`
 	ShadowIdentityDigest string `json:"shadowIdentityDigest,omitempty"`
+	// DriftAdvice is what the drift check found when the history read that
+	// published this plan ran it for the reviewer, against the shadow
+	// ShadowIdentityDigest names, or why that read reports no finding. It
+	// describes that read and nothing later: the schema can change after it.
+	// It is advice. It authorizes nothing and an approval does not depend on
+	// it; the Apply runs its own check under the migration lock. The
+	// fingerprint leaves it out. Absent on a plan whose migration declares no
+	// drift check, and on a plan a release without the field published.
+	// +optional
+	DriftAdvice *MigrationDriftAdvice `json:"driftAdvice,omitempty"`
 	// PolicyFingerprint is the spec.policy the plan was computed under, so an
 	// edited policy retires a plan waiting for a person.
 	PolicyFingerprint string `json:"policyFingerprint"`
@@ -207,6 +218,108 @@ type PtahMigrationPlanSpec struct {
 	CreatedAt metav1.Time `json:"createdAt"`
 }
 
+// MigrationDriftAdviceOutcome is what the drift check for the reviewer
+// concluded.
+// +kubebuilder:validation:Enum=Clean;Drifted;NotChecked
+type MigrationDriftAdviceOutcome string
+
+const (
+	// MigrationDriftAdviceClean means the target's schema matched what its
+	// applied history replays to when the plan was published.
+	MigrationDriftAdviceClean MigrationDriftAdviceOutcome = "Clean"
+	// MigrationDriftAdviceDrifted means the target's schema differed from
+	// what its applied history replays to. An Apply that met the same schema
+	// would run nothing.
+	MigrationDriftAdviceDrifted MigrationDriftAdviceOutcome = "Drifted"
+	// MigrationDriftAdviceNotChecked means the read reports no finding, and
+	// Reason says why.
+	MigrationDriftAdviceNotChecked MigrationDriftAdviceOutcome = "NotChecked"
+)
+
+// MigrationDriftAdviceReason says why a plan's drift advice reports no finding.
+// +kubebuilder:validation:Enum=NotRequested;TimedOut;CheckFailed;HistoryMoved;ShadowDatabaseUnavailable;DriftCheckUnsupported
+type MigrationDriftAdviceReason string
+
+const (
+	// MigrationDriftAdviceNotRequested means the read that published the plan
+	// did not run the check. The controller asks for it only on a read that
+	// can publish a new plan, so a read that published one it did not expect,
+	// such as after the history moved under a plan, ran none.
+	MigrationDriftAdviceNotRequested MigrationDriftAdviceReason = "NotRequested"
+	// MigrationDriftAdviceTimedOut means the check was not over within its
+	// bound, which sits well inside the read's Job deadline.
+	MigrationDriftAdviceTimedOut MigrationDriftAdviceReason = "TimedOut"
+	// MigrationDriftAdviceCheckFailed means the check ended without a report
+	// the operator accepts. The executor Pod's log says how.
+	MigrationDriftAdviceCheckFailed MigrationDriftAdviceReason = "CheckFailed"
+	// MigrationDriftAdviceHistoryMoved means the revision table changed
+	// between the read and the check, so the check is not about the history
+	// this plan names.
+	MigrationDriftAdviceHistoryMoved MigrationDriftAdviceReason = "HistoryMoved"
+	// MigrationDriftAdviceShadowDatabaseUnavailable means Ptah could not use
+	// the shadow database, and CheckStage and CheckReason carry its codes. An
+	// Apply that met the same shadow would stop with the condition reason of
+	// the same name.
+	MigrationDriftAdviceShadowDatabaseUnavailable MigrationDriftAdviceReason = "ShadowDatabaseUnavailable"
+	// MigrationDriftAdviceDriftCheckUnsupported means Ptah could not decide
+	// the check for a reason that is not the shadow database, and CheckStage
+	// and CheckReason carry its codes. An Apply would stop with the condition
+	// reason of the same name.
+	MigrationDriftAdviceDriftCheckUnsupported MigrationDriftAdviceReason = "DriftCheckUnsupported"
+)
+
+// MigrationDriftAdvice is the drift check a history read ran for the reviewer
+// of the plan it published: Ptah's `migrations up --dry-run --check-drift`,
+// which takes no migration lock and runs no migration. It carries counts and
+// Ptah's codes, never Ptah's text or the names of the objects it found:
+// those can quote the shadow's server or the schema, and stay in the executor
+// Pod's log.
+// +kubebuilder:validation:XValidation:rule="(self.outcome == 'NotChecked') == has(self.reason)",message="reason is set exactly when outcome is NotChecked"
+// +kubebuilder:validation:XValidation:rule="self.outcome != 'Drifted' || (has(self.findings) && self.findings > 0)",message="a Drifted check found at least one difference"
+// +kubebuilder:validation:XValidation:rule="(has(self.reason) && (self.reason == 'ShadowDatabaseUnavailable' || self.reason == 'DriftCheckUnsupported')) == (has(self.checkStage) && has(self.checkReason))",message="checkStage and checkReason are set exactly when reason is ShadowDatabaseUnavailable or DriftCheckUnsupported"
+// +kubebuilder:validation:XValidation:rule="self.outcome == 'Drifted' || has(self.checkStage) || !has(self.findings)",message="findings are counted only by a Drifted check or one Ptah could not decide"
+type MigrationDriftAdvice struct {
+	// Outcome is what the check concluded.
+	// +required
+	Outcome MigrationDriftAdviceOutcome `json:"outcome"`
+	// Reason says why the read reports no finding. It is set exactly when
+	// Outcome is NotChecked.
+	// +optional
+	Reason MigrationDriftAdviceReason `json:"reason,omitempty"`
+	// Findings counts the differences a Drifted check found, or the objects
+	// a check Ptah could not decide could not compare.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=1048576
+	Findings int32 `json:"findings,omitempty"`
+	// Replayed counts the applied migrations the check replayed into the
+	// shadow.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=1048576
+	Replayed int32 `json:"replayed,omitempty"`
+	// ReplayedRepeatables counts the applied repeatable migrations the check
+	// replayed after the versions.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=1048576
+	ReplayedRepeatables int32 `json:"replayedRepeatables,omitempty"`
+	// CheckStage is the stage at which Ptah could not decide the check, in
+	// kebab case, such as "claim" or "schema-match". It is set exactly when
+	// Reason is ShadowDatabaseUnavailable or DriftCheckUnsupported. Ptah
+	// treats its stages as an open set.
+	// +optional
+	// +kubebuilder:validation:MaxLength=64
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_-]*$`
+	CheckStage string `json:"checkStage,omitempty"`
+	// CheckReason is Ptah's reason code beside CheckStage, in snake case,
+	// such as "not_clean". Ptah treats its reasons as an open set.
+	// +optional
+	// +kubebuilder:validation:MaxLength=64
+	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_-]*$`
+	CheckReason string `json:"checkReason,omitempty"`
+}
+
 // PtahMigrationPlanStatus is the status subresource of a migration plan. The
 // operator writes nothing to it: a plan is an immutable artifact, and the state
 // a reader wants -- whether it is still the plan to apply -- is reported on the
@@ -229,6 +342,7 @@ type PtahMigrationPlanStatus struct {
 // +kubebuilder:resource:shortName=ptahmplan
 // +kubebuilder:printcolumn:name="Migration",type=string,JSONPath=`.spec.migrationRef.name`
 // +kubebuilder:printcolumn:name="From",type=integer,JSONPath=`.spec.currentVersion`
+// +kubebuilder:printcolumn:name="Drift",type=string,JSONPath=`.spec.driftAdvice.outcome`
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 type PtahMigrationPlan struct {
 	metav1.TypeMeta   `json:",inline"`

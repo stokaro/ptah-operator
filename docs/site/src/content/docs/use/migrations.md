@@ -880,6 +880,68 @@ repairs nothing.
 Leaving the field out checks nothing, which is how every resource without it
 runs.
 
+### What the reviewer sees before approving {#drift-advice}
+
+A History reading that can publish a new plan runs the same check first, so
+the person who approves sees drift before the Apply meets it. The reading
+runs `ptah migrations up --dry-run --check-drift` with the same shadow and the
+same `exclude` list. A dry run takes no migration lock and runs no migration.
+It replays into the shadow and empties it again, as the Apply's check does.
+The plan records the result in `spec.driftAdvice`, and the `Drift` column of
+`kubectl get ptahmigrationplans` shows its outcome:
+
+```yaml
+spec:
+  shadowIdentityDigest: sha256:9f2b...
+  driftAdvice:
+    outcome: Drifted
+    findings: 1
+    replayed: 12
+```
+
+The advice authorizes nothing. An approval does not depend on it, and the
+fingerprint an approval names leaves it out. The Apply still runs its own check
+under the migration lock, because the schema can change after the approval.
+
+`outcome` is `Clean`, `Drifted` or `NotChecked`. A `Drifted` advice counts the
+differences in `findings`. `NotChecked` gives a `reason`:
+
+| Reason | Meaning |
+| ------ | ------- |
+| `NotRequested` | The reading that published the plan did not run the check. The controller asks for it only when no published plan is current, so a reading that would find the same plan replays nothing. A reading that found the history moved under a current plan publishes a new one without a check. |
+| `TimedOut` | The check was not over within its own bound: half of `spec.execution.activeDeadlineSeconds`, less 30 seconds, after the reading's claim. The rest of the deadline is left for the reading. |
+| `CheckFailed` | The check ended without a report the operator accepts. |
+| `HistoryMoved` | The revision table changed between the reading and the check, so the check is about another history than the plan's. |
+| `ShadowDatabaseUnavailable` | Ptah could not use the shadow. `checkStage` and `checkReason` hold Ptah's codes, and an Apply that meets the same shadow stops with this reason. |
+| `DriftCheckUnsupported` | Ptah could not decide the check for a reason that is not the shadow. `checkStage` and `checkReason` hold Ptah's codes, and an Apply stops with this reason too. |
+
+The reading's own result never depends on the check. A check that fails, runs
+out of time or is refused leaves the reading as it would be without one, and
+the plan says why there is no finding. Like a condition, the advice carries
+counts and Ptah's codes and never Ptah's text or an object's name. The
+reading's Pod log has the first line of Ptah's report, as an Apply's does.
+
+The advice describes the reading that published the plan and nothing later.
+The plan is immutable, so a later reading that finds the same history, artifact
+and policy finds the same plan, and the plan keeps the advice it was published
+with. Read it beside the plan's `createdAt`.
+
+A plan published by a release without the field, or for a resource that
+declares no check, carries no advice. `kubectl ptah migration` prints the
+advice under the plan's versions, and `kubectl ptah approve` prints it before
+the plan's source:
+
+```text
+Drift check when the plan was published: Drifted: 1 difference between the database's schema and the one its applied migrations produce (12 applied migrations replayed). An Apply that meets this schema stops before it runs anything.
+This is advice from the read that published the plan. It authorizes nothing: the Apply runs the check again under the migration lock.
+```
+
+A check still running at its bound is stopped as any child is: SIGTERM, which
+Ptah answers by emptying the shadow, then a kill 20 seconds later. A check
+killed before Ptah emptied the shadow leaves the replay in it, and the next
+check, the Apply's included, refuses the shadow with
+`ShadowDatabaseUnavailable` at stage `claim` until it is emptied.
+
 ## Who the database's log names
 
 Ptah keeps its own record of each run in the target database,

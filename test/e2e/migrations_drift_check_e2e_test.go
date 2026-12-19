@@ -24,6 +24,8 @@ import (
 // one difference the column is. Once the column is dropped, an approval of the
 // plan the resource asks about again applies the third migration under the
 // same check, against a clean applied history and beside the excluded table.
+// The plan for the third migration carries the Clean advice of the read that
+// published it, which ran the same check without the lock.
 func (m *migrationRun) driftCheckProof() {
 	m.t.Helper()
 	name, database, shadow := "e2e-drift-"+m.engine.name, "ptah_e2e_drift", "ptah_e2e_drift_shadow"
@@ -83,6 +85,12 @@ func (m *migrationRun) driftCheckProof() {
 	}
 	if bound := m.migration(name).Status.History; bound == nil || !presentIs(plan.Spec.ShadowIdentityDigest, bound.ShadowIdentityDigest) {
 		m.fatalf("the plan %s does not bind the shadow identity the history read recorded", approved)
+	}
+	// The read that published the plan ran the check for the reviewer against
+	// the same shadow and exclude list. The excluded table would be two
+	// differences, so Clean also says the list reached that check.
+	if advice := plan.Spec.DriftAdvice; advice == nil || advice.Outcome != ptahv1alpha1.MigrationDriftAdviceClean {
+		m.fatalf("the plan %s carries drift advice %+v, want the Clean check its read ran", approved, advice)
 	}
 	m.closeApplyGate()
 	m.approveGated(name, approved, "drift")
