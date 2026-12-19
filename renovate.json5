@@ -122,6 +122,15 @@
       matchPackageNames: ['docker.io/kindest/kindnetd'],
       enabled: false,
     },
+    {
+      // The same lab's kindnet build is a frozen qualification input:
+      // `support/qualification/0.2.0-freeze.json` holds its digest, and the
+      // freeze tests refuse a change that records no new freeze revision. Its
+      // builder image moves with a qualification decision, not with a Go
+      // release, so a toolchain update that touched it was refused (#1280).
+      matchFileNames: ['support/qualification/kindnet/Dockerfile'],
+      enabled: false,
+    },
   ],
   customManagers: [
     {
