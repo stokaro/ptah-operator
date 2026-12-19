@@ -3,7 +3,7 @@
   "sources": [
     {
       "path": "docs/drift-findings.json",
-      "sha256": "6f320ade0c281a7da7b16f8dc665719d37d981fbcc56f29a7d61702eb772d909"
+      "sha256": "7d7d50797f3a7c2f1f7610918695ea94b02f7083dc3adbd8c375d1b83a749195"
     }
   ],
   "categories": [
@@ -15,11 +15,14 @@
     "columns_removed",
     "comments_changed",
     "constraints_added",
+    "constraints_disabled",
     "constraints_removed",
     "constraints_validated",
     "data_rows_deleted",
     "data_rows_inserted",
     "data_rows_updated",
+    "denies_added",
+    "denies_removed",
     "enum_values_added",
     "enum_values_removed",
     "enums_added",
@@ -38,6 +41,7 @@
     "materialized_views_added",
     "materialized_views_modified",
     "materialized_views_removed",
+    "removals_blocked",
     "rls_enabled_tables_added",
     "rls_enabled_tables_removed",
     "rls_force_added",

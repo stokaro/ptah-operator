@@ -27,7 +27,11 @@ prepared the same way, on an arm64 host, and printed
 byte. It exited 2. On December 11, 2026 the v0.35.2 release image that
 `support/ptah.json` now pins,
 `ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
-did the same beside it, and printed both files byte for byte.
+did the same beside it, and printed both files byte for byte. On December 19,
+2026 the v0.44.0 release image that `support/ptah.json` now pins,
+`ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674`,
+did the same against a fresh server of the same PostgreSQL image, on an arm64
+host, and printed both files byte for byte. It exited 2.
 
 These files are not under `internal/dataplane/testdata`, because every file
 there is a document a runner harness row prints, and

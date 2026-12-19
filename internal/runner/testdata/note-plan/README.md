@@ -47,6 +47,14 @@ pins,
 and the v0.35.1 one each planned the same table the same way, on an arm64 host,
 and printed and saved the same bytes as each other. The files stay.
 
+On December 19, 2026 the v0.44.0 release image that `support/ptah.json` now
+pins,
+`ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674`,
+and the v0.35.2 one each planned the same table the same way, on an arm64 host.
+Against each other only the plan's `to_fingerprint` moved, with the plan's name
+and digest. Against the files here both fingerprints moved. The note and the
+statements are the same, so the files stay.
+
 The database held a table whose generated column the schema file gives another
 expression:
 
