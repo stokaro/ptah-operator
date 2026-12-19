@@ -1726,6 +1726,7 @@ func (r *SchemaReconciler) blockVerification(
 	setCondition(schema, operatorv1alpha1.ConditionPlanReady, metav1.ConditionFalse, operatorv1alpha1.ReasonArtifactUnverified, "No plan may be used for an artifact refused by policy")
 	setCondition(schema, operatorv1alpha1.ConditionInSync, metav1.ConditionFalse, operatorv1alpha1.ReasonPolicyRefused, "In-sync status requires an artifact accepted by the current verification policy")
 	setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonPolicyRefused, "Artifact verification policy must be satisfied before database access")
+	blockSchema(schema, operatorv1alpha1.ReasonPolicyRefused, bounded(message, 512))
 	if err := r.retireClaim(ctx, before, schema, mutationlifecycle.DispositionAccounted); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -1777,7 +1778,9 @@ func protectedTableEnd(message string) planEnd {
 		planReady: "No plan may change a table spec.policy.protectedTables fences off",
 		inSync:    "The artifact asks for a change to a protected table, so the managed scope cannot converge",
 		ready:     "Remove the protectedTables entry to plan the change, or write the rows as a migration",
-		message:   message,
+		blocked: "Ptah refused a plan that changes a table spec.policy.protectedTables fences off; " +
+			"remove the protectedTables entry to plan the change, or write the rows as a migration",
+		message: message,
 	}
 }
 
@@ -1806,10 +1809,22 @@ func unplannableDifferenceEnd(message string) planEnd {
 // planEnd is how a Plan that ends with no plan to publish reads: the reason
 // every condition it sets carries, their messages, and what the Warning
 // recorded once the status is written says (warnPlanEnd). Each such end found
-// a difference, so DriftDetected becomes true.
+// a difference, so DriftDetected becomes true. blocked is what Blocked says of
+// an end that is a refusal, and is empty for one that is not.
 type planEnd struct {
-	reason                                   operatorv1alpha1.ConditionReason
-	drift, planReady, inSync, ready, message string
+	reason                                            operatorv1alpha1.ConditionReason
+	drift, planReady, inSync, ready, blocked, message string
+}
+
+// setPlanEndBlocked records on Blocked what a Plan that ended with nothing to
+// publish says of the refusals of a plan, once Ready says how it ended: a fence
+// refusal holds the schema, and a plan of notes refuses nothing.
+func setPlanEndBlocked(schema *operatorv1alpha1.PtahSchema, end planEnd) {
+	if end.blocked != "" {
+		blockSchema(schema, end.reason, end.blocked)
+		return
+	}
+	liftSchemaPlanRefusal(schema)
 }
 
 // warnPlanEnd records the Warning a Plan that ended with nothing to publish
@@ -1905,6 +1920,7 @@ func (r *SchemaReconciler) endPlanWithoutPlan(
 	setPlanEndConditions(schema, end)
 	setCondition(schema, operatorv1alpha1.ConditionInSync, metav1.ConditionFalse, end.reason, end.inSync)
 	setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, end.reason, end.ready)
+	setPlanEndBlocked(schema, end)
 	if err := r.retireClaim(ctx, before, schema, mutationlifecycle.DispositionAccounted); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -2052,6 +2068,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			setCondition(schema, operatorv1alpha1.ConditionArtifactResolved, metav1.ConditionTrue, operatorv1alpha1.ReasonCommitResolved,
 				fmt.Sprintf("The Git ref resolved to commit %s", revision.Commit))
 			meta.RemoveStatusCondition(&schema.Status.Conditions, operatorv1alpha1.ConditionArtifactVerified)
+			liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonCommitResolved, schemaSourceResolvedMessage)
 			break
 		}
 		if download := schema.Spec.Desired.HTTPS; download != nil {
@@ -2086,6 +2103,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			setCondition(schema, operatorv1alpha1.ConditionArtifactResolved, metav1.ConditionTrue, operatorv1alpha1.ReasonDownloadVerified,
 				httpsResolvedMessage(revision))
 			meta.RemoveStatusCondition(&schema.Status.Conditions, operatorv1alpha1.ConditionArtifactVerified)
+			liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonDownloadVerified, schemaSourceResolvedMessage)
 			break
 		}
 		if object := schema.Spec.Desired.S3; object != nil {
@@ -2121,6 +2139,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 			setCondition(schema, operatorv1alpha1.ConditionArtifactResolved, metav1.ConditionTrue, operatorv1alpha1.ReasonDownloadVerified,
 				s3ResolvedMessage(revision))
 			meta.RemoveStatusCondition(&schema.Status.Conditions, operatorv1alpha1.ConditionArtifactVerified)
+			liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonDownloadVerified, schemaSourceResolvedMessage)
 			break
 		}
 		if result.Stdout != "" || ocireference.ValidateResolution(
@@ -2128,7 +2147,10 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		) != nil {
 			return r.retryOperation(ctx, schema, nil, fmt.Errorf("resolved reference does not match the requested source"))
 		}
-		changed := schema.Status.Source.Digest != result.ResolvedDigest || schema.Status.Source.RequestedReference != schema.Spec.Desired.OCIRef
+		// A refusal is an answer about one artifact. Another digest under the
+		// reference is another artifact, whatever Verify goes on to say of it.
+		moved := schema.Status.Source.Digest != result.ResolvedDigest
+		changed := moved || schema.Status.Source.RequestedReference != schema.Spec.Desired.OCIRef
 		schema.Status.Source = operatorv1alpha1.SchemaSourceStatus{
 			RequestedReference: schema.Spec.Desired.OCIRef,
 			ResolvedReference:  result.ResolvedReference,
@@ -2149,6 +2171,9 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		schema.Status.NextReconciliationTime = handoffDeadline(schema.Status.NextReconciliationTime, now)
 		setCondition(schema, operatorv1alpha1.ConditionArtifactResolved, metav1.ConditionTrue, operatorv1alpha1.ReasonDigestPinned, "Desired OCI reference resolved to immutable content")
 		setCondition(schema, operatorv1alpha1.ConditionArtifactVerified, metav1.ConditionFalse, operatorv1alpha1.ReasonPending, "Resolved content has not been verified")
+		if moved {
+			liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonDigestPinned, schemaDigestMovedMessage)
+		}
 	case operationType == operatorv1alpha1.OperationVerify:
 		if result.Stdout != "" || len(result.VerificationRequirements) != 0 || result.ResolvedDigest != schema.Status.Source.Digest ||
 			result.ObservedArtifactType != dataplane.SchemaArtifactType || result.VerificationPolicyDigest == "" ||
@@ -2166,6 +2191,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 		schema.Status.Phase = operatorv1alpha1.PhaseObserving
 		schema.Status.NextReconciliationTime = handoffDeadline(schema.Status.NextReconciliationTime, now)
 		setCondition(schema, operatorv1alpha1.ConditionArtifactVerified, metav1.ConditionTrue, operatorv1alpha1.ReasonPolicySatisfied, "Artifact type and verification policy were satisfied")
+		liftSchemaRefusal(schema, schemaVerificationRefusals, operatorv1alpha1.ReasonPolicySatisfied, schemaVerifiedMessage)
 	case operationType == operatorv1alpha1.OperationObserve:
 		if result.Stdout != "" || result.CoordinationDigest == "" || result.TargetIdentityDigest == "" ||
 			result.DriftReportDigest == "" || result.DriftFindingCount < 0 {
@@ -2287,6 +2313,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 				schema.Status.NextReconciliationTime = &next
 				setCondition(schema, operatorv1alpha1.ConditionInSync, metav1.ConditionFalse, end.reason, end.inSync)
 				setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, end.reason, end.ready)
+				setPlanEndBlocked(schema, end)
 			} else {
 				schema.Status.Phase = operatorv1alpha1.PhasePending
 				schema.Status.NextReconciliationTime = nil
@@ -2325,6 +2352,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 				setCondition(schema, operatorv1alpha1.ConditionInSync, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "The applied generation left objects Ptah could not decide, and newer desired inputs must be reconciled")
 				setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "A newer resource generation is pending")
 			}
+			liftSchemaPlanRefusal(schema)
 		} else if result.PlanOutcome == runner.PlanOutcomeNoChanges {
 			if result.Stdout != "" || result.PlanContentDigest != "" {
 				return r.retryOperation(ctx, schema, nil, fmt.Errorf("no-change plan result contains executable content"))
@@ -2365,6 +2393,7 @@ func (r *SchemaReconciler) consumeResultWithTransport(ctx context.Context, schem
 				setCondition(schema, operatorv1alpha1.ConditionInSync, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "The applied generation converged, but newer desired inputs must be reconciled")
 				setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonDesiredStateChanged, "A newer resource generation is pending")
 			}
+			liftSchemaPlanRefusal(schema)
 		} else {
 			var planDocument []byte
 			var err error
@@ -2746,8 +2775,7 @@ func (r *SchemaReconciler) reconcileApproval(ctx context.Context, schema *operat
 		return r.verificationPolicyChanged(ctx, schema, err)
 	}
 	if plan.Spec.Destructive && !schema.Spec.Policy.AllowDestructive {
-		return r.waitBlocked(ctx, schema, operatorv1alpha1.ReasonDestructiveChangesDisabled, "Plan contains destructive changes and policy disallows them; read them with kubectl ptah plan, "+
-			"then either narrow the desired schema or set spec.policy.allowDestructive")
+		return r.waitBlocked(ctx, schema, operatorv1alpha1.ReasonDestructiveChangesDisabled, schemaDestructiveRefusalText)
 	}
 	if schema.Spec.Policy.Apply == operatorv1alpha1.ApplyPolicyNever {
 		return r.waitBlocked(ctx, schema, operatorv1alpha1.ReasonApplyDisabled, "Policy records plans but does not apply them")
@@ -5626,13 +5654,17 @@ func privilegeKindList(changes []operatorv1alpha1.PrivilegeChange) string {
 	return strings.Join(kinds, ", ")
 }
 
+// setPlanPolicyStatus records what the policy makes of the plan a Plan just
+// published. A destructive plan the policy disallows is a refusal, and Blocked
+// holds it; any other outcome ends the refusal of an earlier plan.
 func setPlanPolicyStatus(schema *operatorv1alpha1.PtahSchema, plan *operatorv1alpha1.PtahSchemaPlan) {
 	switch {
 	case plan.Spec.Destructive && !schema.Spec.Policy.AllowDestructive:
 		schema.Status.Phase = operatorv1alpha1.PhaseBlocked
-		setCondition(schema, operatorv1alpha1.ConditionApprovalRequired, metav1.ConditionFalse, operatorv1alpha1.ReasonDestructiveChangesDisabled, "Plan contains destructive changes and policy disallows them; read them with kubectl ptah plan, "+
-			"then either narrow the desired schema or set spec.policy.allowDestructive")
+		setCondition(schema, operatorv1alpha1.ConditionApprovalRequired, metav1.ConditionFalse, operatorv1alpha1.ReasonDestructiveChangesDisabled, schemaDestructiveRefusalText)
 		setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonPolicyBlocked, "Plan is blocked by destructive-change policy")
+		blockSchema(schema, operatorv1alpha1.ReasonDestructiveChangesDisabled, schemaDestructiveRefusalText)
+		return
 	case schema.Spec.Policy.Apply == operatorv1alpha1.ApplyPolicyNever:
 		schema.Status.Phase = operatorv1alpha1.PhaseBlocked
 		setCondition(schema, operatorv1alpha1.ConditionApprovalRequired, metav1.ConditionFalse, operatorv1alpha1.ReasonApplyDisabled, "Policy records plans but does not apply them")
@@ -5650,6 +5682,7 @@ func setPlanPolicyStatus(schema *operatorv1alpha1.PtahSchema, plan *operatorv1al
 		setCondition(schema, operatorv1alpha1.ConditionApprovalRequired, metav1.ConditionFalse, operatorv1alpha1.ReasonNotRequired, "Policy permits this plan without a separate approval: it destroys nothing and changes no privilege")
 		setCondition(schema, operatorv1alpha1.ConditionReady, metav1.ConditionFalse, operatorv1alpha1.ReasonApplyPending, "The exact plan is ready to apply automatically")
 	}
+	liftSchemaPlanRefusal(schema)
 }
 
 // PolicyFingerprint is the policy binding a plan records, exported for the

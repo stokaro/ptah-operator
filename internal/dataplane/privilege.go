@@ -32,7 +32,9 @@ const (
 	// says SQL SECURITY INVOKER, so a routine that names no mode counts. A
 	// change to the rights an existing PostgreSQL view reads with counts too,
 	// and so does a MySQL or MariaDB statement that replaces a view, which sets
-	// the rights it reads with whether or not it names them.
+	// the rights it reads with whether or not it names them, unless Ptah
+	// records that the view read with its readers' rights before and still
+	// does.
 	PrivilegeSecurityDefiner = "SecurityDefiner"
 	// PrivilegeDefiner is a MySQL DEFINER clause, which names the account a
 	// view, routine, trigger or event runs as.
@@ -77,17 +79,21 @@ func IsKnownPrivilegeChange(kind string) bool {
 // called. What it cannot see is SQL built at run time, such as a DO block that
 // EXECUTEs a string.
 //
-// One thing is read from Ptah instead of from the keywords: whether a view's
-// security_invoker changes, where the statement's effects describe it (see
-// securityInvokerHold). The SQL states the option, and a statement that
-// restates it reads like one that changes it. drops carries the views the
+// Where the statement's effects describe it, Ptah's record decides instead of
+// the keywords whether a PostgreSQL view's security_invoker changes (see
+// securityInvokerHold) and whether a MySQL or MariaDB view a statement
+// replaces read with its readers' rights before and still does (see
+// keepsInvokerRights). The SQL states the option or the mode, and a statement
+// that restates it reads like one that changes it. drops carries the views the
 // plan's earlier statements dropped, for a statement that makes one again.
 func privilegeChanges(statement PlanStatement, dialect string, drops *viewDrops) []string {
 	found := make(map[string]bool)
 	invokerHold, invokerDescribed := securityInvokerHold(statement, dialect, drops)
+	mysql := mysqlDialect(dialect)
+	invokerKept := mysql && keepsInvokerRights(statement, dialect)
 	for _, tokens := range statementSegments(sqlKeywordTokens(statement.SQL, dialect)) {
 		classifyPrivilegeSegment(tokens, found, invokerDescribed)
-		if mysqlDialect(dialect) && (definerRightsRoutine(tokens) || replacesView(tokens)) {
+		if mysql && (definerRightsRoutine(tokens) || replacesView(tokens) && !invokerKept) {
 			found[PrivilegeSecurityDefiner] = true
 		}
 	}
@@ -340,11 +346,13 @@ func definerRightsRoutine(tokens []string) bool {
 // takes nothing from the view it replaces. The statement does not say what
 // the view held, so it reads the same whether its readers keep their rights,
 // start to read with its definer's, or start to need their own, and every one
-// counts. Since Ptah v0.26.0 a plan does this to a view held as INVOKER that
-// the declaration leaves without a mode: CREATE OR REPLACE VIEW with no mode
-// (stokaro/ptah#5902). A view CREATE VIEW makes is read as new, with no
-// readers yet, so only the SQL SECURITY DEFINER it states counts, as a
-// PostgreSQL statement with no effect is read.
+// counts, unless the statement's effect says the view read with its readers'
+// rights before and still does (keepsInvokerRights). A DEFINER view stays
+// raised whatever its effect says: a replacement that names no DEFINER makes
+// the account that runs it the definer, and the view then reads with that
+// account's rights. A view CREATE VIEW makes is read as new, with no readers
+// yet, so only the SQL SECURITY DEFINER it states counts, as a PostgreSQL
+// statement with no effect is read.
 func replacesView(tokens []string) bool {
 	switch {
 	case tokenAt(tokens, 0) == "ALTER":

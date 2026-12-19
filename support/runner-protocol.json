@@ -590,8 +590,13 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:2c4eab46c4cdf48e27a3d0b9c3e3df4ec2d9f282cc8e8fe4d06de8568a72475b",
-      "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays."
+      "sourceDigest": "sha256:8c20b11042541545c47324f4c6d3ac6e74aaf3334cd95e9757b17f811d5c71e0",
+      "reason": "The plan decoder the runner links reads a MySQL or MariaDB view statement's sql_security effect when it lists the privilege kinds a plan changes: a statement that states SQL SECURITY INVOKER over a view recorded as INVOKER before and after is not raised as SecurityDefiner. The runner decodes a plan only to accept or refuse it, and the reading refuses nothing, so every plan it accepted it still accepts, and it returns no privilege kinds: the manager reads them from the plan it stores. The API types it links gained the PtahSchema Blocked condition constant and doc comments. No variable, code or frame field was added. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:5d6c77974736e71b117e50afd78dc3f4b77d8c8f3739f6c0a3013f34320ecfb7",
+      "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays. This digest is that change on top of the plan decoder's sql_security reading declared before it."
     }
   ]
 }

@@ -337,7 +337,10 @@ With nobody waiting, a refusal is seen only if something reports it. A refused
 plan leaves the resource `Blocked`, and `status.blockedSince` records when it
 stopped. The read every `interval` repeats leaves the date alone, so
 [the chart's `blockedAfterSeconds` rule](../../use/operations/#blocked-resources)
-can page once the block has lasted too long.
+can page once the block has lasted too long. A destructive plan the policy
+disallows, a protected table and a refused artifact also set the `Blocked`
+condition, with the refusal's reason, and that read leaves it alone as well:
+it turns false only when a later answer ends the refusal.
 
 ### A database more than one resource manages
 
