@@ -165,8 +165,12 @@ func (a *alertingRun) viewReadFailure(resource string) {
 		a.fatalf("the restored grant differs from the original")
 	}
 	restored = true
-	resolved, _ := a.waitForDeliveryWithCheck(alMatch{status: "resolved", alertName: alViewReadAlert, labels: map[string]string{"operator_namespace": a.in.OperatorNamespace, "operator_metrics_service": a.metricsService}},
-		"the read-failure resolution for "+resource, alViewReadWindow+alDetectionSlack, deliveredAt+1, checkManagers)
+	resolved, _, got := a.tryDeliveryWithCheck(alMatch{status: "resolved", alertName: alViewReadAlert, labels: map[string]string{"operator_namespace": a.in.OperatorNamespace, "operator_metrics_service": a.metricsService}},
+		alViewReadWindow+alDetectionSlack, deliveredAt+1, checkManagers)
+	if !got {
+		a.logViewReadRecovery(leader, restoredAt, resource)
+		a.fatalf("the receiver never got the read-failure resolution for %s", resource)
+	}
 	// Retain scrapes through the receiver's actual resolution, not just through
 	// the earlier evaluation that decided to send it.
 	a.check(harness.Wait(a.ctx, "all manager histories through the delivered read-failure resolution", 2*alScrapeInterval, time.Second,
@@ -204,4 +208,30 @@ func (a *alertingRun) queryViewHistory(pods []string, leader string, started, at
 		a.logf("manager state-read native history %s: queriedAt=%s snapshot=%s", label, at.Format(time.RFC3339Nano), body)
 	}
 	return history, err
+}
+
+// logViewReadRecovery prints what each manager's counter and List durations
+// did from the restore to now. The leader is the one recorded before the fault;
+// checkManagers ends the scenario if leadership moves, so it holds at every
+// point printed.
+func (a *alertingRun) logViewReadRecovery(leader string, restoredAt time.Time, resource string) {
+	a.t.Helper()
+	at := time.Now().UTC()
+	body, err := a.prometheus(a.ctx, "/api/v1/query", map[string]string{
+		"query": alHistorySnapshotQuery(alScrapeJob, "", alViewReadRecoveryMetrics()), "time": at.Format(time.RFC3339Nano),
+	})
+	if err != nil {
+		a.logf("read-failure recovery history for %s could not be read: %v", resource, err)
+		return
+	}
+	lines, err := alViewReadRecovery(body, leader, restoredAt, at)
+	if err != nil {
+		a.logf("read-failure recovery history for %s is unreadable: %v", resource, err)
+		return
+	}
+	a.logf("read-failure recovery history for %s: restoredAt=%s queriedAt=%s, %s after the restore; offsets are seconds from the restore, (+n) is a step from the previous scrape",
+		resource, restoredAt.Format(time.RFC3339Nano), at.Format(time.RFC3339Nano), at.Sub(restoredAt).Round(time.Second))
+	for _, line := range lines {
+		a.logf("%s", line)
+	}
 }
