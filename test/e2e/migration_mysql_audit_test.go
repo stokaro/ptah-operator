@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const mysqlAuditDatabase, mysqlAuditUser, mysqlAuditHost = "ptah_audit_history", "ptah_audit", "172.19.0.3"
@@ -198,6 +199,92 @@ func TestMySQLMigrationSQLAuditRequiresCompleteSessions(t *testing.T) {
 	late := append(slices.Clone(before), rows[0])
 	if _, err := mysqlMigrationRefusalSQL(late, append(slices.Clone(before), rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients()); err == nil {
 		t.Fatal("window started after the account was used")
+	}
+}
+
+// withMySQLSessionStatement inserts statement as a Query on the thread of the
+// record at index, one microsecond after it, as the record's connection
+// sends it.
+func withMySQLSessionStatement(t *testing.T, rows []mysqlStatementRecord, index int, statement string) []mysqlStatementRecord {
+	t.Helper()
+	at, err := time.Parse(mysqlJournalTime, rows[index].Time)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := rows[index].Client
+	for _, row := range rows[index+1:] {
+		if row.Thread == rows[index].Thread {
+			client = row.Client
+			break
+		}
+	}
+	inserted := mysqlStatementRecord{Time: at.Add(time.Microsecond).Format(mysqlJournalTime), Thread: rows[index].Thread,
+		Client: client, Command: "Query", ArgumentHex: hex.EncodeToString([]byte(statement))}
+	return slices.Insert(slices.Clone(rows), index+1, inserted)
+}
+
+// withRunnerSessionBounds is rows with the runner's session bound sent first
+// on every connection, as go-sql-driver sends it for the wait_timeout the
+// runner adds to a child's URL.
+func withRunnerSessionBounds(t *testing.T, rows []mysqlStatementRecord) []mysqlStatementRecord {
+	t.Helper()
+	bounded := slices.Clone(rows)
+	for index := len(rows) - 1; index >= 0; index-- {
+		if rows[index].Command == "Connect" {
+			bounded = withMySQLSessionStatement(t, bounded, index, mysqlRunnerSessionBound)
+		}
+	}
+	return bounded
+}
+
+// The runner's session bound is accepted as each connection's first command
+// and is not counted as a diagnostic, so the History reading keeps its 11.
+func TestMySQLStatementAuditAcceptsTheRunnerSessionBound(t *testing.T) {
+	t.Parallel()
+	rows, before := withRunnerSessionBounds(t, mysqlMigrationAuditReading(t)), mysqlAuditBaseline()
+	if len(rows) != 23 {
+		t.Fatalf("expected the 21-record reading with one bound per connection, got %d", len(rows))
+	}
+	counts, err := mysqlMigrationRefusalSQL(before, append(slices.Clone(before), rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients())
+	if err != nil || len(counts) != 1 || counts[mysqlAuditHost] != 11 {
+		t.Fatalf("History with the session bound: counts=%v error=%v", counts, err)
+	}
+}
+
+// Only that statement, sent first on its connection and once, is accepted.
+func TestMySQLStatementAuditRefusesAnyOtherSessionStatement(t *testing.T) {
+	t.Parallel()
+	reading := mysqlMigrationAuditReading(t)
+	if reading[0].Command != "Connect" || reading[1].Command != "Query" {
+		t.Fatal("the reading no longer opens with a Connect and a Query")
+	}
+	bounded := withRunnerSessionBounds(t, reading)
+	for _, row := range []struct {
+		name string
+		rows []mysqlStatementRecord
+	}{
+		{name: "the bound sent twice", rows: withMySQLSessionStatement(t, bounded, 1, mysqlRunnerSessionBound)},
+		{name: "the bound after another command", rows: withMySQLSessionStatement(t, reading, 1, mysqlRunnerSessionBound)},
+		{name: "another value", rows: withMySQLSessionStatement(t, reading, 0, "SET wait_timeout = 301")},
+		{name: "another variable", rows: withMySQLSessionStatement(t, reading, 0, "SET lock_wait_timeout = 300")},
+		{name: "a second assignment", rows: withMySQLSessionStatement(t, reading, 0, mysqlRunnerSessionBound+", sql_mode = ''")},
+		{name: "another spelling", rows: withMySQLSessionStatement(t, reading, 0, "SET SESSION wait_timeout = 300")},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			before := mysqlAuditBaseline()
+			if _, err := mysqlMigrationRefusalSQL(before, append(slices.Clone(before), row.rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients()); err == nil {
+				t.Fatal("accepted a session statement the runner does not send")
+			}
+		})
+	}
+	for _, command := range []string{"Prepare", "Execute"} {
+		rows := slices.Clone(bounded)
+		rows[1].Command = command
+		before := mysqlAuditBaseline()
+		if _, err := mysqlMigrationRefusalSQL(before, append(slices.Clone(before), rows...), mysqlAuditDatabase, mysqlAuditUser, mysqlAuditClients()); err == nil {
+			t.Fatalf("accepted the session bound as %s", command)
+		}
 	}
 }
 

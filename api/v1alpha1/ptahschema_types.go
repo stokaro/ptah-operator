@@ -1979,6 +1979,12 @@ const (
 	// source changes, or on a read request. A read after an Apply that ends
 	// this way ends the proof, and records no Apply as converged.
 	ReasonSchemaSourceUnreadable ConditionReason = "SchemaSourceUnreadable"
+	// ReasonApplyUnaccounted says an Apply's Pod has not been Ready for five
+	// minutes, so the operator cannot tell whether it still writes: a node cut
+	// off from the API server may still reach the database. The message names
+	// the Pod and its node. The database Lease stays held until the Pod is
+	// proven stopped.
+	ReasonApplyUnaccounted ConditionReason = "ApplyUnaccounted"
 	// ReasonSnapshotTaken says a ConfigMap source was read and its selected
 	// files copied into the snapshot every later operation reads.
 	ReasonSnapshotTaken           ConditionReason = "SnapshotTaken"

@@ -595,8 +595,13 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:5d6c77974736e71b117e50afd78dc3f4b77d8c8f3739f6c0a3013f34320ecfb7",
-      "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays. This digest is that change on top of the plan decoder's sql_security reading declared before it."
+      "sourceDigest": "sha256:0338c7110d6f0788525bcec22b1e2e8f1295c1f1b66ef2ceb9803c6b44de6c0f",
+      "reason": "The URL every Ptah child receives in PTAH_DB_URL now asks the server to bound the child's sessions, so a session whose Pod cannot be reached ends within minutes (#1005, #1010): tcp_keepalives_idle, tcp_keepalives_interval, tcp_keepalives_count, tcp_user_timeout and client_connection_check_interval on PostgreSQL, wait_timeout on MySQL and MariaDB. A setting the URL already makes keeps the URL's value. The identity, binding, engine and credential checks read the URL as the Secret holds it, so no target identity digest moves. A URL the bounds cannot be added to is refused as invalid_target before any child starts; the identity check already refuses each such URL. The API types the runner links gain the ApplyUnaccounted condition reason, which the runner does not read. No variable, code or frame field was added, and a Job an older manager created runs its own runner. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:50127aa29809f3ee243217cf0fd64371fbfa1762a8ba423661515866e7a38e75",
+      "reason": "Add the condition reasons PodImagePullError and PodContainerCreateError to the API package, which the runner imports for its types (#874). The manager sets them when the node cannot pull an operation Pod's image or the container runtime cannot create its container, and the runner has not started by then. It neither reads nor writes conditions, so what it accepts, enforces and returns is unchanged, a manager of any release reads its output as it read the last one, and protocol 1 stays. This digest is that change on top of the session bounds declared before it."
     }
   ]
 }

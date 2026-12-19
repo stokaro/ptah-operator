@@ -68,6 +68,13 @@ The refusal predicate checks the command type, exact SQL and expanded bound
 parameters, authenticated account, connection lifecycle and exact Job/Pod
 ownership. It does not grant a general SELECT or DDL exception.
 
+The probe runs the executor directly, so the reading holds what Ptah sends. A
+runner adds `wait_timeout=300` to its child's URL, and go-sql-driver sends it
+as `SET wait_timeout = 300` right after authentication, before Ptah's first
+statement. Every MySQL audit accepts that exact statement as the first command
+of an authenticated connection, once, and counts it as connection setup rather
+than as a diagnostic. Any other `SET`, or that one anywhere else, is refused.
+
 Each approval-input scenario uses a new account scoped to its database. Its
 audit starts before the migration exists and includes all traffic from that
 account or any identified migration Pod address, including attempts to change

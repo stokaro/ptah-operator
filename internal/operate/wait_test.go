@@ -1229,6 +1229,26 @@ func TestWaitTargets(t *testing.T) {
 			wantTimeout: true, wantMessage: "(PodContainerCreateError): Job apply-1 cannot start its Pod: the container runtime cannot create container ptah in Pod apply-1-abcde",
 		},
 		{
+			name: "applied: an Apply whose Pod is not accounted for keeps its claim, and the timeout names the Pod", target: operate.TargetApplied,
+			docs: func(f operate.Family) []doc {
+				// reportPodAdmission once more: the Pod has not been Ready for
+				// five minutes, and the Lease stays held.
+				conditionType := operatorv1alpha1.ConditionReady
+				if f == operate.FamilyMigration {
+					conditionType = operatorv1alpha1.ConditionMigrationProgressing
+				}
+				return []doc{
+					{phase: "AwaitingApproval", observedAt: at(0)},
+					{
+						phase: "Applying", operation: "Apply", observedAt: at(0),
+						conditions: []metav1.Condition{condition(conditionType, metav1.ConditionFalse, "ApplyUnaccounted",
+							"Pod apply-1-x of Job apply-1 on node worker-2 has not been Ready since 2026-01-01T00:00:00Z", 3)},
+					},
+				}
+			},
+			wantTimeout: true, wantMessage: `(ApplyUnaccounted): Pod apply-1-x of Job apply-1 on node worker-2 has not been Ready since`,
+		},
+		{
 			name: "applied: a migration Apply waiting for the database lock keeps its claim, and the timeout says so", target: operate.TargetApplied,
 			only: operate.FamilyMigration,
 			docs: func(operate.Family) []doc {

@@ -133,7 +133,8 @@ func TestResolveCredentialFilesRefusesByNameNeverByContent(t *testing.T) {
 
 // The value the runner reads from a file is a value the Redactor holds: the
 // child's output is redacted of it, and the child receives it in its
-// environment and nowhere else.
+// environment and nowhere else. The target URL reaches the child as the file
+// holds it, with the session bounds after its own parameters.
 func TestRunRedactsACredentialReadFromAFile(t *testing.T) {
 	t.Parallel()
 
@@ -175,7 +176,9 @@ func TestRunRedactsACredentialReadFromAFile(t *testing.T) {
 		}
 	}
 	values := environmentMap(child.Env)
-	for name, want := range map[string]string{EnvDatabaseURL: databaseURL, EnvDevelopmentDatabaseURL: devURL, EnvOCIPassword: registryPassword} {
+	boundedURL := databaseURL + "&tcp_keepalives_idle=60&tcp_keepalives_interval=10&tcp_keepalives_count=6" +
+		"&tcp_user_timeout=120000&client_connection_check_interval=10000"
+	for name, want := range map[string]string{EnvDatabaseURL: boundedURL, EnvDevelopmentDatabaseURL: devURL, EnvOCIPassword: registryPassword} {
 		if values[name] != want {
 			t.Fatalf("the child's %s = %q, want what its file holds", name, values[name])
 		}
