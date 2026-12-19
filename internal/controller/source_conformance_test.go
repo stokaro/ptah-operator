@@ -534,6 +534,23 @@ func (r *conformanceRun) refusal() string {
 	return ""
 }
 
+// requireViewNamesTheFailure holds kubectl ptah's reading of the stored
+// resource to the failure the manager recorded: the plugin reads the same
+// conditions, and its Source failure line carries the same message. A
+// refusal the manager's own read returned is recorded nowhere, so there is
+// nothing for the plugin to read.
+func (r *conformanceRun) requireViewNamesTheFailure() {
+	r.t.Helper()
+	recorded := r.world.recorded().failure
+	if recorded == nil {
+		return
+	}
+	if got := r.world.sourceFailure(); got == nil || got.Message != recorded.Message {
+		r.t.Fatalf("kubectl ptah reads the source failure as %#v; the manager recorded %s: %s", got, recorded.Reason, recorded.Message)
+	}
+	r.t.Logf("kubectl ptah names the failure on %s", r.world.sourceFailure().Condition)
+}
+
 // requireRefusal holds what refused the read to the code and the words the
 // kind's entry names.
 func requireRefusal(t *testing.T, got string, want expectedRefusal) {
@@ -613,6 +630,7 @@ func runRefusedReadKeepsLastGood(t *testing.T, r *conformanceRun, cell conforman
 	r.world.due(r.spec)
 	r.resolve()
 	requireRefusal(t, r.refusal(), cell.refusal)
+	r.requireViewNamesTheFailure()
 	// A pass or two later the manager has had the chance to go on to the
 	// read, and must not have.
 	for range 2 {
@@ -666,6 +684,7 @@ func (r *conformanceRun) requireFetchRefusedKeepsSource(cell conformanceCell, be
 	if after.failure == nil || !strings.Contains(after.failure.Message, "the "+container.name+" step exited 2") {
 		t.Fatalf("the manager recorded %#v; want the %s step named", after.failure, container.name)
 	}
+	r.requireViewNamesTheFailure()
 	if !reflect.DeepEqual(after.status, before.status) {
 		t.Fatalf("a refused fetch changed what the resource recorded of its source:\nbefore %#v\nafter  %#v", before.status, after.status)
 	}
@@ -704,6 +723,7 @@ func runBoundRecordsNothing(t *testing.T, r *conformanceRun, cell conformanceCel
 		return
 	}
 	requireRefusal(t, r.refusal(), cell.refusal)
+	r.requireViewNamesTheFailure()
 	if recorded := r.world.recorded(); recorded.revision != "" || recorded.content != "" || recorded.plan != nil {
 		t.Fatalf("a source past its bound recorded %#v", recorded)
 	}
@@ -720,6 +740,7 @@ func runPolicyBound(t *testing.T, r *conformanceRun, cell conformanceCell) {
 	r.world.due(r.spec)
 	r.resolve()
 	requireRefusal(t, r.refusal(), cell.refusal)
+	r.requireViewNamesTheFailure()
 	if recorded := r.world.recorded(); recorded.revision != "" || recorded.content != "" || recorded.plan != nil {
 		t.Fatalf("a source past the policy's bound recorded %#v", recorded)
 	}

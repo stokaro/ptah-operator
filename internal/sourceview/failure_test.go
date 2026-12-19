@@ -1,9 +1,11 @@
 package sourceview_test
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
+	"github.com/stokaro/ptah-operator/internal/sourcerefusal"
 	"github.com/stokaro/ptah-operator/internal/sourceview"
 	"github.com/stokaro/ptah-operator/internal/statusview"
 	"github.com/stokaro/ptah-operator/internal/workload"
@@ -16,9 +18,10 @@ const (
 )
 
 var (
-	stepExited    = workload.InitStepExit("fetch-git-source", 128)
-	runnerExited  = workload.InitStepExit("install-runner", 1)
-	accessRefused = workload.InitStepRefusal("fetch-s3-source", "invalid_s3_access: the S3 credential is not granted for the source's endpoint")
+	missingConfigMap = fmt.Errorf("%w: ConfigMap %q does not exist", sourcerefusal.Err, "orders-migrations").Error()
+	stepExited       = workload.InitStepExit("fetch-git-source", 128)
+	runnerExited     = workload.InitStepExit("install-runner", 1)
+	accessRefused    = workload.InitStepRefusal("fetch-s3-source", "invalid_s3_access: the S3 credential is not granted for the source's endpoint")
 )
 
 func condition(conditionType, status, reason, message string) statusview.Condition {
@@ -171,6 +174,21 @@ func TestMigrationFailureNamesTheSourcesFailure(t *testing.T) {
 			want: sourceview.Failure{Condition: "Progressing", Reason: "OperationFailed", Message: stepExited},
 		},
 		{
+			// The controller refused the source before it claimed the
+			// Resolve, and nothing was resolved before.
+			name:       "a ConfigMap refused before a claim",
+			conditions: []statusview.Condition{condition("Progressing", "False", "OperationFailed", missingConfigMap)},
+			want:       sourceview.Failure{Condition: "Progressing", Reason: "OperationFailed", Message: missingConfigMap},
+		},
+		{
+			// The source policy changed after the source resolved, and the
+			// next claim was refused.
+			name:       "a source policy that refused a later claim",
+			conditions: []statusview.Condition{condition("Progressing", "False", "OperationFailed", refusal)},
+			retained:   true,
+			want:       sourceview.Failure{Condition: "Progressing", Reason: "OperationFailed", Message: refusal, Retained: true},
+		},
+		{
 			name:       "an artifact the verification policy refused",
 			conditions: []statusview.Condition{condition("ArtifactVerified", "False", "PolicyRefused", policyRefuse)},
 			want:       sourceview.Failure{Condition: "ArtifactVerified", Reason: "PolicyRefused", Message: policyRefuse},
@@ -211,6 +229,11 @@ func TestMigrationFailureRecordsNoneWithoutASourceFailure(t *testing.T) {
 			name:       "a History read waiting for its shadow",
 			conditions: []statusview.Condition{condition("Progressing", "True", "ShadowDatabaseUnavailable", stepExited)},
 			operation:  "History",
+		},
+		{
+			// A claim refused for a reason that is not the source's.
+			name:       "a claim the controller refused for another reason",
+			conditions: []statusview.Condition{condition("Progressing", "False", "OperationFailed", "the artifact has not been resolved to a digest")},
 		},
 		{
 			name:       "a Resolve under way",

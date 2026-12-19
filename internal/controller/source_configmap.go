@@ -2,7 +2,6 @@ package controller
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -13,15 +12,14 @@ import (
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/sourcepolicy"
+	"github.com/stokaro/ptah-operator/internal/sourcerefusal"
 	"github.com/stokaro/ptah-operator/internal/sourcesnapshot"
 )
 
 // errSourceRefused marks a source that, as configured, gives nothing to plan
-// from: a missing ConfigMap or key, a path the rules refuse, a selection too
-// large for one ConfigMap, or a source its source policy refuses. Reading it
-// again changes nothing until somebody edits the source, the policy or the
-// resource, and each of those edits wakes the resource.
-var errSourceRefused = errors.New("source refused")
+// from. kubectl ptah recognizes its text in a condition message, so the
+// sentinel lives in sourcerefusal.
+var errSourceRefused = sourcerefusal.Err
 
 // configMapSource is what reading a ConfigMap source gave: the ConfigMap it
 // read, and the snapshot that now holds the selected files.

@@ -3,6 +3,7 @@ package migrationview_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
 	"github.com/stokaro/ptah-operator/internal/migrationview"
 	"github.com/stokaro/ptah-operator/internal/sourcebinding"
+	"github.com/stokaro/ptah-operator/internal/sourcerefusal"
 	"github.com/stokaro/ptah-operator/internal/workload"
 )
 
@@ -130,6 +132,43 @@ func TestRenderSaysWhyTheLastReadOfTheSourceFailed(t *testing.T) {
 			}
 			if (view.SourceFailure != nil) != (row.want != "") {
 				t.Fatalf("source failure = %+v", view.SourceFailure)
+			}
+		})
+	}
+}
+
+// A source policy that refuses the source before the next claim leaves
+// Progressing False with OperationFailed and no claim. The view prints the
+// refusal as the source's, beside the source resolved before it; a claim
+// refused for another reason prints none.
+func TestRenderSaysWhyTheSourceWasRefusedBeforeAClaim(t *testing.T) {
+	t.Parallel()
+
+	refused := fmt.Errorf("%w: the source policy refuses this source: allowedGitHosts does not name git.example.com", sourcerefusal.Err).Error()
+	for _, row := range []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{
+			name: "a source policy", message: refused,
+			want: "Source failure:       OperationFailed: " + refused + "; the source above is the one resolved before\n",
+		},
+		{name: "another reason", message: "the artifact has not been resolved to a digest"},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			migration, plan, _ := gitMigration()
+			migration.Status.ActiveOperation = nil
+			for _, conditionType := range []string{operatorv1alpha1.ConditionMigrationReady, operatorv1alpha1.ConditionMigrationProgressing} {
+				migration.Status.Conditions = append(migration.Status.Conditions, metav1.Condition{
+					Type: conditionType, Status: metav1.ConditionFalse,
+					Reason: string(operatorv1alpha1.ReasonOperationFailed), Message: row.message,
+				})
+			}
+			_, text, _ := loadAndRender(t, migration, plan)
+			if got := sourceFailureLine(text); got != row.want {
+				t.Fatalf("source failure line = %q, want %q:\n%s", got, row.want, text)
 			}
 		})
 	}

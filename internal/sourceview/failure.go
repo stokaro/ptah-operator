@@ -4,6 +4,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	operatorv1alpha1 "github.com/stokaro/ptah-operator/api/v1alpha1"
+	"github.com/stokaro/ptah-operator/internal/sourcerefusal"
 	"github.com/stokaro/ptah-operator/internal/statusview"
 	"github.com/stokaro/ptah-operator/internal/workload"
 )
@@ -74,17 +75,25 @@ func SchemaFailure(conditions []statusview.Condition) *Failure {
 // stays claimed and is tried again, and Progressing carries the failure with
 // OperationFailed. It is the source's when the operation is a Resolve, which
 // activeOperation names, or when an init container that reads the source
-// ended the Pod. retained reports that the status still holds a source
-// resolved before a Resolve that failed. A verification policy that refused an
-// OCI artifact sets ArtifactVerified to False with PolicyRefused.
+// ended the Pod. A source the controller refused before it claimed an
+// operation, such as a ConfigMap that does not exist or a source its source
+// policy refuses, sets Progressing to False with OperationFailed, and the
+// message says the source was refused. retained reports that the status
+// still holds a source resolved before. A verification policy that refused
+// an OCI artifact sets ArtifactVerified to False with PolicyRefused.
 func MigrationFailure(conditions []statusview.Condition, activeOperation string, retained bool) *Failure {
 	if progressing := statusview.Find(conditions, operatorv1alpha1.ConditionMigrationProgressing); progressing != nil &&
-		progressing.Status == string(metav1.ConditionTrue) && progressing.Reason == string(operatorv1alpha1.ReasonOperationFailed) {
-		switch {
-		case activeOperation == string(operatorv1alpha1.MigrationOperationResolve):
-			return &Failure{Condition: progressing.Type, Reason: progressing.Reason, Message: progressing.Message, Retained: retained}
-		case sourceStepFailed(progressing.Message):
-			return &Failure{Condition: progressing.Type, Reason: progressing.Reason, Message: progressing.Message}
+		progressing.Reason == string(operatorv1alpha1.ReasonOperationFailed) {
+		failure := &Failure{Condition: progressing.Type, Reason: progressing.Reason, Message: progressing.Message}
+		switch claimed := progressing.Status == string(metav1.ConditionTrue); {
+		case claimed && activeOperation == string(operatorv1alpha1.MigrationOperationResolve):
+			failure.Retained = retained
+			return failure
+		case claimed && sourceStepFailed(progressing.Message):
+			return failure
+		case !claimed && sourcerefusal.In(progressing.Message):
+			failure.Retained = retained
+			return failure
 		}
 	}
 	return refusedVerification(conditions, operatorv1alpha1.ConditionMigrationArtifactVerified)

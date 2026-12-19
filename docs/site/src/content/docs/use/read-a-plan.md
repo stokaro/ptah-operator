@@ -602,15 +602,15 @@ they do [for a schema](#source), with two differences. A migration's status
 records no requested reference, so `Source: OCI` names the reference the spec
 asks for now; when `Status for` says the status is behind the spec, the
 `Artifact` line may still be the answer to an earlier reference. And a
-migration has no `ArtifactResolved` condition: `Source failure` appears while
-a Resolve that failed is tried again, from its `Progressing` condition, while
-an operation that stopped in the step that fetches the source is, and when a
-verification policy refused the artifact. A source a source policy
-refuses before any Job starts is named by `Ready`, as every failure before a
-claim is. The `Source` line under `Last run` says which content the run
-carried out, measured against the source resolved now, so a run of an earlier
-release reads `another OCI artifact`. `-o json` carries these as
-`sourceFailure`, and as `origin` on `plan` and `lastRun`.
+migration has no `ArtifactResolved` condition. `Source failure` reads
+`Progressing`: while a Resolve that failed is tried again, while an operation
+that stopped in the step that fetches the source is, and when the controller
+refused the source before it started an operation, such as a missing
+ConfigMap or a source a source policy refuses. It also appears when a
+verification policy refused the artifact. The `Source` line under `Last run`
+says which content the run carried out, measured against the source resolved
+now, so a run of an earlier release reads `another OCI artifact`. `-o json`
+carries these as `sourceFailure`, and as `origin` on `plan` and `lastRun`.
 
 `Last run` is the most recent execution: its outcome, when it started and
 finished, the Job it ran as by name and UID, the Apply claim it ran under, the
