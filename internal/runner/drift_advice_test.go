@@ -120,6 +120,11 @@ func TestAHistoryReadAskedForAdviceRunsTheDryRunCheck(t *testing.T) {
 				if holds != (name == "check") {
 					t.Errorf("the %s child holds the shadow: %t", name, holds)
 				}
+				// The check reaches the target too, and its sessions there are
+				// bounded as every other child's are.
+				if got := environmentMap(call.Env)[EnvDatabaseURL]; got != "postgres://app:secret@db.example/app?"+postgresBounds {
+					t.Errorf("the %s child received %s=%q, want the target URL with its session bounds", name, EnvDatabaseURL, got)
+				}
 				for _, variable := range call.Env {
 					if strings.HasPrefix(variable, EnvDriftAdviceNotAfter+"=") || strings.HasPrefix(variable, EnvDriftExclude+"=") {
 						t.Errorf("the %s child holds %q", name, variable)

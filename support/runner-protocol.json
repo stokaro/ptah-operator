@@ -600,8 +600,8 @@
     },
     {
       "protocolVersion": 1,
-      "sourceDigest": "sha256:5dc0ccb73de52154d581830e7fe1b9f5473fcbcbf60af93af7affb0f621d2eb1",
-      "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded; stopped there, it is killed 45 seconds after SIGTERM, past Ptah's 30-second cleanup, or at the ordinary delay once the Pod terminates. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
+      "sourceDigest": "sha256:7f74b47804f1dc5c530011d04148f184967b0a50239d9d5407e22ef0687b1cd4",
+      "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded, its target URL bounded as every child's is; stopped there, it is killed 45 seconds after SIGTERM, past Ptah's 30-second cleanup, or at the ordinary delay once the Pod terminates. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
     }
   ]
 }

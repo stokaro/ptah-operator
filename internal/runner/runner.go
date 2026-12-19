@@ -436,8 +436,9 @@ func Run(ctx context.Context, config Config) Result {
 	}
 	spec.Env = childEnvironment(environment)
 	if config.Operation == OperationMigrationApply && inputs.ExpectedShadowDigest != "" {
-		// The one child the shadow reaches: the Apply BuildCommand passed
-		// --check-drift to, whose shadow the plan bound.
+		// The Apply BuildCommand passed --check-drift to, whose shadow the plan
+		// bound. The only other child the shadow reaches is a History read's
+		// check for the reviewer (driftAdvice).
 		spec.Env = append(spec.Env, EnvShadowDatabaseURL+"="+values[EnvShadowDatabaseURL])
 	}
 	if config.Operation == OperationApply {
