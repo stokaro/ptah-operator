@@ -12,6 +12,7 @@ Last run:             Unknown, started 2026-11-12T06:44:00Z, finished 2026-11-12
   Job:                ptah-m-apply-e2e-uncertain-postgresql-0d90463ff4ddce54, UID 33329e39-67a6-405a-8670-f45c958724c5
   Operation:          sha256:9d6eed031c255462fa7be3ebd8b1da40609e865bfc29b3ee81096fe2fc5f0bce
   Plan:               ptah-mplan-a3e24329265a76331906c4c0, fingerprint sha256:a3e24329265a76331906c4c06707257f2fb4549785c62ee286ec0491d3340325
+  Source:             OCI artifact sha256:2882b27b3b66a06768a7141e9d52073978c355e297f3734b97932778bc2217c4; no source is resolved now
   Authorized:         spec.policy.apply Always, with no approval
   Message:            dispatched Apply Job intent changed: the Job's labels or annotations are not the ones its claim builds
 

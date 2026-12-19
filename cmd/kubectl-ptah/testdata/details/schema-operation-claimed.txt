@@ -3,6 +3,8 @@ Phase:                Planning
 Ready:                False, OperationInProgress: Plan operation is in progress
 Policy:               allowDestructive false
 Source:               ConfigMap e2e-reachability-schema-source
+Revision:             ca1f2f7c-a1eb-447f-8b2a-744c5f7a849c, resourceVersion 18703
+File:                 schema.sql
 Snapshot:             ptah-src-4e3a8c461a04db069291c364
 Content:              sha256:c2716b52b9d1654f252e548a04f7a3a9700c6f85e8ce5357c8e7f4879fc85eab
 Observed:             2026-11-06T18:28:31Z

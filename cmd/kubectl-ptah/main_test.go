@@ -19,6 +19,7 @@ func TestRunUsagePath(t *testing.T) {
 	}{
 		{name: "no arguments", arguments: nil, status: exitUsage, says: "usage: kubectl ptah plan"},
 		{name: "help", arguments: []string{"--help"}, status: exitOK, says: "usage: kubectl ptah plan"},
+		{name: "help on where a source came from", arguments: []string{"--help"}, status: exitOK, says: "Each view names the source"},
 		{name: "version", arguments: []string{"--version"}, status: exitOK, says: "kubectl-ptah"},
 		{
 			name:      "another command",

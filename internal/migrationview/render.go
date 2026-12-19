@@ -67,6 +67,7 @@ func renderText(out io.Writer, view View) error {
 	for _, line := range view.Artifact.Fields() {
 		field(line.Name, line.Value)
 	}
+	field("Source failure", view.SourceFailure.Text())
 	if history := view.History; history != nil {
 		field("History read", statusview.Time(history.ObservedAt))
 		field("Current version", fmt.Sprintf("%d", history.CurrentVersion))
@@ -161,6 +162,9 @@ func renderLastRun(text *strings.Builder, run *RunView) {
 			named += ", fingerprint " + statusview.Clean(run.PlanFingerprint)
 		}
 		field("Plan", named)
+	}
+	if origin := run.Origin; origin != nil {
+		field("Source", statusview.Clean(origin.Relation))
 	}
 	if authorized := authorizationText(run.Authorization); authorized != "" {
 		field("Authorized", authorized)
@@ -392,6 +396,9 @@ func renderPlan(text *strings.Builder, plan *PlanView, approvalRequired *Conditi
 			state = "changed"
 		}
 		fmt.Fprintf(text, "  %-20s %s [%s]\n", "repeatable", statusview.Clean(planned.Identity), state)
+	}
+	if plan.Origin != nil {
+		fmt.Fprintf(text, "  computed from %s\n", statusview.Clean(plan.Origin.Relation))
 	}
 	for _, line := range statusview.DriftAdviceLines(plan.DriftAdvice, plan.CreatedAt, plan.LaterDriftAdvice) {
 		fmt.Fprintf(text, "  %s\n", line)

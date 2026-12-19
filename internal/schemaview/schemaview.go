@@ -66,6 +66,9 @@ type View struct {
 	Plan               *PlanView        `json:"plan,omitempty"`
 	Applied            *AppliedView     `json:"applied,omitempty"`
 	Conditions         []ConditionView  `json:"conditions,omitempty"`
+	// SourceFailure is why the last read or verification of the source
+	// failed, while the conditions say it did.
+	SourceFailure *sourceview.Failure `json:"sourceFailure,omitempty"`
 	// Approvals are the newest PtahSchemaApprovals that name this schema, by
 	// name and UID. It is absent when they could not be listed, and then
 	// ApprovalsUnreadable says why: no list is not an empty list.
@@ -92,7 +95,8 @@ type PolicyView struct {
 type ApprovalView = statusview.Approval
 
 // SourceView is the resolved, credential-free source binding: an OCI
-// artifact, a ConfigMap and its snapshot, or a Git commit.
+// artifact, a ConfigMap and its snapshot, a Git commit, an HTTPS download or
+// an S3 object.
 type SourceView = sourceview.View
 
 // ObservationView is what the last drift read found.
@@ -144,6 +148,9 @@ type PlanView struct {
 	ApprovedAt       *metav1.Time `json:"approvedAt,omitempty"`
 	ApprovalName     string       `json:"approvalName,omitempty"`
 	ApprovalApprover string       `json:"approvalApprover,omitempty"`
+	// Origin is the content the plan was computed from, and whether it is
+	// the content the source resolved to now.
+	Origin *sourceview.Origin `json:"origin,omitempty"`
 }
 
 // AppliedView is what the last confirmed apply ran.
@@ -152,6 +159,10 @@ type AppliedView struct {
 	PlanFingerprint string      `json:"planFingerprint"`
 	PtahVersion     string      `json:"ptahVersion,omitempty"`
 	CompletedAt     metav1.Time `json:"completedAt"`
+	// Origin is the content the applied plan was computed from, and whether
+	// it is the content the source resolved to now. It is absent when the
+	// status records neither an artifact nor a source for the apply.
+	Origin *sourceview.Origin `json:"origin,omitempty"`
 }
 
 // ConditionView is one published condition: what it says, and when and for
@@ -202,6 +213,7 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 		Policy:             policyOf(schema.Spec.Policy),
 	}
 	view.Source = sourceview.FromSchema(schema.Status.Source)
+	view.SourceFailure = sourceview.SchemaFailure(statusview.FromConditions(schema.Status.Conditions))
 	view.Observation = observationOf(schema.Status.Target)
 	if plan := schema.Status.Plan; plan != nil {
 		view.Plan = &PlanView{
@@ -211,6 +223,7 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 			StatementCount: plan.StatementCount,
 			Destructive:    plan.Destructive,
 			CreatedAt:      plan.CreatedAt,
+			Origin:         sourceview.SchemaOrigin(schema.Status.Source, plan.ArtifactDigest, plan.Source),
 		}
 		for _, kind := range plan.PrivilegeChanges {
 			view.Plan.PrivilegeChanges = append(view.Plan.PrivilegeChanges, string(kind))
@@ -228,6 +241,7 @@ func load(ctx context.Context, reader client.Reader, namespace, name string, det
 			PlanFingerprint: applied.PlanFingerprint,
 			PtahVersion:     applied.PtahVersion,
 			CompletedAt:     applied.CompletedAt,
+			Origin:          sourceview.SchemaOrigin(schema.Status.Source, applied.ArtifactDigest, applied.Source),
 		}
 	}
 	view.Conditions = statusview.FromConditions(schema.Status.Conditions)
