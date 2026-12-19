@@ -87,12 +87,11 @@ func TestSchemaSourceProblemReadsALoadFailure(t *testing.T) {
 				"such as now() or CURRENT_DATE",
 		},
 		{
-			// Since Ptah v0.34.0 MySQL partitioning is a fault of the file,
-			// where v0.33.1 planned the table without its partitions.
-			name: "a partitioned MySQL table", fixture: "validate-partition-mysql.txt", engine: "MySQL",
-			want: "error parsing schema file: read SQL schema file /work/partition-mysql.sql:5:3: unsupported feature: " +
-				"PARTITION BY on table events: Ptah does not model MySQL or MariaDB partitioning (stokaro/ptah#6357); " +
-				"leave it out of the desired schema and manage the partitions outside Ptah",
+			// Ptah v0.41.0 plans MySQL partitioning, and a form it does not
+			// model, such as subpartitions, is a fault of the file.
+			name: "a subpartitioned MySQL table", fixture: "validate-partition-mysql.txt", engine: "MySQL",
+			want: "error parsing schema file: read SQL schema file /work/partition-mysql.sql:5:38: PARTITION BY on table " +
+				"events: unsupported feature: SUBPARTITION BY: Ptah does not model this form of MySQL or MariaDB partitioning",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {

@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_766ac2ab9b43",
-  "plan_digest": "sha256:21d5b092c9f5af3786c5e45dcb4db92adbb87620e308288a55c7bdc3b4fe3b9a",
+  "plan_name": "plan_53d115e6b51e",
+  "plan_digest": "sha256:75e186e18f84b1b4ee0ad65434bdfc6940ba72d73b0ed88a1094dc913959d163",
   "units": [
     {
       "sql": "DROP TABLE \"differs_parent\""

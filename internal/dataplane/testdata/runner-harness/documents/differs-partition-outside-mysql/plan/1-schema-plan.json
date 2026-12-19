@@ -1,5 +1,30 @@
 {
   "contract_version": 3,
   "command": "schema plan",
-  "outcome": "no-changes"
+  "outcome": "changes",
+  "plan_digest": "sha256:a6786192cf7d900b5ce7109b2c6fcbf9f58136243c0368bc9e091e52027d9aa4",
+  "plan_path": "/work/ptah-plan-output-2442668352/second.plan.json",
+  "plan": {
+    "format_version": 1,
+    "name": "plan_1d5f1be12a3d",
+    "dialect": "mysql",
+    "from_fingerprint": "sha256:0611b4167839ce7442ae1938d6a6d16ee63d8603bb825fa26e188746d91caaf6",
+    "to_fingerprint": "sha256:6d4125d11b2185f0fab6d3f884179e3cbc6fe24b9711a8b29528c0349a5c855a",
+    "scope": {
+      "kind": "schema",
+      "name": "harness_differs_partition_outside_mysql"
+    },
+    "destructive": false,
+    "statements": [
+      {
+        "transactions": [
+          "allowed"
+        ],
+        "sql": "ALTER TABLE `differs_events` REMOVE PARTITIONING",
+        "severity": "warning",
+        "reason": "the statement rewrites every row of the table into its new layout and blocks writes to it while it runs; its rows are unchanged",
+        "owned": true
+      }
+    ]
+  }
 }

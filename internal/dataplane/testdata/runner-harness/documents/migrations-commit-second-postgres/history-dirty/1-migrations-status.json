@@ -23,13 +23,14 @@
     "applied": 0,
     "total": 1,
     "error": "ERROR: insert or update on table \"child\" violates foreign key constraint \"child_parent_id_fkey\" (SQLSTATE 23503)",
-    "execution_time": 8000000,
+    "execution_time": 2000000,
     "checksum": "b04d2507b96d95c46cd8317a755c78b2a88d248b5cd20d1b04cfec2dd6289984",
-    "applied_at": "2026-11-07T17:03:00.973052Z",
+    "applied_at": "2026-12-19T18:12:07.130096Z",
     "dirty": true
   },
   "contract_version": 2,
   "command": "migrations status",
+  "dialect": "postgres",
   "migrations": [
     {
       "version": 1,
@@ -37,8 +38,8 @@
       "description": "Create",
       "checksum": "a29a6e34c6b14a1dba5b4b3d44fcc01de7651203e92dd411eb4cc1d859150f00",
       "applied_checksum": "a29a6e34c6b14a1dba5b4b3d44fcc01de7651203e92dd411eb4cc1d859150f00",
-      "applied_at": "2026-11-07T17:03:00.970995Z",
-      "execution_time_ms": 10,
+      "applied_at": "2026-12-19T18:12:07.128717Z",
+      "execution_time_ms": 8,
       "state": "applied"
     },
     {
@@ -46,8 +47,8 @@
       "version_key": "2",
       "description": "Orphan",
       "checksum": "b04d2507b96d95c46cd8317a755c78b2a88d248b5cd20d1b04cfec2dd6289984",
-      "applied_at": "2026-11-07T17:03:00.973052Z",
-      "execution_time_ms": 8,
+      "applied_at": "2026-12-19T18:12:07.130096Z",
+      "execution_time_ms": 2,
       "state": "dirty"
     }
   ],

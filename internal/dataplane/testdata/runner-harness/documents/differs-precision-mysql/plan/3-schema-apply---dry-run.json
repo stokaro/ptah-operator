@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_fb965f7ac5f7",
-  "plan_digest": "sha256:598ad70b479b15c68342cc9db057b479ce98d9a1e27a113a2d77e666847c05a2",
+  "plan_name": "plan_46d80c4d6f0d",
+  "plan_digest": "sha256:3e907eb1f6b522360b326c5d3565a9009b2b847a9dfe763fb10aab9a966e784d",
   "units": [
     {
       "sql": "ALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL"

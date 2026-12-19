@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_bf7de2b41eed",
-  "plan_digest": "sha256:efa58a732e8a26390679640dc1e3325f7a5d3826c043fa1f666df5ce16bbc62a",
+  "plan_name": "plan_5f3dace4a1d7",
+  "plan_digest": "sha256:6896b5b3f12294f92589a6d207ee28f9473d599cb9bcc2703fc3dc51b31171dd",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"differs_events\" ATTACH PARTITION \"public\".\"differs_loose\" FOR VALUES FROM ('2030-01-01') TO ('2031-01-01')"

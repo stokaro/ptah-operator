@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "mysql",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -45,9 +46,9 @@
       "total": 1,
       "error": "failed to execute migration SQL: SQL execution failed: Error 1062 (23000): Duplicate entry 'row-value@example.com' for key 'orders.orders_one_per_customer'\nSQL: CREATE UNIQUE INDEX orders_one_per_customer ON orders (customer_email)",
       "error_stmt": "CREATE UNIQUE INDEX orders_one_per_customer ON orders (customer_email)",
-      "execution_time": 6000000,
+      "execution_time": 14000000,
       "checksum": "a4b1d996525f9948a5da288631d84a28b38b16bbc2c0e90f4f3b2043063d92cf",
-      "applied_at": "2026-11-14T16:40:56Z",
+      "applied_at": "2026-12-19T18:16:07Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -57,8 +58,8 @@
         "version_key": "1",
         "description": "Change",
         "checksum": "a4b1d996525f9948a5da288631d84a28b38b16bbc2c0e90f4f3b2043063d92cf",
-        "applied_at": "2026-11-14T16:40:56Z",
-        "execution_time_ms": 6,
+        "applied_at": "2026-12-19T18:16:07Z",
+        "execution_time_ms": 14,
         "state": "dirty"
       }
     ],

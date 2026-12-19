@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_2945b2e83da6",
-  "plan_digest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+  "plan_name": "plan_617cb4ca09e9",
+  "plan_digest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
   "units": [
     {
       "sql": "CREATE TABLE `e2e_order_parent` (\n  `id` bigint PRIMARY KEY\n)"

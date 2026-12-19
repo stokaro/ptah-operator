@@ -1,0 +1,16 @@
+{
+  "contract_version": 4,
+  "command": "schema apply",
+  "outcome": "applied",
+  "plan_name": "plan_1d5f1be12a3d",
+  "plan_digest": "sha256:a6786192cf7d900b5ce7109b2c6fcbf9f58136243c0368bc9e091e52027d9aa4",
+  "units": [
+    {
+      "sql": "ALTER TABLE `differs_events` REMOVE PARTITIONING"
+    }
+  ],
+  "apply_log": {
+    "written": 2,
+    "run_reference": "sha256:9d6d8a0a1dd1369746ab5c3a3ae9e290eb894a7a028caa1f6f0d12d1a0579b9c"
+  }
+}

@@ -2,14 +2,14 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:4c77dbdc2af585d9be37ad4c7342ca5270a34811b7e01fe585aaabe9ef4be14e",
-  "plan_path": "/work/ptah-plan-output-4035439193/first.plan.json",
+  "plan_digest": "sha256:b31bf36be05cfa93233fc0d60aefdedc24f05dc4c8d523ada709e83295ed820d",
+  "plan_path": "/work/ptah-plan-output-2490657390/first.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_98426a1dacb6",
+    "name": "plan_9afb445b221c",
     "dialect": "postgres",
     "from_fingerprint": "sha256:5c3421b7f07c92e133f6a235203a4dda54e6796fe479c14c8eb62ec55ddadcda",
-    "to_fingerprint": "sha256:5a8914ed2ebfd832a90171b2ead8469c92a7244ec9cd84fcbf46476de1ff5c1f",
+    "to_fingerprint": "sha256:9743d52f85d17606b996ed30726d1e6089fdaa6fb1fb6b3e615055f3ffb253c3",
     "scope": {
       "kind": "realm"
     },
@@ -56,6 +56,10 @@
               "exists": true,
               "properties": [
                 {
+                  "name": "owner",
+                  "value": "postgres"
+                },
+                {
                   "name": "security_barrier",
                   "value": false
                 },
@@ -96,6 +100,10 @@
             "before_plan": {
               "exists": true,
               "properties": [
+                {
+                  "name": "owner",
+                  "value": "postgres"
+                },
                 {
                   "name": "security_barrier",
                   "value": false
@@ -138,6 +146,10 @@
               "exists": true,
               "properties": [
                 {
+                  "name": "owner",
+                  "value": "postgres"
+                },
+                {
                   "name": "security_barrier",
                   "value": false
                 },
@@ -178,6 +190,10 @@
             "before_plan": {
               "exists": true,
               "properties": [
+                {
+                  "name": "owner",
+                  "value": "postgres"
+                },
                 {
                   "name": "security_barrier",
                   "value": false

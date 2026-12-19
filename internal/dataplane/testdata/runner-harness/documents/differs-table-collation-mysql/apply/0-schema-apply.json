@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_bc82dddd9c53",
-  "plan_digest": "sha256:f62820752bdc157fe62fb06d10a9cff9c2742ee041750a55b803add23b62a8d2",
+  "plan_name": "plan_cc4eca145ff8",
+  "plan_digest": "sha256:2fae4b3c239f7ad42f3cc5205b21fdee4ea8af0d217fa3c46ed4f0512b0d1e43",
   "units": [
     {
       "sql": "ALTER TABLE `differs_notes` COLLATE utf8mb4_bin, MODIFY COLUMN `body` varchar(64) NOT NULL"

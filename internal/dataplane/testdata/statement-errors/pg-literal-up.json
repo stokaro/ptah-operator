@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -44,9 +45,9 @@
       "total": 1,
       "error": "failed to execute migration SQL: SQL execution failed: ERROR: invalid input syntax for type integer: \"declared-literal-in-plan\" (SQLSTATE 22P02)\nSQL: INSERT INTO items (id, qty) VALUES (1, 'declared-literal-in-plan')",
       "error_stmt": "INSERT INTO items (id, qty) VALUES (1, 'declared-literal-in-plan')",
-      "execution_time": 3000000,
+      "execution_time": 2000000,
       "checksum": "a735b3a85a56b8ed7288cad387b50a0d67c9b59966bece592639d8bb14dbae5d",
-      "applied_at": "2026-11-14T16:40:37.266143Z",
+      "applied_at": "2026-12-19T18:15:18.37706Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -56,8 +57,8 @@
         "version_key": "1",
         "description": "Change",
         "checksum": "a735b3a85a56b8ed7288cad387b50a0d67c9b59966bece592639d8bb14dbae5d",
-        "applied_at": "2026-11-14T16:40:37.266143Z",
-        "execution_time_ms": 3,
+        "applied_at": "2026-12-19T18:15:18.37706Z",
+        "execution_time_ms": 2,
         "state": "dirty"
       }
     ],

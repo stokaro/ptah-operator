@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_f280d6df03b0",
-  "plan_digest": "sha256:bcd87ed696c734a864599a17012fc3ca808c6b15b9bc6736cad17cb5e7bc0c2d",
+  "plan_name": "plan_39144b240937",
+  "plan_digest": "sha256:2146f0800e0c972ee2b220f8632496595bc631bfd24130c16aed5c6c7048f275",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"differs_items\" ALTER COLUMN \"id\" DROP DEFAULT"

@@ -54,10 +54,10 @@
           {
             "column_name": "qty",
             "changes": {
-              "type": "text -\u003e integer"
+              "type": "bigint -\u003e integer"
             },
             "type_narrows": true,
-            "previous_type": "text"
+            "previous_type": "bigint"
           }
         ],
         "constraints_added": null,

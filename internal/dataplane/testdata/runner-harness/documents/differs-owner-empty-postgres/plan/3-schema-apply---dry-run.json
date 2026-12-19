@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_9f731e78cc99",
-  "plan_digest": "sha256:96cddadb4875b8d6bb061e433b2f38c5702a729e3658dfa605cad73683462063",
+  "plan_name": "plan_551747f8119f",
+  "plan_digest": "sha256:a3a3b45072e7c0738539ab21692bf63fa9ba63a8080257d7e252b47853347770",
   "units": [
     {
       "sql": "CREATE TABLE \"public\".\"differs_owned\" (\n  \"id\" integer PRIMARY KEY NOT NULL\n)"

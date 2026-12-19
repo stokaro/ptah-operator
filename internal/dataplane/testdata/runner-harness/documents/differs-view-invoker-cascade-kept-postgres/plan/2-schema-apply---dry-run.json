@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_98426a1dacb6",
-  "plan_digest": "sha256:4c77dbdc2af585d9be37ad4c7342ca5270a34811b7e01fe585aaabe9ef4be14e",
+  "plan_name": "plan_9afb445b221c",
+  "plan_digest": "sha256:b31bf36be05cfa93233fc0d60aefdedc24f05dc4c8d523ada709e83295ed820d",
   "units": [
     {
       "sql": "DROP POLICY \"differs_docs_member\" ON \"public\".\"differs_docs\""
@@ -34,6 +34,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "postgres"
+              },
               {
                 "name": "security_barrier",
                 "value": false
@@ -74,6 +78,10 @@
             "exists": true,
             "properties": [
               {
+                "name": "owner",
+                "value": "postgres"
+              },
+              {
                 "name": "security_barrier",
                 "value": false
               },
@@ -113,6 +121,10 @@
             "exists": true,
             "properties": [
               {
+                "name": "owner",
+                "value": "postgres"
+              },
+              {
                 "name": "security_barrier",
                 "value": false
               },
@@ -151,6 +163,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "postgres"
+              },
               {
                 "name": "security_barrier",
                 "value": false

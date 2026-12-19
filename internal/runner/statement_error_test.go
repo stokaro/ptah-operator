@@ -79,7 +79,7 @@ func TestARefusedStatementLeavesTheDatabasesAnswerInThePodLog(t *testing.T) {
 		},
 		{
 			fixture: "my-cast-apply.json", family: schema, uncertain: true,
-			want:      `Incorrect integer value: 'row-value-not-a-number' for column '` + statementTextMarker + `' at row 1`,
+			want:      `Out of range value for column '` + statementTextMarker + `' at row 1`,
 			statement: `MODIFY COLUMN`,
 		},
 		{

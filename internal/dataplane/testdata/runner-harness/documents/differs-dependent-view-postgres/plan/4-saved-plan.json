@@ -1,9 +1,9 @@
 {
   "format_version": 1,
-  "name": "plan_766ac2ab9b43",
+  "name": "plan_53d115e6b51e",
   "dialect": "postgres",
   "from_fingerprint": "sha256:c3a4afef170de158a8404dd791a9a981a21d4602be98a1b1863b182f03dac738",
-  "to_fingerprint": "sha256:a80d9d8906691e03a363deed5b2f4b2f8c4bb09a03c61128e101104274a517ac",
+  "to_fingerprint": "sha256:449f32c0bfddcf8507bb48f981ad72609122806095dd7c4df03f228dab2a4f98",
   "scope": {
     "kind": "schema",
     "name": "public"

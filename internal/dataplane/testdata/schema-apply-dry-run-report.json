@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_bae83845e83a",
-  "plan_digest": "sha256:76b2f6b54eccbab8f78964423fd8c39f9324e1b89bb94fec0dc0175bc251411f",
+  "plan_name": "plan_4165d7b103cb",
+  "plan_digest": "sha256:68d6abc6fc546e9f20ab14afae37e06e39194ba3f52c13ded0d8194c5f1f1f7c",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"e2e_widgets\" ADD COLUMN \"note\" text"

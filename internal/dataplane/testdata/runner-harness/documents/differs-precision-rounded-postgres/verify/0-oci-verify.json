@@ -1,0 +1,9 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "digest": "sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "satisfied": [
+    "require_digest_pin",
+    "artifact_types"
+  ],
+  "findings": []
+}

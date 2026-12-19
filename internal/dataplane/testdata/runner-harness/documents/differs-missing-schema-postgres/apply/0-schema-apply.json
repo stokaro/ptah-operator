@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_d57fb093d149",
-  "plan_digest": "sha256:96325e7ea917805d88850a7e865b4b1ea90d3065db89d90515b2f8ae531cc99e",
+  "plan_name": "plan_5bf7bbb79b9c",
+  "plan_digest": "sha256:bfcf435b079f944264a9013d8c6d11013d59d73edbf72c03995e3052dfe6075a",
   "units": [
     {
       "sql": "CREATE SCHEMA IF NOT EXISTS \"differs_app\""

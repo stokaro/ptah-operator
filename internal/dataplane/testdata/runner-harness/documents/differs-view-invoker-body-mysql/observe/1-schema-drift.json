@@ -64,9 +64,9 @@
       {
         "view_name": "differs_notes_view",
         "changes": {
-          "body": "select `harness_differs_view_invoker_body_mysql`.`differs_notes`.`id` AS `id`,`harness_differs_view_invoker_body_mysql`.`differs_notes`.`owner_name` AS `owner_name` from `harness_differs_view_invoker_body_mysql`.`differs_notes` -\u003e SELECT id FROM differs_notes"
+          "body": "select `differs_notes`.`id` AS `id`,`differs_notes`.`owner_name` AS `owner_name` from `differs_notes` -\u003e SELECT id FROM differs_notes"
         },
-        "previous_body": "select `harness_differs_view_invoker_body_mysql`.`differs_notes`.`id` AS `id`,`harness_differs_view_invoker_body_mysql`.`differs_notes`.`owner_name` AS `owner_name` from `harness_differs_view_invoker_body_mysql`.`differs_notes`"
+        "previous_body": "select `differs_notes`.`id` AS `id`,`differs_notes`.`owner_name` AS `owner_name` from `differs_notes`"
       }
     ],
     "materialized_views_added": null,

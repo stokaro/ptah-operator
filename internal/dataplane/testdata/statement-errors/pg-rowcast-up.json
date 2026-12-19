@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -44,9 +45,9 @@
       "total": 1,
       "error": "failed to execute migration SQL: SQL execution failed: ERROR: invalid input syntax for type integer: \"row-value-not-a-number\" (SQLSTATE 22P02)\nSQL: ALTER TABLE items ALTER COLUMN qty TYPE integer USING qty::integer",
       "error_stmt": "ALTER TABLE items ALTER COLUMN qty TYPE integer USING qty::integer",
-      "execution_time": 6000000,
+      "execution_time": 4000000,
       "checksum": "9aac794bd5b66cc61e455ab8df652abac917f078367cbfceddc5250a4740c54d",
-      "applied_at": "2026-11-14T16:41:13.060576Z",
+      "applied_at": "2026-12-19T18:16:25.4045Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -56,8 +57,8 @@
         "version_key": "1",
         "description": "Change",
         "checksum": "9aac794bd5b66cc61e455ab8df652abac917f078367cbfceddc5250a4740c54d",
-        "applied_at": "2026-11-14T16:41:13.060576Z",
-        "execution_time_ms": 6,
+        "applied_at": "2026-12-19T18:16:25.4045Z",
+        "execution_time_ms": 4,
         "state": "dirty"
       }
     ],

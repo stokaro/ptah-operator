@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "refused",
-  "plan_name": "plan_c09323e14b53",
-  "plan_digest": "sha256:3e9f015b4f0279de851bfa582bc7739925d382e7e8b02ced9253847049ab919e",
+  "plan_name": "plan_e52018c66df1",
+  "plan_digest": "sha256:2039d091c62e0fa405363520d550b2f2d6a0a3daafa717b96a4df5bd7db8cdf3",
   "units": [
     {
       "sql": "ALTER VIEW \"public\".\"differs_notes_view\" OWNER TO \"harness_view_outsider\""

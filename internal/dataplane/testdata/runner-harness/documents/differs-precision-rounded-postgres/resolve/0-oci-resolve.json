@@ -1,0 +1,7 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres:v1",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "digest": "sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 813
+}

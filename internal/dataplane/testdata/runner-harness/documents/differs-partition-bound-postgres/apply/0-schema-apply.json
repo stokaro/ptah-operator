@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_bfc9a69e922f",
-  "plan_digest": "sha256:acefd062348c0702f06ada6c6034266af6d197c5ac358e4c417bcaa405e4b188",
+  "plan_name": "plan_45f6315a5002",
+  "plan_digest": "sha256:3055b75a6ad8fbdb5dd2ea9f8ab68f839dd3022694d990b25dbb1be96c49c255",
   "units": [
     {
       "sql": "ALTER TABLE \"public\".\"differs_events\" DETACH PARTITION \"public\".\"differs_e1\""

@@ -9,8 +9,10 @@ import (
 )
 
 // capturedHistory is a `migrations status` document the pinned Ptah image
-// printed for the runner harness, against PostgreSQL or MySQL. Neither names a
-// dialect, which is why the history read is held to the URL's.
+// printed for the runner harness, against PostgreSQL or MySQL. Each names the
+// dialect of the server it connected to, engine itself. The runner does not
+// read it: the engine check comes before the child runs, so it holds the URL's
+// family.
 func capturedHistory(t *testing.T, engine string) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("..", "dataplane", "testdata", "runner-harness", "documents",
@@ -18,8 +20,8 @@ func capturedHistory(t *testing.T, engine string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(data), "dialect") {
-		t.Fatalf("the %s capture names a dialect, so the history read can be held to the server's own", engine)
+	if !strings.Contains(string(data), `"dialect": "`+engine+`"`) {
+		t.Fatalf("the %s capture names no dialect %q:\n%s", engine, engine, data)
 	}
 	return string(data)
 }

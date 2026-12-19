@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_e110dd9d2ada",
-  "plan_digest": "sha256:cba00c2391347b031fe3baeef85e64a5e6a3976b7f523bb343a05f5097ea0d41",
+  "plan_name": "plan_9ba6e6300c51",
+  "plan_digest": "sha256:039ed64d94749da7efdd327386d837e97fb92761fde6427d48d6eefa4e98b86e",
   "units": [
     {
       "sql": "-- POSTGRES: table option ENGINE=InnoDB is not supported by this target; skipped.\nCREATE TABLE \"public\".\"differs_omitted\" (\n  \"id\" bigint PRIMARY KEY NOT NULL,\n  \"name\" varchar(20)\n)"

@@ -1,9 +1,9 @@
 {
   "format_version": 1,
-  "name": "plan_555a5cbdf944",
+  "name": "plan_da5a62347bb5",
   "dialect": "postgres",
   "from_fingerprint": "sha256:3d38b78b6480fc984e1ebc9b9b8b5d7e090a4a4587101eb2871a7c51d6937eb6",
-  "to_fingerprint": "sha256:a4a799af4d205a929adca2c3d12faa70579a0975c5334b67950e19d66e7b959f",
+  "to_fingerprint": "sha256:89eb03a38b93726c53be112f5eb9e9680b3b193957d8d32c0b11d3b1ae4c8311",
   "scope": {
     "kind": "realm"
   },
@@ -40,6 +40,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "postgres"
+              },
               {
                 "name": "security_barrier",
                 "value": false

@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_ba91614b1962",
-  "plan_digest": "sha256:bee5cd655b25c719343ff092f214a395c74acb6e25ef37a1d5d02e47368637f4",
+  "plan_name": "plan_aa65f75440d6",
+  "plan_digest": "sha256:011ea31b2e5ce01b9d5e3661f7def808f7ad2834e33783e76e1e10c016c3961a",
   "units": [
     {
       "sql": "CREATE POLICY \"e2e_policy_notes_owner\" ON \"public\".\"e2e_policy_notes\"\n    USING (owner_name = current_user)"

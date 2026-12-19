@@ -2,14 +2,14 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:1183fee282edf0ff557bc836977b31d925e8787941bf4f0a912f4d2e169f8a14",
-  "plan_path": "/work/ptah-plan-output-2640931040/first.plan.json",
+  "plan_digest": "sha256:0422f680de96f99cd4a69c378ea6d436dfbff323c2fc6552bef455896d47ff89",
+  "plan_path": "/work/ptah-plan-output-2029071220/first.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_783fb22f0046",
+    "name": "plan_b78921c61f24",
     "dialect": "mysql",
-    "from_fingerprint": "sha256:4e157de6b28eec1902d6b346e8147982c71ff2a151525db7dc9a50802aa77b93",
-    "to_fingerprint": "sha256:b1494a72f7142f032938409d780ef5b9a06ac04f4caaace65056d012eedbbbaa",
+    "from_fingerprint": "sha256:64e0f9e0e4c717988cbb93178dfe7bb37d5fa5089fdf47aaff7d6061a647d41d",
+    "to_fingerprint": "sha256:e4a01178ac40ee4c7df7dd447b8b302d23cb67c437b6b53bd72d013389b47bff",
     "scope": {
       "kind": "schema",
       "name": "harness_differs_column_charset_mysql"

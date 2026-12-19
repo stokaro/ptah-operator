@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_72794c4934f5",
-  "plan_digest": "sha256:72a92dd17bbe15ac89280c899fd71f0c6bca66304773c74784ae9f2c6e15b88f",
+  "plan_name": "plan_38e218d2effb",
+  "plan_digest": "sha256:8aa521ad1d824daff0a3e0d7f9e32089348a92dbf30c51b2cd51ea2ade305be6",
   "units": [
     {
       "sql": "ALTER TABLE `differs_notes` CHARSET utf8mb4, COLLATE utf8mb4_0900_ai_ci, MODIFY COLUMN `body` varchar(64) NOT NULL"

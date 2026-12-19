@@ -1,9 +1,9 @@
 {
   "format_version": 1,
-  "name": "plan_0dfadb020e74",
+  "name": "plan_09c819d3150f",
   "dialect": "mysql",
-  "from_fingerprint": "sha256:58747d936f5f2b2c82f40a2746d41e4ccb3cf1b1870800902bc644076b1a6d05",
-  "to_fingerprint": "sha256:9cb233a236bd1aa71217d41d767255dbb6ef79563db50c2ebfa4e9c277d79c2f",
+  "from_fingerprint": "sha256:73493e37a262a3f60a57c24c57ffd5570d79c993790a771d414e16388a07ab5e",
+  "to_fingerprint": "sha256:82a36c4b803eeb4eb3fb1e33e678cff56c706db912218a95df42df74e4ff4afc",
   "scope": {
     "kind": "schema",
     "name": "harness_differs_omitted_fillfactor_mysql"
