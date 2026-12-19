@@ -607,6 +607,11 @@
       "protocolVersion": 1,
       "sourceDigest": "sha256:b9dff3659f22d564ee4c2f48f4b837a12a3852ffbb88504dff6e22a03c36eb34",
       "reason": "A History Job given PTAH_DRIFT_ADVICE_NOT_AFTER runs Ptah's drift check for the plan's reviewer after its status read (#1094), when it holds a shadow and something is pending: migrations up --dry-run --check-drift with the shadow and --drift-exclude= for each selector of PTAH_DRIFT_EXCLUDE, which that Job now carries. A dry run takes no lock and runs no migration. The child is bounded by that instant, its stderr discarded, its target URL bounded as every child's is; stopped there, it is killed 45 seconds after SIGTERM, past Ptah's 30-second cleanup, or at the ordinary delay once the Pod terminates. The History frame gains driftAdvice, admitted only beside a history, a shadow identity and no error: the check's summary, or timed_out, failed or history_moved. Nothing the check meets fails the read. The variable on another operation is invalid_configuration. An older manager meets none of it: its Jobs run its own runner. Protocol 1 stays."
+    },
+    {
+      "protocolVersion": 1,
+      "sourceDigest": "sha256:c48466c3b8c30b7e62fe381accea10214e4ad9939a3672f0dd9e40ca30ac456f",
+      "reason": "Run Ptah v0.44.0. The closed drift vocabulary gains the four categories it adds, removals_blocked, constraints_disabled, denies_added and denies_removed, in a drift report and in a result frame, and a manager that predates them refuses a report or a frame that carries one, which is the refusal a version mismatch would give. A saved plan may list roundings, which the runner checks and carries as Ptah wrote them, and a plan that records value_rounding_allowed, which the runner never asks for, is refused as invalid_plan_output. The refusal codes rounded-values and moved-table are named, and reach the frame as plan_refused or apply_refused with the code, as every other code does. The commands, the frame fields and their shape are as they were, so protocol 1 stays."
     }
   ]
 }
