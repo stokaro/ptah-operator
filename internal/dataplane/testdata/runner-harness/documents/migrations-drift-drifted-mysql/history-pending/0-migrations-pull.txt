@@ -1,0 +1,4 @@
+Pulled oci://harness-registry:5000/migrations/migrations-drift-drifted-mysql@sha256:82cea28ab38d8f59d2d87996e94ee42163ee49920147724ac6d3723fb981abf0 to /source/migrations
+Digest: sha256:82cea28ab38d8f59d2d87996e94ee42163ee49920147724ac6d3723fb981abf0
+Format: auto
+Not validated: the next command that reads the directory reports what it cannot read.

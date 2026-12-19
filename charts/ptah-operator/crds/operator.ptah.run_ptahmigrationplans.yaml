@@ -4,8 +4,8 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "28"
-    operator.ptah.run/crd-schema-digest: "sha256:5a782493abf88a597c892afed091423c2a9bf8774d12b10778c75103a56a9947"
+    operator.ptah.run/crd-schema-version: "29"
+    operator.ptah.run/crd-schema-digest: "sha256:b7a9c020944a2e9f98081c1282c04bdfab4851bfcfc7689ec8bcd6843f1f9a60"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahmigrationplans.operator.ptah.run
 spec:
@@ -26,6 +26,9 @@ spec:
     - jsonPath: .spec.currentVersion
       name: From
       type: integer
+    - jsonPath: .spec.driftAdvice.outcome
+      name: Drift
+      type: string
     - jsonPath: .metadata.creationTimestamp
       name: Age
       type: date
@@ -69,6 +72,63 @@ spec:
                 format: int64
                 minimum: 0
                 type: integer
+              driftAdvice:
+                properties:
+                  checkReason:
+                    maxLength: 64
+                    pattern: ^[a-z][a-z0-9_-]*$
+                    type: string
+                  checkStage:
+                    maxLength: 64
+                    pattern: ^[a-z][a-z0-9_-]*$
+                    type: string
+                  findings:
+                    format: int32
+                    maximum: 1048576
+                    minimum: 1
+                    type: integer
+                  outcome:
+                    enum:
+                    - Clean
+                    - Drifted
+                    - NotChecked
+                    type: string
+                  reason:
+                    enum:
+                    - NotRequested
+                    - TimedOut
+                    - CheckFailed
+                    - HistoryMoved
+                    - ShadowDatabaseUnavailable
+                    - DriftCheckUnsupported
+                    type: string
+                  replayed:
+                    format: int32
+                    maximum: 1048576
+                    minimum: 1
+                    type: integer
+                  replayedRepeatables:
+                    format: int32
+                    maximum: 1048576
+                    minimum: 1
+                    type: integer
+                required:
+                - outcome
+                type: object
+                x-kubernetes-validations:
+                - message: reason is set exactly when outcome is NotChecked
+                  rule: (self.outcome == 'NotChecked') == has(self.reason)
+                - message: a Drifted check found at least one difference
+                  rule: self.outcome != 'Drifted' || (has(self.findings) && self.findings
+                    > 0)
+                - message: checkStage and checkReason are set exactly when reason
+                    is ShadowDatabaseUnavailable or DriftCheckUnsupported
+                  rule: (has(self.reason) && (self.reason == 'ShadowDatabaseUnavailable'
+                    || self.reason == 'DriftCheckUnsupported')) == (has(self.checkStage)
+                    && has(self.checkReason))
+                - message: findings are counted only by a Drifted check or one Ptah
+                    could not decide
+                  rule: self.outcome == 'Drifted' || has(self.checkStage) || !has(self.findings)
               executionBindingID:
                 pattern: ^v1-[0-9a-f]{32}$
                 type: string
@@ -227,6 +287,9 @@ spec:
                 && has(self.verificationPolicyDigest) && !has(self.source)) : (has(self.source)
                 && !has(self.artifactDigest) && !has(self.verificationPolicyUID) &&
                 !has(self.verificationPolicyDigest))'
+            - message: driftAdvice needs the shadowIdentityDigest of the shadow database
+                the check replayed into
+              rule: '!has(self.driftAdvice) || has(self.shadowIdentityDigest)'
           status:
             properties:
               conditions:

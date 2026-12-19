@@ -1,6 +1,7 @@
 package workload
 
 import (
+	"cmp"
 	"encoding/json"
 	"reflect"
 	"slices"
@@ -357,11 +358,12 @@ func TestBuildMigrationApplyCarriesTheRepeatableMigrations(t *testing.T) {
 	}
 }
 
-// What a drift check leaves out reaches the Apply that runs the check, and no
-// other Job: the history read mounts the shadow and checks nothing. The list
-// travels as a set, so two orders of it build one Job, and a check that leaves
-// nothing out builds the Job it built before the list existed.
-func TestBuildMigrationCarriesTheExcludeListToTheCheckedApplyAlone(t *testing.T) {
+// What a drift check leaves out reaches the Apply that runs the check, and the
+// history read whose claim asks for the check for the reviewer; a history read
+// that asks for none mounts the shadow and checks nothing. The list travels as
+// a set, so two orders of it build one Job, and a check that leaves nothing out
+// builds the Job it built before the list existed.
+func TestBuildMigrationCarriesTheExcludeListToTheJobsThatCheck(t *testing.T) {
 	t.Parallel()
 	builder := builderFixture()
 	checked := func(exclude []string) *operatorv1alpha1.PtahMigration {
@@ -403,6 +405,104 @@ func TestBuildMigrationCarriesTheExcludeListToTheCheckedApplyAlone(t *testing.T)
 	}
 	if _, carried := envMap(history)[runner.EnvDriftExclude]; carried {
 		t.Fatalf("the history read carries %s, and it runs no check", runner.EnvDriftExclude)
+	}
+	advised := migrationOperationFixture(operatorv1alpha1.MigrationOperationHistory)
+	advised.DriftAdvice = true
+	history, err = builder.BuildMigration(checked([]string{"reporting.*", "public.job_queue"}), advised, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := requireEnv(t, history, runner.EnvDriftExclude).Value; got != "public.job_queue,reporting.*" {
+		t.Fatalf("the history read that checks for the reviewer carries %s = %q, want the selectors sorted", runner.EnvDriftExclude, got)
+	}
+}
+
+// A history read whose claim asks for the drift check for the reviewer carries
+// the instant the check has to be over by, and nothing asks for the check
+// otherwise: not a claim that does not ask, not a resource that declares no
+// check, and not an operation other than the history read. The instant comes
+// from the claim and the resource's deadline, so a rebuild builds the same Job.
+func TestBuildMigrationAsksForTheDriftCheckForTheReviewerFromTheClaim(t *testing.T) {
+	t.Parallel()
+	builder := builderFixture()
+	checked := migrationFixture()
+	checked.Spec.Policy.DriftCheck = &operatorv1alpha1.MigrationDriftCheck{Shadow: operatorv1alpha1.DatabaseTargetRef{
+		URLFrom: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: "ledger-shadow"}, Key: "url"},
+	}}
+	checked.Spec.Execution.ActiveDeadlineSeconds = 900
+	advised := migrationOperationFixture(operatorv1alpha1.MigrationOperationHistory)
+	advised.DriftAdvice = true
+	job, err := builder.BuildMigration(checked, advised, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Half of 900 seconds, less the 30-second grace, after the claim.
+	want := advised.StartedAt.Add(405 * time.Second).UTC().Format(time.RFC3339Nano)
+	if got := requireEnv(t, job, runner.EnvDriftAdviceNotAfter).Value; got != want {
+		t.Fatalf("%s = %q, want %q", runner.EnvDriftAdviceNotAfter, got, want)
+	}
+	if rebuilt, err := builder.BuildMigration(checked.DeepCopy(), *advised.DeepCopy(), nil); err != nil || !reflect.DeepEqual(rebuilt.Spec, job.Spec) {
+		t.Fatalf("the rebuild of the same claim built another Job (error %v)", err)
+	}
+	unchecked := migrationFixture()
+	for name, build := range map[string]func() (*batchv1.Job, error){
+		"a claim that does not ask": func() (*batchv1.Job, error) {
+			return builder.BuildMigration(checked, migrationOperationFixture(operatorv1alpha1.MigrationOperationHistory), nil)
+		},
+		"a resource that declares no check": func() (*batchv1.Job, error) {
+			return builder.BuildMigration(unchecked, advised, nil)
+		},
+		"an Apply whose claim asks": func() (*batchv1.Job, error) {
+			apply := migrationOperationFixture(operatorv1alpha1.MigrationOperationApply)
+			apply.DriftAdvice = true
+			plan := migrationPlanFixture()
+			plan.Spec.ShadowIdentityDigest = digest('5')
+			return builder.BuildMigration(checked, apply, plan)
+		},
+	} {
+		job, err := build()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if _, carried := envMap(job)[runner.EnvDriftAdviceNotAfter]; carried {
+			t.Errorf("%s carries %s", name, runner.EnvDriftAdviceNotAfter)
+		}
+	}
+}
+
+// The check's instant follows the time a claim may first be dispatched, and a
+// check stopped there and killed only after its stop delay is over by half the
+// Job's deadline, which leaves the other half for the read's result.
+func TestDriftAdviceNotAfterLeavesHalfTheDeadline(t *testing.T) {
+	t.Parallel()
+	started := time.Date(2026, 8, 30, 12, 0, 0, 0, time.UTC)
+	retry := metav1.NewTime(started.Add(10 * time.Minute))
+	for _, row := range []struct {
+		name     string
+		retry    *metav1.Time
+		deadline int64
+		want     time.Time
+	}{
+		{name: "the default deadline", want: started.Add(405 * time.Second)},
+		{name: "a deadline of an hour", deadline: 3600, want: started.Add(1755 * time.Second)},
+		{name: "a retry dispatched later", retry: &retry, deadline: 900, want: retry.Add(405 * time.Second)},
+		{name: "a deadline too short to leave time", deadline: 30, want: started.Add(-30 * time.Second)},
+	} {
+		t.Run(row.name, func(t *testing.T) {
+			t.Parallel()
+			operation := operatorv1alpha1.MigrationOperationStatus{StartedAt: metav1.NewTime(started), RetryNotBefore: row.retry}
+			got := DriftAdviceNotAfter(operation, operatorv1alpha1.ExecutionSpec{ActiveDeadlineSeconds: row.deadline})
+			if !got.Equal(row.want) {
+				t.Fatalf("DriftAdviceNotAfter() = %s, want %s", got, row.want)
+			}
+			dispatchable, deadline := started, time.Duration(cmp.Or(row.deadline, 900))*time.Second
+			if row.retry != nil {
+				dispatchable = row.retry.Time
+			}
+			if killed := got.Add(runner.DriftAdviceStopDelay); killed.After(dispatchable.Add(deadline / 2)) {
+				t.Fatalf("a check stopped at %s is killed at %s, after half the deadline", got, killed)
+			}
+		})
 	}
 }
 

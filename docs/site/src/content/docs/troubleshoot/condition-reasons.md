@@ -305,9 +305,17 @@ Ready=False SchemaDrifted
   not answer, it already holds something (stage `claim`, reason `not_clean`),
   it is the target under another name (stage `realm-check`), or its user lacks
   what Ptah needs to empty it or to read the replayed schema back (stage
-  `re-introspect`). Check the URL the shadow Secret holds, the shadow user's
+  `re-introspect`). On MySQL and MariaDB Ptah also refuses to empty a shadow
+  while another database on its server holds a routine, a trigger or an event
+  (stage `drop-all`), and a shadow whose server's `sql_mode` differs from the
+  target's (stage `capability-check`); the Pod log names the object or the
+  mismatch. Check the URL the shadow Secret holds, the shadow user's
   privileges, and that the database is empty and belongs to this resource
-  alone.
+  alone. A shadow that holds the tables of this resource's migrations was
+  most likely left by a check that was stopped before Ptah emptied it, such as
+  a reviewer's check that reports `TimedOut`
+  ([What the reviewer sees before approving](../../use/migrations/#drift-advice)).
+  Nothing empties it for you: drop what it holds, and the next check uses it.
 
 In every case the run applied nothing and the revision table is as the plan
 read it. `Ready` and `Progressing` carry the reason, `status.lastRun` records

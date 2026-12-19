@@ -30,7 +30,36 @@ the target URL sets `client_connection_check_interval=0`. A script or alert
 that finds a failing schema read by `status.phase` `Failed` has to read the
 `ReconciliationFailed` condition or `status.activeOperation.attempt` instead:
 a read that is tried again keeps the phase of its claim.
+A migration plan may carry drift advice, so the CRD
+schema version moves from 28 to 29. Once this release's hook has updated the
+CRDs, 0.2.21's CRD hook refuses [a rollback](../../use/operations/#rollback)
+to 0.2.21, since they are newer than 0.2.21 reads. The controller-state
+version and the runner protocol are those of 0.2.21. A history read that
+0.2.21 dispatched asks for no check, and this release rebuilds the same Job for
+it.
 
+- **A migration plan shows drift before anyone approves it.** Under
+  `spec.policy.driftCheck`, a history read that can publish a new plan runs
+  `ptah migrations up --dry-run --check-drift` against the same shadow and
+  `exclude` list. The dry run takes no migration lock and runs no migration.
+  The plan records the result in `spec.driftAdvice`: `Clean`, `Drifted` with
+  a count of differences, or `NotChecked` with a reason. The advice authorizes
+  nothing, and the Apply still checks under the lock. A check that fails or
+  runs out of its bound never fails the read. A check stopped at its bound is
+  killed only 45 seconds later, after Ptah's own 30-second cleanup of the
+  shadow, and is over by half the read's Job deadline. A large shadow can
+  still hold its replay then, and the Apply's check refuses that shadow until
+  a person empties it; the `TimedOut` advice says so. A later read that finds
+  the same plan keeps its own check in the PtahMigration's
+  `status.latestDriftAdvice`, and `kubectl ptah migration` and
+  `kubectl ptah approve` print the plan's advice with the plan's `createdAt`
+  and, when it is newer, that later check with its time.
+  `kubectl get ptahmigrationplans` shows the plan's outcome in the `Drift`
+  column. Such a read replays the applied history into the shadow once more,
+  so it takes longer than a read without one. A read of a resource that
+  carries an unresolved run, or whose earlier History Job a suspension left
+  running, does not check. See
+  [What the reviewer sees before approving](../../use/migrations/#drift-advice).
 - **The runner bounds its sessions to the target.** On PostgreSQL it sets TCP
   keepalives, `tcp_user_timeout` and `client_connection_check_interval`, so a
   session whose peer is gone ends instead of holding its locks; a value the

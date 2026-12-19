@@ -347,16 +347,14 @@ func migrationDataPlane(
 			}
 			if plan.Spec.ShadowIdentityDigest != "" {
 				environment = append(environment, literalEnv(runner.EnvExpectedShadowIdentityDigest, plan.Spec.ShadowIdentityDigest))
-				// What the check leaves out reaches the Apply alone, since the
-				// history read runs no check, and as a set, so two orders of
-				// one list build one Job. A check that leaves nothing out
-				// builds the Job it built before the list existed.
-				if check := migration.Spec.Policy.DriftCheck; check != nil && len(check.Exclude) > 0 {
-					if err := schemaselector.Validate(check.Exclude); err != nil {
-						return nil, nil, nil, nil, fmt.Errorf("the drift check's exclude list: %w", err)
-					}
-					environment = append(environment,
-						literalEnv(runner.EnvDriftExclude, encodeStringArray(schemaselector.Normalize(check.Exclude))))
+				// What the check leaves out reaches the Apply that checks, and
+				// the history read that checks for the reviewer below, as a
+				// set, so two orders of one list build one Job. A check that
+				// leaves nothing out builds the Job it built before the list
+				// existed.
+				var err error
+				if environment, err = withDriftExclude(environment, migration.Spec.Policy.DriftCheck); err != nil {
+					return nil, nil, nil, nil, err
 				}
 			}
 			// Only from the claim, and only when the claim carries a name. A
@@ -373,8 +371,52 @@ func migrationDataPlane(
 				)
 			}
 		}
+		// A history read whose claim asks for the drift check for the
+		// reviewer carries the instant the check has to be over by, and what
+		// the check leaves out, from the same policy the Apply's check reads.
+		// The request comes from the claim, so a rebuild builds the same Job.
+		if operation.Type == operatorv1alpha1.MigrationOperationHistory && operation.DriftAdvice {
+			if check := migration.Spec.Policy.DriftCheck; check != nil {
+				notAfter := DriftAdviceNotAfter(operation, migration.Spec.Execution)
+				environment = append(environment, literalEnv(runner.EnvDriftAdviceNotAfter, notAfter.UTC().Format(time.RFC3339Nano)))
+				var err error
+				if environment, err = withDriftExclude(environment, check); err != nil {
+					return nil, nil, nil, nil, err
+				}
+			}
+		}
 	}
 	return environment, volumes, mounts, annotations, nil
+}
+
+// withDriftExclude adds what a drift check leaves out, as a set. A check that
+// leaves nothing out adds nothing.
+func withDriftExclude(environment []corev1.EnvVar, check *operatorv1alpha1.MigrationDriftCheck) ([]corev1.EnvVar, error) {
+	if check == nil || len(check.Exclude) == 0 {
+		return environment, nil
+	}
+	if err := schemaselector.Validate(check.Exclude); err != nil {
+		return nil, fmt.Errorf("the drift check's exclude list: %w", err)
+	}
+	return append(environment, literalEnv(runner.EnvDriftExclude, encodeStringArray(schemaselector.Normalize(check.Exclude)))), nil
+}
+
+// DriftAdviceNotAfter is the instant the drift check a history read runs for
+// the reviewer is stopped at: half the Job's deadline after the claim may
+// first be dispatched, less runner.DriftAdviceStopDelay. The Job is created no
+// earlier than that, so its deadline counts from no earlier either. A check
+// still running at the instant gets SIGTERM, and is killed if it must be by
+// half the deadline, after Ptah had its whole cleanup grace to empty the
+// shadow. Half the deadline is left for the read's result, so a check that
+// runs out of time cannot take the read with it. A deadline too short to
+// leave any time asks for a check that reports TimedOut without starting.
+func DriftAdviceNotAfter(operation operatorv1alpha1.MigrationOperationStatus, execution operatorv1alpha1.ExecutionSpec) time.Time {
+	dispatchable := operation.StartedAt.Time
+	if operation.RetryNotBefore != nil && operation.RetryNotBefore.After(dispatchable) {
+		dispatchable = operation.RetryNotBefore.Time
+	}
+	deadline := time.Duration(activeDeadlineSeconds(execution)) * time.Second
+	return dispatchable.Add(deadline/2 - runner.DriftAdviceStopDelay)
 }
 
 // MigrationSequenceDigest is fingerprint.MigrationSequenceDigest over a plan's

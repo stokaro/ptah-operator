@@ -526,6 +526,7 @@ build [`support/ptah.json`](../../support/ptah/) pins, v0.35.2 at commit
 | Plan | `ptah schema plan --output <file> --json`, twice, and the two files must be byte-identical | The same comparison, once for each file. A dev URL names the schema an unqualified file loads into, and the saved plan provisions nothing on it. |
 | Plan, then | `ptah schema apply --plan <first file> --auto-approve --json --dry-run`, with no schema file, dev URL or protected-table list in its environment | The apply's preview lock, a check that the plan still fits the target, and a return before any statement of the plan runs. On MySQL and MariaDB, where a statement names a definer, `SELECT CURRENT_USER()`, and where it names another account, `SHOW GRANTS` and, on MySQL, a read of `mysql.user` for whether that account exists. A plan with no changes stops before this step. |
 | History, for a `PtahMigration` | `ptah migrations status --migrations-dir <dir> --json` | Catalog reads that find the revision table and its engine, on MySQL the table's definition and one session variable, a `SELECT` of the revision rows, and a catalog read that asks whether the table of repeatable migrations, `schema_migrations_repeatable`, exists, which MySQL sends in a second session. Where that table exists, Ptah checks that it is its own and selects its rows, and since Ptah v0.31.0 whether each keeps a body; no acceptance database holds one. |
+| History, then, under a drift check when the read can publish a new plan | `ptah migrations up --migrations-dir <dir> --json --dry-run --check-drift`, with the shadow's URL and `--drift-exclude=` for each selector | The revision reads again, and the drift comparison's catalog reads of the live schema. The applied history replays into the shadow, which Ptah empties afterward. No migration runs. |
 
 Resolve and Verify, in either family, run `ptah oci resolve` and `ptah oci
 verify`, and open no database session. A `PtahMigration` runs no Plan Job.
@@ -540,6 +541,16 @@ and takes neither the migration lock nor the schema one, so the
 transaction. When the command fails, the runner runs it again against
 `sqlite:///:memory:` to name an unreadable migration file; that run reaches no
 database of yours. A migration read holds no Lease either.
+
+The drift check a History read runs for the reviewer is a dry run, and it
+creates nothing on the target either. Measured with the pinned image on
+PostgreSQL, it takes no migration lock, and a target without the revision table
+still has none after it. It writes only to the shadow. The runner stops it at
+its own bound with SIGTERM and kills it 45 seconds later if it is still
+running, which leaves Ptah its 30-second cleanup of the shadow and ends the
+check by half the Job's `activeDeadlineSeconds`. The read's result never
+depends on it
+([What the reviewer sees before approving](../../use/migrations/#drift-advice)).
 
 The comparison asks the server to spell some things itself. On PostgreSQL it
 creates a throwaway object in a transaction it rolls back, so a CHECK or a view

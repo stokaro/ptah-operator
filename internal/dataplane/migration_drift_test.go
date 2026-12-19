@@ -13,6 +13,14 @@ func refusedRun(check string) string {
 		`"drift_check":` + check + `,` + driftRunStatus + `}`
 }
 
+// refusedDryRun is the document `migrations up --dry-run --check-drift` prints
+// when the check stopped it: Ptah v0.35.2 reports the dry run as dry-run, and
+// says why it stopped in the error.
+func refusedDryRun(check string) string {
+	return `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"dry-run","planned":[3,4],` +
+		`"error":{"message":"m"},"drift_check":` + check + `,` + driftRunStatus + `}`
+}
+
 // A run document carries the drift check Ptah ran, and the decoder holds the
 // check to the shape each outcome has and to the run around it: a check that
 // did not come back clean stopped the run before any migration.
@@ -36,6 +44,10 @@ func TestDecodeMigrationRunHoldsTheDriftCheckToItsRun(t *testing.T) {
 			`"drift_check":{"outcome":"clean","replayed":[1,2],"replayed_repeatables":["item_names","order_totals"]},"status":{"contract_version":2,"current_version":3,"total_migrations":3,"has_pending_changes":false}}`,
 			want: &dataplane.MigrationDriftSummary{Outcome: "clean", Replayed: 2, ReplayedRepeatables: 2}},
 		{name: "no check", document: refusedRun(`null`)},
+		{name: "drifted, in a dry run", document: refusedDryRun(`{"outcome":"drifted","replayed":[1,2],"findings":[{"kind":"extra_column","object":"t.c","message":"m"}]}`),
+			want: &dataplane.MigrationDriftSummary{Outcome: "drifted", Findings: 1, Replayed: 2}},
+		{name: "unable, in a dry run", document: refusedDryRun(`{"outcome":"unable","replayed":[1,2],"stage":"claim","reason":"not_clean","message":"m"}`),
+			want: &dataplane.MigrationDriftSummary{Outcome: "unable", Stage: "claim", Reason: "not_clean", Replayed: 2}},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -54,6 +66,10 @@ func TestDecodeMigrationRunHoldsTheDriftCheckToItsRun(t *testing.T) {
 			`"drift_check":{"outcome":"drifted","findings":[{"kind":"extra_table","message":"m"}]},"status":{"contract_version":2,"current_version":3,"total_migrations":3,"has_pending_changes":false}}`},
 		{name: "an unable check beside a failed statement", document: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"failed","planned":[3],` +
 			`"failure":{"version":3,"statement":1,"statements":2},"drift_check":{"outcome":"unable","stage":"claim","reason":"not_clean"},` + driftRunStatus + `}`},
+		{name: "a drifted check beside an up-to-date run", document: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"up-to-date",` +
+			`"drift_check":{"outcome":"drifted","findings":[{"kind":"extra_table","message":"m"}]},"status":{"contract_version":2,"current_version":2,"total_migrations":2,"has_pending_changes":false}}`},
+		{name: "a drifted check beside a dry run that applied", document: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"dry-run","planned":[3],"applied":[3],` +
+			`"drift_check":{"outcome":"drifted","findings":[{"kind":"extra_table","message":"m"}]},"status":{"contract_version":2,"current_version":3,"total_migrations":3,"has_pending_changes":false}}`},
 		{name: "an outcome nobody knows", document: refusedRun(`{"outcome":"maybe"}`)},
 		{name: "a clean check with a reason", document: refusedRun(`{"outcome":"clean","stage":"claim","reason":"not_clean"}`)},
 		{name: "a drifted check with no finding", document: refusedRun(`{"outcome":"drifted"}`)},

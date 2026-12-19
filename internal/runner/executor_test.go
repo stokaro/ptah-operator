@@ -27,6 +27,11 @@ const (
 	childStopsOnTerm = "stops-on-term"
 	// childIgnoresTerm notes the signal and keeps running.
 	childIgnoresTerm = "ignores-term"
+	// childAdviceIgnoresTerm is a history read asked for the drift check:
+	// `migrations status` prints a history with migrations to run, and the
+	// dry run that follows behaves as childIgnoresTerm, as a replay still
+	// emptying its shadow does.
+	childAdviceIgnoresTerm = "advice-ignores-term"
 
 	// childPrintsEnvironment, the child's first argument, makes it print every
 	// variable it holds after environmentHeader. A variable cannot select this
@@ -57,6 +62,10 @@ func TestMain(m *testing.M) {
 }
 
 func runTestChild(mode string) int {
+	if mode == childAdviceIgnoresTerm && slices.Contains(os.Args, "status") {
+		fmt.Print(pendingHistory)
+		return 0
+	}
 	terms := make(chan os.Signal, 1)
 	signal.Notify(terms, syscall.SIGTERM)
 	if err := os.WriteFile(os.Getenv(testChildReadyEnv), []byte("ready"), 0o600); err != nil {
@@ -67,7 +76,7 @@ func runTestChild(mode string) int {
 		<-terms
 		fmt.Print(stoppedBetweenFiles)
 		return 143
-	case childIgnoresTerm:
+	case childIgnoresTerm, childAdviceIgnoresTerm:
 		<-terms
 		_ = os.WriteFile(os.Getenv(testChildTermEnv), []byte("term"), 0o600)
 		time.Sleep(time.Minute)
@@ -120,6 +129,14 @@ func (c testChild) waitReady(t *testing.T) {
 func (c testChild) sawTerm() bool {
 	_, err := os.Stat(c.term)
 	return err == nil
+}
+
+// awaitTerm returns once the child has noted SIGTERM, or after 30 seconds,
+// which the caller's own check then reports.
+func (c testChild) awaitTerm() {
+	for limit := time.Now().Add(30 * time.Second); time.Now().Before(limit) && !c.sawTerm(); {
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 type executed struct {
@@ -249,6 +266,63 @@ func TestOSExecutorKillsAChildThatIgnoresSIGTERMAfterTheDelay(t *testing.T) {
 	if result.elapsed > 20*time.Second {
 		t.Fatalf("the child outlived its stop delay by %s", result.elapsed-delay)
 	}
+}
+
+// A child stopped by its context's deadline gets the longer delay, and one
+// whose context was canceled before the deadline gets the ordinary one. An
+// abort during the longer delay cuts it to the ordinary delay from then on.
+func TestOSExecutorGivesAChildItsDeadlineStoppedTheLongerDelay(t *testing.T) {
+	t.Parallel()
+	const ordinary, longer = 200 * time.Millisecond, 6 * time.Second
+	t.Run("canceled before its deadline", func(t *testing.T) {
+		t.Parallel()
+		child := newTestChild(t, childIgnoresTerm)
+		result := executeAndCancel(t, OSExecutor{StopDelay: ordinary, DeadlineStopDelay: longer}, child)
+		if !child.sawTerm() {
+			t.Fatal("the child never received SIGTERM")
+		}
+		if result.elapsed < ordinary || result.elapsed >= longer/2 {
+			t.Fatalf("the child was killed %s after the cancel, want the ordinary %s delay", result.elapsed, ordinary)
+		}
+	})
+	t.Run("stopped by its deadline", func(t *testing.T) {
+		t.Parallel()
+		child := newTestChild(t, childIgnoresTerm)
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		started := time.Now()
+		_, err := OSExecutor{StopDelay: ordinary, DeadlineStopDelay: longer}.Execute(ctx, child.spec, newBoundedBuffer(1<<10), newBoundedBuffer(1<<10))
+		deadline, _ := ctx.Deadline()
+		if !errors.Is(err, context.DeadlineExceeded) || !child.sawTerm() {
+			t.Fatalf("Execute() error = %v, SIGTERM seen %t, want the deadline after a SIGTERM", err, child.sawTerm())
+		}
+		if elapsed := time.Since(deadline); elapsed < longer || time.Since(started) > 30*time.Second {
+			t.Fatalf("the child was killed %s after its deadline, before the longer %s delay", elapsed, longer)
+		}
+	})
+	t.Run("aborted while it stops", func(t *testing.T) {
+		t.Parallel()
+		child := newTestChild(t, childIgnoresTerm)
+		abort, aborted := context.WithCancel(context.Background())
+		defer aborted()
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		abortedAt := make(chan time.Time, 1)
+		go func() {
+			child.awaitTerm()
+			abortedAt <- time.Now()
+			aborted()
+		}()
+		_, err := OSExecutor{StopDelay: ordinary, DeadlineStopDelay: longer, Abort: abort}.Execute(ctx, child.spec,
+			newBoundedBuffer(1<<10), newBoundedBuffer(1<<10))
+		elapsed := time.Since(<-abortedAt)
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("Execute() error = %v, want the deadline", err)
+		}
+		if elapsed < ordinary || elapsed >= longer/2 {
+			t.Fatalf("the child was killed %s after the abort, want the ordinary %s delay", elapsed, ordinary)
+		}
+	})
 }
 
 // Without a delay the child is killed at once, as exec.CommandContext always
