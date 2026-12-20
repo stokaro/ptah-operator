@@ -72,6 +72,7 @@ func (r *MigrationReconciler) historyJobStillRunning(ctx context.Context, migrat
 // It carries Ptah's counts and codes and none of Ptah's text, the way a
 // condition does.
 func migrationDriftAdvice(
+	ctx context.Context,
 	migration *operatorv1alpha1.PtahMigration,
 	operation *operatorv1alpha1.MigrationOperationStatus,
 	result runner.Result,
@@ -101,6 +102,7 @@ func migrationDriftAdvice(
 		Findings:            int32(summary.Findings),            // #nosec G115 -- the frame bounds it to 1 << 20.
 		Replayed:            int32(summary.Replayed),            // #nosec G115 -- the frame bounds it to 1 << 20.
 		ReplayedRepeatables: int32(summary.ReplayedRepeatables), // #nosec G115 -- the frame bounds it to 1 << 20.
+		UnmatchedExclude:    unmatchedDriftExcludeInSpec(ctx, migration, summary.UnmatchedExclude),
 	}
 	switch summary.Outcome {
 	case dataplane.MigrationDriftClean:

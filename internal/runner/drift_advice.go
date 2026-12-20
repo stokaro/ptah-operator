@@ -162,6 +162,7 @@ func driftAdvice(
 		return notChecked(DriftAdviceHistoryMoved, "the dry run read another history than the read did")
 	}
 	check := report.DriftCheck.Summary()
+	holdDriftCheckSelectors(check, inputs, redactor, config.Diagnostics)
 	if report.Outcome != dataplane.MigrationOutcomeDryRun || check == nil ||
 		len(report.Applied) != 0 || len(report.AppliedRepeatables) != 0 || report.Failure != nil {
 		return notChecked(DriftAdviceFailed, fmt.Sprintf("the dry run reports %s with no check, or with work done", report.Outcome))

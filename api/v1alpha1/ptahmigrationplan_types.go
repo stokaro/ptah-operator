@@ -322,6 +322,19 @@ type MigrationDriftAdvice struct {
 	// +kubebuilder:validation:MaxLength=64
 	// +kubebuilder:validation:Pattern=`^[a-z][a-z0-9_-]*$`
 	CheckReason string `json:"checkReason,omitempty"`
+	// UnmatchedExclude names the policy.driftCheck.exclude selectors that
+	// matched no object in the check, in the order Ptah listed them; Ptah
+	// splits a comma-separated value into its parts and lists each part. A
+	// selector that matches nothing leaves nothing out of the comparison. A
+	// selector the spec no longer holds is left out. At most 128 selectors.
+	// Absent when every selector matched something.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=128
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$`
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
 }
 
 // PtahMigrationPlanStatus is the status subresource of a migration plan. The

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -169,6 +170,30 @@ func TestPublishIsCrashResumable(t *testing.T) {
 	}
 	if first.UID != second.UID || first.Status.PublishedChunks[0].UID != second.Status.PublishedChunks[0].UID {
 		t.Fatal("Publish() replaced an immutable object while resuming")
+	}
+}
+
+// The selectors a read lists as matching nothing change when an object
+// appears in an excluded area, and the plan does not. A later read of the same
+// plan finds the one an earlier read published, which keeps the earlier read's
+// list, as it keeps the record of the manager that published it.
+func TestPublishFindsThePlanAnotherReadsListPublished(t *testing.T) {
+	t.Parallel()
+	schema, desired, chunks := fixture(t, []byte("small exact plan"))
+	desired.Spec.UnmatchedExclude = []string{"audit_*"}
+	store := fakeStore(t, schema)
+	first, err := store.Publish(context.Background(), desired, chunks)
+	if err != nil {
+		t.Fatalf("first Publish() error = %v", err)
+	}
+	later := desired.DeepCopy()
+	later.Spec.UnmatchedExclude = nil
+	second, err := store.Publish(context.Background(), later, chunks)
+	if err != nil {
+		t.Fatalf("Publish() of the same plan with another list error = %v", err)
+	}
+	if second.UID != first.UID || !slices.Equal(second.Spec.UnmatchedExclude, []string{"audit_*"}) {
+		t.Fatalf("Publish() = UID %s with %q, want the first plan %s with its list", second.UID, second.Spec.UnmatchedExclude, first.UID)
 	}
 }
 
@@ -618,6 +643,7 @@ func TestBindingReadsEverySpecFieldTheFingerprintHolds(t *testing.T) {
 	recorded.ControllerImage = "example.invalid/manager@sha256:" + strings.Repeat("d", 64)
 	recorded.ControllerRevision = "another-revision"
 	recorded.RunnerImage = "example.invalid/operator@sha256:other"
+	recorded.UnmatchedExclude = []string{"audit.*"}
 	if got, err := Binding("schema-uid", recorded).Fingerprint(); err != nil || got != want {
 		t.Errorf("the publisher's record changed the fingerprint to %q (err %v)", got, err)
 	}

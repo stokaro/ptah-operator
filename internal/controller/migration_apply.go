@@ -482,6 +482,12 @@ type migrationRunAccount struct {
 	// History read that follows refuses on that record. Only a frame's report
 	// can say so: a termination summary carries no such fact.
 	leftDirtyRecord bool
+	// unmatchedDriftExclude is what the run's drift check listed as matching
+	// nothing, from a frame's report, less any selector the spec's
+	// policy.driftCheck.exclude does not hold; unmatchedOmitted counts what
+	// the runner's list left out.
+	unmatchedDriftExclude []string
+	unmatchedOmitted      int
 	// openedTarget is a run whose report shows it reached the database. A
 	// termination summary cannot show that, so a run read from one leaves
 	// DatabaseReachable to the history read that follows.
@@ -610,6 +616,10 @@ func (r *MigrationReconciler) reportedMigrationRun(
 	if summary := report.DriftSummary; summary.Refused() {
 		run.driftRefusal, run.message = driftRefusal(*summary)
 	}
+	if summary := report.DriftSummary; summary != nil {
+		run.unmatchedDriftExclude = unmatchedDriftExcludeInSpec(ctx, migration, summary.UnmatchedExclude)
+		run.unmatchedOmitted = summary.UnmatchedExcludeOmitted
+	}
 	return run
 }
 
@@ -711,6 +721,11 @@ func (r *MigrationReconciler) recordMigrationRun(
 	}
 	finishedAt := metav1.NewTime(r.now())
 	before := migration.DeepCopy()
+	var storedUnmatched []string
+	if migration.Status.LastRun != nil {
+		storedUnmatched = migration.Status.LastRun.UnmatchedDriftExclude
+	}
+	warnUnmatched := unmatchedExcludeChanged(storedUnmatched, run.unmatchedDriftExclude)
 	migration.Status.LastRun = &operatorv1alpha1.MigrationRunStatus{
 		Outcome:            outcome,
 		JobName:            job.Name,
@@ -723,6 +738,8 @@ func (r *MigrationReconciler) recordMigrationRun(
 		Message:            bounded(message, 1024),
 		Failure:            run.failure,
 		MigrationLog:       run.migrationLog,
+
+		UnmatchedDriftExclude: run.unmatchedDriftExclude,
 	}
 	recordMigrationRunProvenance(migration.Status.LastRun, migration, operation, reportedTarget)
 	migration.Status.Plan = nil
@@ -792,6 +809,10 @@ func (r *MigrationReconciler) recordMigrationRun(
 	}
 	r.event(migration, migrationRunEventType(outcome), "MigrationRunFinished", "%s: %s", outcome,
 		bounded(message, migrationRunEventBytes))
+	if warnUnmatched {
+		r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
+			unmatchedExcludeMessage("spec.policy.driftCheck.exclude", run.unmatchedDriftExclude, driftLeftOut(job, migration, run.unmatchedOmitted)))
+	}
 	r.observeMigrationRun(operation, outcome)
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil
 }

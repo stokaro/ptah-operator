@@ -1435,6 +1435,25 @@ type TargetStatus struct {
 	// +listType=map
 	// +listMapKey=kind
 	Inventory []ObjectInventoryStatus `json:"inventory,omitempty"`
+	// UnmatchedExclude names the spec.policy.exclude selectors that matched
+	// no object when the latest Plan that finished read the target, in the
+	// order Ptah listed them. A selector that matches nothing leaves nothing
+	// out, which is usually a name spelled another way than the database
+	// spells it. Ptah splits a comma-separated value into its parts and lists
+	// each part, so "legacy,archive" may be listed as "archive". The
+	// observation reads the raw target and passes no selector, so the Plan
+	// after it writes this list, with its verdict on drift, and an
+	// observation keeps it until then, less any selector the spec no longer
+	// holds. It holds at most 128 selectors; the Warning Event that names a
+	// new list says how many more there were. Absent when every selector
+	// matched something.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=128
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$`
+	UnmatchedExclude []string `json:"unmatchedExclude,omitempty"`
 }
 
 // ObjectInventoryStatus counts one kind of object on both sides of an

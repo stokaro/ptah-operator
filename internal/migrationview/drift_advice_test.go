@@ -3,6 +3,7 @@ package migrationview_test
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -59,7 +60,7 @@ func TestRenderShowsThePlansDriftAdvice(t *testing.T) {
 	if err := json.Unmarshal([]byte(render(t, view, migrationview.JSON)), &decoded); err != nil {
 		t.Fatal(err)
 	}
-	if advice := decoded.Plan.DriftAdvice; advice == nil || *advice != *plan.Spec.DriftAdvice {
+	if advice := decoded.Plan.DriftAdvice; advice == nil || !reflect.DeepEqual(*advice, *plan.Spec.DriftAdvice) {
 		t.Fatalf("JSON plan drift advice = %+v, want %+v", advice, plan.Spec.DriftAdvice)
 	}
 }

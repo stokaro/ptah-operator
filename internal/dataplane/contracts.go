@@ -296,6 +296,11 @@ type DriftReport struct {
 	// Inventory is absent from a Ptah that does not count, which the
 	// operator reads as a report with no inventory rather than an empty one.
 	Inventory []DriftInventoryEntry `json:"inventory,omitempty"`
+	// UnmatchedExclude names the --exclude selectors that matched no object,
+	// in Ptah's order: each a comma-separated part of a value passed, as often
+	// as the values name it. Ptah v0.44.0 writes it; the runner holds it with
+	// HoldUnmatchedExclude.
+	UnmatchedExclude []string `json:"unmatched_exclude,omitempty"`
 	// Error is present only on the failure document the command prints in
 	// place of a report, which DecodeDrift refuses and DecodeDriftFailure
 	// reads.
@@ -949,7 +954,10 @@ func conservativelyDestructiveDDL(statement, dialect string) bool {
 // partition takes fails the statement part way. So a plan that holds one needs
 // the same approval as a plan that drops something. PARTITION BY counts only
 // beside ALTER TABLE: in a CREATE TABLE it shapes a new table, and in a window
-// function it partitions a query's rows.
+// function it partitions a query's rows. The two are matched anywhere in the
+// statement, so a routine whose body holds an ALTER TABLE and a window function
+// is rated destructive too. That is deliberate: like the rule for DROP, a match
+// that is too wide asks for an approval and changes nothing else.
 func rewritesPartitioning(tokens []string) bool {
 	return hasSQLTokenSequence(tokens, "REMOVE", "PARTITIONING") ||
 		hasSQLTokenSequence(tokens, "REORGANIZE", "PARTITION") ||

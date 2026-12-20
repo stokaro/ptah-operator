@@ -1541,6 +1541,9 @@ func (r *MigrationReconciler) consumeMigrationResult(
 	// Nothing else may set them.
 	var pendingPlanReport *dataplane.MigrationStatusReport
 	var pendingDriftAdvice *operatorv1alpha1.MigrationDriftAdvice
+	// pendingAdviceOmitted counts the selectors the advice's list left out,
+	// which the Warning names.
+	var pendingAdviceOmitted int
 	switch operation.Type {
 	case operatorv1alpha1.MigrationOperationResolve:
 		if git := migration.Spec.Artifact.Git; git != nil {
@@ -1694,7 +1697,10 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		// the guard being right.
 		if migration.Status.Phase == operatorv1alpha1.MigrationPhasePlanning {
 			pendingPlanReport = result.MigrationHistory
-			pendingDriftAdvice = migrationDriftAdvice(migration, operation, result)
+			pendingDriftAdvice = migrationDriftAdvice(ctx, migration, operation, result)
+			if check := result.DriftAdvice; check != nil && check.Check != nil {
+				pendingAdviceOmitted = check.Check.UnmatchedExcludeOmitted
+			}
 		} else {
 			migration.Status.Plan = nil
 			endMigrationApprovalRequirement(migration)
@@ -1754,7 +1760,13 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		// In the write that names the plan: a plan found already published
 		// keeps the advice of the read that published it, and this read's own
 		// check would be lost.
+		var warnAdviceUnmatched bool
 		if operation.DriftAdvice && pendingDriftAdvice != nil {
+			var stored []string
+			if latest := migration.Status.LatestDriftAdvice; latest != nil {
+				stored = latest.Advice.UnmatchedExclude
+			}
+			warnAdviceUnmatched = unmatchedExcludeChanged(stored, pendingDriftAdvice.UnmatchedExclude)
 			migration.Status.LatestDriftAdvice = &operatorv1alpha1.MigrationDriftAdviceRecord{
 				CheckedAt: migration.Status.History.ObservedAt,
 				PlanName:  migration.Status.Plan.Name,
@@ -1768,6 +1780,10 @@ func (r *MigrationReconciler) consumeMigrationResult(
 		}
 		if err := r.patchMigrationStatus(ctx, planned, migration); err != nil {
 			return ctrl.Result{}, err
+		}
+		if warnAdviceUnmatched {
+			r.event(migration, corev1.EventTypeWarning, "ExcludeMatchedNothing", "%s",
+				unmatchedExcludeMessage("spec.policy.driftCheck.exclude", pendingDriftAdvice.UnmatchedExclude, driftLeftOut(job, migration, pendingAdviceOmitted)))
 		}
 	}
 	return ctrl.Result{RequeueAfter: statusPatchRequeue}, nil

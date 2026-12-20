@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -119,7 +120,7 @@ func TestAMigrationApplyBoundToAShadowRunsTheDriftCheck(t *testing.T) {
 				t.Fatalf("ShadowIdentityDigest = %q, want %q", result.ShadowIdentityDigest, expected)
 			}
 			if result.MigrationRun == nil || result.MigrationRun.DriftCheck != nil ||
-				result.MigrationRun.DriftSummary == nil || *result.MigrationRun.DriftSummary != row.want {
+				result.MigrationRun.DriftSummary == nil || !reflect.DeepEqual(*result.MigrationRun.DriftSummary, row.want) {
 				t.Fatalf("the run frames drift check %#v, want summary %+v and none of Ptah's text", result.MigrationRun, row.want)
 			}
 			if result.Uncertain {
@@ -138,7 +139,7 @@ func TestAMigrationApplyBoundToAShadowRunsTheDriftCheck(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseResultFor() error = %v", err)
 			}
-			if parsed.MigrationRun == nil || parsed.MigrationRun.DriftSummary == nil || *parsed.MigrationRun.DriftSummary != row.want {
+			if parsed.MigrationRun == nil || parsed.MigrationRun.DriftSummary == nil || !reflect.DeepEqual(*parsed.MigrationRun.DriftSummary, row.want) {
 				t.Fatalf("the manager parsed %#v, want summary %+v", parsed.MigrationRun, row.want)
 			}
 		})
@@ -557,7 +558,7 @@ func TestPtahsDriftSentenceReachesThePodLogAndNotTheFrame(t *testing.T) {
 			if !strings.Contains(log.String(), row.logged) {
 				t.Fatalf("the Pod log reads %q, want Ptah's sentence %q", log.String(), row.logged)
 			}
-			if result.MigrationRun == nil || result.MigrationRun.DriftSummary == nil || *result.MigrationRun.DriftSummary != row.want {
+			if result.MigrationRun == nil || result.MigrationRun.DriftSummary == nil || !reflect.DeepEqual(*result.MigrationRun.DriftSummary, row.want) {
 				t.Fatalf("the run frames %#v, want summary %+v", result.MigrationRun, row.want)
 			}
 			frame, err := MarshalFrame(result)
@@ -753,13 +754,14 @@ func readCapturedDriftApply(t *testing.T, row string) capturedDriftApply {
 	return capturedDriftApply{}
 }
 
-// Since v0.29.2 Ptah warns on standard error when a --drift-exclude selector
-// matched no object (stokaro/ptah#6069), and leaves its exit status and its
-// document as they were. The runner reads no standard error of a migration
-// Apply, so the warning reaches neither the frame nor the Pod log: each
+// Ptah warns on standard error when a --drift-exclude selector matched no
+// object (stokaro/ptah#6069), and lists the selector in the check's
+// unmatched_exclude. The runner reads no standard error of a migration Apply,
+// so the frame names the selector, from the document, in the run's drift
+// summary, and neither the frame nor the Pod log carries Ptah's sentence: each
 // captured run replays to the same frame and the same log with the warning and
 // without it, on the Apply that ran and on the one the drift check stopped.
-func TestAnUnmatchedDriftExcludeWarningReachesNeitherTheFrameNorThePodLog(t *testing.T) {
+func TestAnUnmatchedDriftExcludeReachesTheFrameAsItsSelectorAlone(t *testing.T) {
 	t.Parallel()
 	const (
 		selector = "-not-a-flag"
@@ -811,8 +813,10 @@ func TestAnUnmatchedDriftExcludeWarningReachesNeitherTheFrameNorThePodLog(t *tes
 				}
 				if result.MigrationRun == nil || result.MigrationRun.DriftSummary == nil ||
 					result.MigrationRun.DriftSummary.Outcome != row.summary.Outcome ||
-					result.MigrationRun.DriftSummary.Findings != row.summary.Findings {
-					t.Fatalf("the replay framed %#v, want summary %+v", result.MigrationRun, row.summary)
+					result.MigrationRun.DriftSummary.Findings != row.summary.Findings ||
+					!slices.Equal(result.MigrationRun.DriftSummary.UnmatchedExclude, []string{selector}) {
+					t.Fatalf("the replay framed %#v, want summary %+v naming %s as matching nothing",
+						result.MigrationRun, row.summary, selector)
 				}
 				frame, err := MarshalFrame(result)
 				if err != nil {

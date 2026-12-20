@@ -4,8 +4,8 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     operator.ptah.run/controller-state-version: "2"
-    operator.ptah.run/crd-schema-version: "30"
-    operator.ptah.run/crd-schema-digest: "sha256:b7a9c020944a2e9f98081c1282c04bdfab4851bfcfc7689ec8bcd6843f1f9a60"
+    operator.ptah.run/crd-schema-version: "31"
+    operator.ptah.run/crd-schema-digest: "sha256:3b4a67fdea7d0ff5cfe375894ae775fabaacd17367383cdcace115b92ba0993f"
     controller-gen.kubebuilder.io/version: v0.23.0
   name: ptahmigrationplans.operator.ptah.run
 spec:
@@ -112,6 +112,15 @@ spec:
                     maximum: 1048576
                     minimum: 1
                     type: integer
+                  unmatchedExclude:
+                    items:
+                      maxLength: 256
+                      minLength: 1
+                      pattern: ^[^\p{Z}\x00-\x20\x7f\x{0085}](?:[^\x00-\x1f\x7f]*[^\p{Z}\x00-\x20\x7f\x{0085}])?$
+                      type: string
+                    maxItems: 128
+                    type: array
+                    x-kubernetes-list-type: set
                 required:
                 - outcome
                 type: object

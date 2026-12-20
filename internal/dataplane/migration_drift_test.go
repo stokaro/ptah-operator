@@ -1,6 +1,7 @@
 package dataplane_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stokaro/ptah-operator/internal/dataplane"
@@ -48,6 +49,12 @@ func TestDecodeMigrationRunHoldsTheDriftCheckToItsRun(t *testing.T) {
 			want: &dataplane.MigrationDriftSummary{Outcome: "drifted", Findings: 1, Replayed: 2}},
 		{name: "unable, in a dry run", document: refusedDryRun(`{"outcome":"unable","replayed":[1,2],"stage":"claim","reason":"not_clean","message":"m"}`),
 			want: &dataplane.MigrationDriftSummary{Outcome: "unable", Stage: "claim", Reason: "not_clean", Replayed: 2}},
+		// Ptah lists a selector as often as the values name it. The list is a
+		// record the runner holds afterwards, so it does not decide whether
+		// the run's document is one.
+		{name: "clean, listing a selector twice", document: `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"applied","planned":[3],"applied":[3],` +
+			`"drift_check":{"outcome":"clean","replayed":[1,2],"unmatched_exclude":["archive","archive","legacy,x"]},"status":{"contract_version":2,"current_version":3,"total_migrations":3,"has_pending_changes":false}}`,
+			want: &dataplane.MigrationDriftSummary{Outcome: "clean", Replayed: 2, UnmatchedExclude: []string{"archive", "archive", "legacy,x"}}},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -56,7 +63,7 @@ func TestDecodeMigrationRunHoldsTheDriftCheckToItsRun(t *testing.T) {
 				t.Fatalf("DecodeMigrationRun() error = %v", err)
 			}
 			got := report.DriftCheck.Summary()
-			if (got == nil) != (row.want == nil) || got != nil && *got != *row.want {
+			if (got == nil) != (row.want == nil) || got != nil && !reflect.DeepEqual(*got, *row.want) {
 				t.Fatalf("summary = %+v, want %+v", got, row.want)
 			}
 		})

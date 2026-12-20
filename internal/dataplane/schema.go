@@ -393,6 +393,9 @@ type SchemaPlanReport struct {
 	// decide, and so planned nothing for. A report that plans no change and
 	// names one has not shown the database matches.
 	Undecided Undecided `json:"undecided,omitzero"`
+	// UnmatchedExclude names the --exclude selectors that matched no object,
+	// in Ptah's order, as the drift report does.
+	UnmatchedExclude []string `json:"unmatched_exclude,omitempty"`
 }
 
 // Undecided is what a comparison could not decide, as Ptah's drift and plan
