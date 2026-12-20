@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_e698f2b3a31e",
-  "plan_digest": "sha256:dcdbfa061e54af9f9bc10f23549453d712c1dedb4351f73583f9462ee2449cf3",
+  "plan_name": "plan_c7fb1b44bfee",
+  "plan_digest": "sha256:206f0b95b76529d5c66c03ac2108d12537a1ae267cffc57b51e3a5f03e386355",
   "units": [
     {
       "sql": "CREATE TABLE \"public\".\"e2e_git_items\" (\n  \"id\" bigint PRIMARY KEY NOT NULL,\n  \"name\" text NOT NULL,\n  \"sku\" text\n)"

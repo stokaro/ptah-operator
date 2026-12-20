@@ -2,14 +2,14 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:8ab3cc5e9bda3850de5b6b6716a36bb4b6dd0c5c2699f4020720a7e248f9c1c2",
-  "plan_path": "/work/ptah-plan-output-2452564102/first.plan.json",
+  "plan_digest": "sha256:38261aba7010dfe6102a3b969642d55bfd51890a9bf26c7fa29298fd81b02a73",
+  "plan_path": "/work/ptah-plan-output-1576209344/first.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_ec68fb064b34",
+    "name": "plan_d3024655c0d0",
     "dialect": "postgres",
     "from_fingerprint": "sha256:7d583e9503e1bcc1dcebe3e45f8858ffb62f8bd5f2908531b8c07ee004e3bc6b",
-    "to_fingerprint": "sha256:3be76498fe416bb55bd15cb12a18ee740bd286b70268bdfedaea53c80b44ca9c",
+    "to_fingerprint": "sha256:e96502fa1b091d8eafa6321172942f77924e7189f72d1f36f28f8ec5be8350a7",
     "scope": {
       "kind": "schema",
       "name": "public"

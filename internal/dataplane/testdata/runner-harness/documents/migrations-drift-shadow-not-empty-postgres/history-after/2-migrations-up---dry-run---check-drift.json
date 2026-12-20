@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "dry-run",
   "planned": [
@@ -39,8 +40,8 @@
         "description": "Create Widgets",
         "checksum": "2b419c169de3fadfeee8e0d89d565aa716e54c3a11acde99050c40f580f512b6",
         "applied_checksum": "2b419c169de3fadfeee8e0d89d565aa716e54c3a11acde99050c40f580f512b6",
-        "applied_at": "2026-12-19T03:38:51.264455Z",
-        "execution_time_ms": 1,
+        "applied_at": "2026-12-19T18:13:41.331906Z",
+        "execution_time_ms": 6,
         "state": "applied"
       },
       {
@@ -49,8 +50,8 @@
         "description": "Add Widget Color",
         "checksum": "7dfd4c547143d1118f4cd8946e0e7aea3d40b23c48b9ead1ecc710b2cff65afc",
         "applied_checksum": "7dfd4c547143d1118f4cd8946e0e7aea3d40b23c48b9ead1ecc710b2cff65afc",
-        "applied_at": "2026-12-19T03:38:51.265349Z",
-        "execution_time_ms": 0,
+        "applied_at": "2026-12-19T18:13:41.336489Z",
+        "execution_time_ms": 2,
         "state": "applied"
       },
       {

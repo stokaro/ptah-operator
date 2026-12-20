@@ -517,14 +517,14 @@ read from writing is the command the runner runs, one fixed command line for
 each operation, and the audit below measures what those commands send. The
 runner opens no database connection of its own; it starts Ptah with the target
 URL in its environment. The behavior below was read from the source of the Ptah
-build [`support/ptah.json`](../../support/ptah/) pins, v0.35.2 at commit
-`878d9d13`.
+build [`support/ptah.json`](../../support/ptah/) pins, v0.44.0 at commit
+`b61f2754`.
 
 | Operation | Runner command | What reaches the database |
 | --- | --- | --- |
 | Observe | `ptah schema drift --format json` | The comparison of the live schema with the desired one: catalog queries, the managed-data comparison's reads, and the probes below. |
-| Plan | `ptah schema plan --output <file> --json`, twice, and the two files must be byte-identical | The same comparison, once for each file. A dev URL names the schema an unqualified file loads into, and the saved plan provisions nothing on it. |
-| Plan, then | `ptah schema apply --plan <first file> --auto-approve --json --dry-run`, with no schema file, dev URL or protected-table list in its environment | The apply's preview lock, a check that the plan still fits the target, and a return before any statement of the plan runs. On MySQL and MariaDB, where a statement names a definer, `SELECT CURRENT_USER()`, and where it names another account, `SHOW GRANTS` and, on MySQL, a read of `mysql.user` for whether that account exists. A plan with no changes stops before this step. |
+| Plan | `ptah schema plan --output <file> --json`, twice, and the two files must be byte-identical | The same comparison, once for each file. Where the plan changes a column's type in a way that can round or cut a value, a `SELECT` that counts the rows whose value the server's own `CAST` to the declared type changes. A dev URL names the schema an unqualified file loads into, and the saved plan provisions nothing on it. |
+| Plan, then | `ptah schema apply --plan <first file> --auto-approve --json --dry-run`, with no schema file, dev URL or protected-table list in its environment | The apply's preview lock, a check that the plan still fits the target, the same count of rows for each change the plan lists under `roundings`, and a return before any statement of the plan runs. On MySQL and MariaDB, where a statement names a definer, `SELECT CURRENT_USER()`, and where it names another account, `SHOW GRANTS` and, on MySQL, a read of `mysql.user` for whether that account exists. A plan with no changes stops before this step. |
 | History, for a `PtahMigration` | `ptah migrations status --migrations-dir <dir> --json` | Catalog reads that find the revision table and its engine, on MySQL the table's definition and one session variable, a `SELECT` of the revision rows, and a catalog read that asks whether the table of repeatable migrations, `schema_migrations_repeatable`, exists, which MySQL sends in a second session. Where that table exists, Ptah checks that it is its own and selects its rows, and since Ptah v0.31.0 whether each keeps a body; no acceptance database holds one. |
 | History, then, under a drift check when the read can publish a new plan | `ptah migrations up --migrations-dir <dir> --json --dry-run --check-drift`, with the shadow's URL and `--drift-exclude=` for each selector | The revision reads again, and the drift comparison's catalog reads of the live schema. The applied history replays into the shadow, which Ptah empties afterward. No migration runs. |
 
@@ -570,10 +570,9 @@ isolated database, on PostgreSQL and on MySQL, and hold each one byte for byte
 to an exact list. For a `PtahSchema` the list is
 `test/e2e/schema-sql-contract.json`, matched by `test/e2e/schema_sql_audit.go`:
 the statements Observe, Plan and a stale Apply send for the acceptance schemas,
-captured from Ptah `1ec0b95e` and reproduced at `ff4a4368` and `878d9d13`,
-each with the operations that may send it. For History the lists are in
+captured from Ptah `b61f2754`, each with the operations that may send it. For History the lists are in
 `test/e2e/migration_sql_audit.go` and `test/e2e/migration_mysql_audit.go`, and
-what History sent at `c5fba763`, and again at `dc2decde`, `da2df4a5`, `37c98b00`, `f7c85bdc`, `90e98f6c`, `1ec0b95e`, `ff4a4368` and `878d9d13`, is
+what History sent at `b61f2754` is
 recorded in `testdata/e2e/readings/postgresql-migration-history-audit.md` and
 `mysql-migration-history-audit.md`: reads only, no table created. A statement
 from a read's Pod that its list does not hold fails the suite.

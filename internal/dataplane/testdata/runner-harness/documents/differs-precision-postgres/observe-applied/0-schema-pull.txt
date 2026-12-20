@@ -1,3 +1,3 @@
-Pulled oci://harness-registry:5000/schemas/differs-precision-postgres@sha256:3dbbffc4704ee7486c89ecaa49efed0e254d7135ec2848e978cc6b3911682092 to /source/schema.hcl, /source/managed-data.json
-Digest: sha256:3dbbffc4704ee7486c89ecaa49efed0e254d7135ec2848e978cc6b3911682092
+Pulled oci://harness-registry:5000/schemas/differs-precision-postgres@sha256:8ed5e2d6f1961c520ea7ecfba45f5cbdb3f157ec2b23a7fc8323196e44d25b61 to /source/schema.hcl, /source/managed-data.json
+Digest: sha256:8ed5e2d6f1961c520ea7ecfba45f5cbdb3f157ec2b23a7fc8323196e44d25b61
 Not parsed: the next command that reads the file reports what it cannot read.

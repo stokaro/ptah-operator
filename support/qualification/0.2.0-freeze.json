@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": "0.2.0",
-  "frozenAt": "2026-12-19T03:54:02.370868+00:00",
+  "frozenAt": "2026-12-19T22:46:01.078876+00:00",
   "profileSourceCommit": "1259f4d59343fef049307085e3ea77d2971677cb",
   "purpose": "Predeclared qualification requirements and targets. This freeze records no successful qualification run or production acceptance.",
   "decision": "Not assessed",
@@ -31,11 +31,11 @@
     },
     {
       "path": "support/ptah.json",
-      "sha256": "e45721e9584389cb25052d8c3682d8d00c0fe1ec7c72d654f278b5808fd5b7c5"
+      "sha256": "e0855406a737f76011060d4daad7203cf43c103443075a73046f9f1ff56208b9"
     },
     {
       "path": "docs/site/src/content/docs/support/databases.md",
-      "sha256": "6e702b3e87ec536f1fba618f2ddaaea9f7eb057e9c6d297214f5cbd8aeba8c9e"
+      "sha256": "94f782c0aea8843b1ea49e765758ce215e8b711b1400d3768b871fd5a7ce8c4e"
     },
     {
       "path": "support/qualification/kindnet/Dockerfile",
@@ -56,7 +56,7 @@
   ],
   "functionalMatrix": {
     "path": "support/qualification/0.2.0-functional-matrix.md",
-    "sha256": "13cf35dda938c7b6231f63934d23eee4afe1183dd2aaeff6be9c21640964e2db",
+    "sha256": "61e4885baecbeffcf5b4ba27e1a9cff0bee7bafffa8dd5e380f8bb708b933734",
     "generatedFromCommit": "a8b90b5816e9e45d6ba97a1bf006918896d892e3",
     "command": "go run ./hack/acceptancecoverage",
     "kubernetesMinors": [
@@ -82,10 +82,10 @@
     "disposition": "v0.2.21 is the published predecessor of the next candidate. The upgrade from it is walked through both releases' guides by support/qualification/probes/fresh_install.py --upgrade-from on both platforms; the synthetic transition, refusal and recovery proofs remain required."
   },
   "reassessment": "Verify these hashes before a qualification run. Preserve this freeze and the original results if a profile revision changes a target. Final artifact identities and measured acceptance results are recorded separately under issues #583 and #584.",
-  "revision": 157,
+  "revision": 158,
   "supersedes": {
-    "freezeCommit": "98a0c6341d94d5e0d636c58aabe7298c61c4a593",
-    "sha256": "23d52cefce08de09eaee59a248c9a0a510bd85cc16decd7cd8365c8ea1a67942"
+    "freezeCommit": "6efaea8a722a21662810a22d8dd8f4d6fd3c0f25",
+    "sha256": "0e657d3be16ae3625b1a143c360257d2cf48d62f2a1d1316f50ba9273a0283a0"
   },
-  "revisionReason": "The databases page gains its Session bounds section: the PostgreSQL startup parameters and the MySQL wait_timeout the runner adds to every Ptah child's URL, what each was measured to bound on PostgreSQL 17 and MySQL 8.4, what a pooler does with them, and the lock_wait_timeout recommendation for MySQL. Lines, images, evidence runs, suites, cells, platforms, the profile and its targets are unchanged."
+  "revisionReason": "Move the executor the edge row of support/ptah.json verifies from Ptah v0.35.2 to the v0.44.0 release image, and record in the edge row what v0.44.0 changes: the drift check of a migration replays each applied migration in the run's transaction mode; a type change that would round, cut or alter a stored value is refused with the code rounded-values, and a saved plan lists such changes under roundings, which the operator reads and refuses beside value_rounding_allowed; a table moved to another schema or renamed by letter case is refused with moved-table; MySQL and MariaDB partitioning is read and planned, so a table the database holds partitioned under a declaration without partitions is drift whose plan removes the partitioning; an exclusion of part of an undeclared table fails the plan, which the Plan reports as invalid_plan_output; a migration directory holding a file named like a native migration in another format is refused. The drift categories removals_blocked, constraints_disabled, denies_added and denies_removed join support/ptah-drift-categories.json and PtahSchema's status at CRD schema version 30. The drift-replay and partitioning limitations of the edge row and of the released rows that carry them name the releases and builds they concern, and the edge row says the operator rates a MySQL or MariaDB repartitioning destructive. The schema SQL contract, the readings, the capture record and the audits name what v0.44.0 sends; the capacity bands are unchanged and the calibration names the new commit. The functional matrix names the new build, and the databases page describes it and adds LOCK TABLES to the MySQL grant, which a narrowing takes. Phases, scenarios, suites, cells, platforms, the profile, its targets and every other input are unchanged."
 }

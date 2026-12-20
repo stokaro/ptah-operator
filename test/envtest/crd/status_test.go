@@ -168,6 +168,27 @@ func TestPtahSchemaStatusRefusesAMalformedDriftSummary(t *testing.T) {
 		}
 	})
 
+	// Ptah v0.44.0 reports a constraint the declaration disables and the
+	// server holds enabled, a SQL Server DENY added or removed, and a table the
+	// selection keeps whole because it holds an excluded part, each under a
+	// category of its own.
+	t.Run("Ptah v0.44.0's categories are published", func(t *testing.T) {
+		t.Parallel()
+		observed := reread(t, schema)
+		set(t, observed, map[string]any{
+			"driftFindingCount": int64(4),
+			"driftFindings": []any{
+				merged(finding("constraints_disabled"), map[string]any{"severity": "warning"}),
+				merged(finding("denies_added"), map[string]any{"severity": "warning"}),
+				merged(finding("denies_removed"), map[string]any{"severity": "warning"}),
+				merged(finding("removals_blocked"), map[string]any{"severity": "destructive"}),
+			},
+		}, "status", "target")
+		if err := api.Status().Update(context.Background(), observed, client.DryRunAll); err != nil {
+			t.Fatalf("the API server refused Ptah v0.44.0's categories on PtahSchema %s: %v", schema.GetName(), err)
+		}
+	})
+
 	// A report may find drift it lists under no category, as Ptah before
 	// v0.16.0 did for a grant. The controller records it as a safe highest
 	// severity with no summaries and no count, and the schema has to take that

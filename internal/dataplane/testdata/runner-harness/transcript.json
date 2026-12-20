@@ -1543,7 +1543,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:54681378d310017adfd378422c57a39e4f734c70915c8b2c152e77a2e3149992",
-      "planContentDigest": "sha256:999aebcfc043ae652bba15a5fa2c7c1291b174727db38fc7020757192bf8a651",
+      "planContentDigest": "sha256:761867fffa4e09b702eebe8c6c24bde2ae5913ed472a351eee8a26dab96c9b1d",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:c88c578d7faa7de03fb47e3b684f49db146b4967b12a6334e02ad50c4d57d28a"
@@ -1745,7 +1745,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:12efb87db9d59ef7a7635ff676dda1f2e3eb748c1c67b87fb91186ab38fe91f3",
-      "planContentDigest": "sha256:999aebcfc043ae652bba15a5fa2c7c1291b174727db38fc7020757192bf8a651",
+      "planContentDigest": "sha256:761867fffa4e09b702eebe8c6c24bde2ae5913ed472a351eee8a26dab96c9b1d",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -1861,7 +1861,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d8430e23bba6399c10b8ea18a235b1aedad840e073ef45db2c4549cf222478ba",
-      "planContentDigest": "sha256:16192bafd4b6943365e8493b0d2c19bf7d34c8166bd950d6cffed4971f19c50c",
+      "planContentDigest": "sha256:c526730dc9f16139ecd22558f00a7680837448309d4d10d9122d9085ac2ccbd5",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:4c891f2fa0b02f268f5b88a8cc4440b0ea06f7e5cb4740eff47c6b78baebe41e",
@@ -2015,7 +2015,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:f88c0202bf179e1e3dc2d225b88f76a1c40fc0dc829e8382c1b1fefda894b188",
-      "planContentDigest": "sha256:16192bafd4b6943365e8493b0d2c19bf7d34c8166bd950d6cffed4971f19c50c",
+      "planContentDigest": "sha256:c526730dc9f16139ecd22558f00a7680837448309d4d10d9122d9085ac2ccbd5",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -2160,7 +2160,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:81f5e97b8397bf1eebd89feaeca5d97914592ed0ec424f4a8908cf1e2b24caf1",
-      "planContentDigest": "sha256:1183fee282edf0ff557bc836977b31d925e8787941bf4f0a912f4d2e169f8a14",
+      "planContentDigest": "sha256:0422f680de96f99cd4a69c378ea6d436dfbff323c2fc6552bef455896d47ff89",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:95fc318450b863213d80bfe1dfb0d8b2a7897a8ed1d7dc18b93047525dcf4a49"
@@ -2318,7 +2318,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:cb963ed34569b49a6bebcbec19b8a4c3d8e8412451c19ac5a068193fb6991072",
-      "planContentDigest": "sha256:1183fee282edf0ff557bc836977b31d925e8787941bf4f0a912f4d2e169f8a14",
+      "planContentDigest": "sha256:0422f680de96f99cd4a69c378ea6d436dfbff323c2fc6552bef455896d47ff89",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -2364,7 +2364,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:2b7b41ea183ff3b29fb658ecee1ea556b9c9b0b858ea70f62e31230f074e7999",
-      "planContentDigest": "sha256:eaa385c23c4bb7332691d8bc22b5e0dc37b527626afc235c8d09f842980a49a6",
+      "planContentDigest": "sha256:268c651fc1076fb467163001c8b7dbc1eedf2986ca90dc643329adcdc3db03a4",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7f85897dd5bf564623c2026721532716a25e13e3262207d4ddaf1b58bdc83f20",
@@ -2587,7 +2587,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:5e6523c5b2395cbdf1b2202770f7f5c578c481212ad26da286cf5f99fb560bf6",
-      "planContentDigest": "sha256:eaa385c23c4bb7332691d8bc22b5e0dc37b527626afc235c8d09f842980a49a6",
+      "planContentDigest": "sha256:268c651fc1076fb467163001c8b7dbc1eedf2986ca90dc643329adcdc3db03a4",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -2708,7 +2708,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:2550d1151d6a9c18f622ac02e50484d9a599dab63dedc489acac66a92724d7ba",
-      "planContentDigest": "sha256:21d5b092c9f5af3786c5e45dcb4db92adbb87620e308288a55c7bdc3b4fe3b9a",
+      "planContentDigest": "sha256:75e186e18f84b1b4ee0ad65434bdfc6940ba72d73b0ed88a1094dc913959d163",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:d1d25431ca30088265a6d7b7b7ee558cea79dedb72593edc255257c75e14173d",
@@ -2931,7 +2931,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:865a9834ce01cb9978f05ef4885e4dfcb9e074527f4dfc9214d1e274cfc6f442",
-      "planContentDigest": "sha256:21d5b092c9f5af3786c5e45dcb4db92adbb87620e308288a55c7bdc3b4fe3b9a",
+      "planContentDigest": "sha256:75e186e18f84b1b4ee0ad65434bdfc6940ba72d73b0ed88a1094dc913959d163",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -3043,7 +3043,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:95eb8a07b65f431a47cf9f59438ab39a8e08c724ab6b3d944e11c101f475d3cb",
-      "planContentDigest": "sha256:20f9455c0f41c46e66c6bf662a90beb646cc741f097451ce22beb832b82a4c4d",
+      "planContentDigest": "sha256:56eda71dd77d45cff93531b25512a7e3d969401232f69492ba6b75151bbeb83f",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:062bcf9712815bb136b4a3e7e637b7ae0a6f50000eded87764059683cb10fd46"
@@ -3250,7 +3250,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:28e009caffb09ece7316d9dc70dd5eaeef83836af148c36428a045f987d1adee",
-      "planContentDigest": "sha256:20f9455c0f41c46e66c6bf662a90beb646cc741f097451ce22beb832b82a4c4d",
+      "planContentDigest": "sha256:56eda71dd77d45cff93531b25512a7e3d969401232f69492ba6b75151bbeb83f",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -3371,7 +3371,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:f96b70515237d14e1f4d8dd2abb64ea498b662de4e01a6c131b6dd5bbd297e34",
-      "planContentDigest": "sha256:21d5b092c9f5af3786c5e45dcb4db92adbb87620e308288a55c7bdc3b4fe3b9a",
+      "planContentDigest": "sha256:75e186e18f84b1b4ee0ad65434bdfc6940ba72d73b0ed88a1094dc913959d163",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:453b77dcc790ad308556e0598b6d6495008d16a2471e85ba499e4674717716dc",
@@ -3594,7 +3594,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:d63e4c2b3d4809c63855952c444f5e60724a7c61cb074164c348686d5bfb30dd",
-      "planContentDigest": "sha256:21d5b092c9f5af3786c5e45dcb4db92adbb87620e308288a55c7bdc3b4fe3b9a",
+      "planContentDigest": "sha256:75e186e18f84b1b4ee0ad65434bdfc6940ba72d73b0ed88a1094dc913959d163",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -3706,7 +3706,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d8ecbd1d48b426454c8d99eb7f193d7c99b9099634c29077de29223a77015d90",
-      "planContentDigest": "sha256:d13c634716f53f314ecb2217f3a97c14f72389fe8b337457be678133d41e31d3",
+      "planContentDigest": "sha256:c916de5e491576d668f03eed8f50f99ab2e1a1495c26227715710ecf943f0140",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:ee2ab5c9d4920b6be2e445119207e1039eb55b6326e11f2062043602ae5f331d"
@@ -3918,7 +3918,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:c23e8d1f7d7e10a835c92b57df4b51a17cd78feabc9854dc12075168571622eb",
-      "planContentDigest": "sha256:d13c634716f53f314ecb2217f3a97c14f72389fe8b337457be678133d41e31d3",
+      "planContentDigest": "sha256:c916de5e491576d668f03eed8f50f99ab2e1a1495c26227715710ecf943f0140",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -4430,7 +4430,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:b6c70edb1a0bbe4a77bea8703e9cdc31ab9ab811a2b7647db0d9d25b605321ea",
-      "planContentDigest": "sha256:1d10fe3fdf226ef7c7689c57d61ad9e4aceb329f03f050c8e7b74bb6bb357681",
+      "planContentDigest": "sha256:ba2018f582c9dab4ad68351f151816868d73a3efe2f0aa6b2725e9a064bb59c4",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:09f83cfef36b4566ada025e21d90381302bbde52e3423344c1713573ffb1ded9"
@@ -4637,7 +4637,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:6cc0f26903c2d052d1de8c65165a7df5a9903af8313ff7dbc4720e588ac2e617",
-      "planContentDigest": "sha256:1d10fe3fdf226ef7c7689c57d61ad9e4aceb329f03f050c8e7b74bb6bb357681",
+      "planContentDigest": "sha256:ba2018f582c9dab4ad68351f151816868d73a3efe2f0aa6b2725e9a064bb59c4",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -5105,7 +5105,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:3057e3967166e2e407c1d2915578cebb237f51bb757d3f8a63a7006312600f58",
-      "planContentDigest": "sha256:b1c0a8c237b3cfd01407b21ee4c7b82eb77398a5c3cf515887d19b42a9c9d873",
+      "planContentDigest": "sha256:7ba2eb7e43aa6eaeb1a084750c66bbd3e920885194040a92e015e01f7e185ea9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:f651e94ad788ba956727a9872d958aec3c0a9df2945ebb3d84a151e0087de9da"
@@ -5317,7 +5317,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:3be5865e9a75333a5d305ae5358c5245b2d90b658b1e52f6e05c66e9d863c8f6",
-      "planContentDigest": "sha256:b1c0a8c237b3cfd01407b21ee4c7b82eb77398a5c3cf515887d19b42a9c9d873",
+      "planContentDigest": "sha256:7ba2eb7e43aa6eaeb1a084750c66bbd3e920885194040a92e015e01f7e185ea9",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -5395,6 +5395,664 @@
       "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
       "operation": "verify",
       "operationId": "sha256:9356c9c5a7cfeb6eb03f8a0cd6c09fca65ec11057910aa8f86dd19a943bd8191",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/apply",
+    "operation": "apply",
+    "source": "none",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema apply",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-<random>.hcl",
+          "--auto-approve",
+          "--json",
+          "--run-reference=sha256:0c56aaa25c80418b03d02db51c79977e19bf1ce875100ff7a473b9fad6569c0d"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_narrowing'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=applied error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_narrowing'@'<address>' for table 'ptah_schema_apply_log'\"\nSchema apply completed successfully.\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/apply/0-schema-apply.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "mutationStarted": true,
+      "operation": "apply",
+      "operationId": "sha256:0c56aaa25c80418b03d02db51c79977e19bf1ce875100ff7a473b9fad6569c0d",
+      "planContentDigest": "sha256:de81b01d1a1447c2e6bd6cb12bbe9df4616830c011bda32ae2bd9816ff071219",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:3a80896169e03918237cbce51975c6b83076312f2154962899288363a0c742f3",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:d39a368d1bc5061b26810f3cf72c433d9a381e68bab19785a879e8256fdfdf15",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/observe-applied",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe-applied/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/observe-applied/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:17c95520416ef16e42eec21795f0f5aef9b14fd963ac6060133be92d2955361e",
+      "observedDialect": "mysql",
+      "operation": "observe",
+      "operationId": "sha256:88eae4138246a381cbac6495bd1942a57dc3de114d72d885a081df06a0d23596",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/1-schema-plan.json"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/second.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/2-schema-plan.json"
+      },
+      {
+        "command": "schema apply --dry-run",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--auto-approve",
+          "--json",
+          "--dry-run"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/plan/3-schema-apply---dry-run.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "operation": "plan",
+      "operationId": "sha256:89fa8406ae6a42ead2e659e38b87fbe583524bd681fe60155f7d928273afd184",
+      "planContentDigest": "sha256:de81b01d1a1447c2e6bd6cb12bbe9df4616830c011bda32ae2bd9816ff071219",
+      "planOutcome": "Changes",
+      "protocolVersion": 1,
+      "stdout": "<sealed plan>",
+      "targetIdentityDigest": "sha256:438d22ab538417995f44eb78d1678b9dd78ae28c7ed76341cd6c17668358c6ad"
+    },
+    "savedPlan": "runner-harness/documents/differs-login-narrowing-mysql/plan/4-saved-plan.json"
+  },
+  {
+    "name": "differs-login-narrowing-mysql/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:1a954dec0687ac16b65e37407c3c84b9deea6f4f7aa9b596b08d47dc6eeeb49e",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-login-narrowing-mysql/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-mysql@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-mysql/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:a817d0f5a52c225280485452e6d0d7d53c6829f128af26b396756af41868eaf7",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/apply",
+    "operation": "apply",
+    "source": "none",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema apply",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-<random>.hcl",
+          "--auto-approve",
+          "--json",
+          "--run-reference=sha256:74a68059dd0839c1f2a6357acdd44a398c218890e4205576cf0700c0acad5644"
+        ],
+        "exit": 2,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=failed error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_unlocked'@'<address>' for table 'ptah_schema_apply_log'\"\nerror: apply schema changes: lock table \"differs_events\" against writers: SQL execution failed: Error 1044 (42000): Access denied for user 'harness_login_unlocked'@'%' to database 'harness_differs_login_narrowing_unlocked_mysql'\nSQL: LOCK TABLES `differs_events` WRITE\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/apply/0-schema-apply.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 2,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "error": {
+        "code": "apply_failed",
+        "message": "ptah reported that the apply failed before it sent any statement"
+      },
+      "mutationStarted": true,
+      "operation": "apply",
+      "operationId": "sha256:74a68059dd0839c1f2a6357acdd44a398c218890e4205576cf0700c0acad5644",
+      "planContentDigest": "sha256:2be1bfb1510f92afaae4aa21ffa31fbacbf6e4bd699f4489589dc6fc538f444f",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2",
+      "uncertain": true
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:57a0aad7548d3ac93ea771d97ceae6220f1f19f59d4d85f22b8b73bb42bc40cb",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:7cf2517538c9e09021e53368c4c61ea93db6b0379ac90f2ae07465324cd2cac0",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/observe-applied",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe-applied/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/observe-applied/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:57a0aad7548d3ac93ea771d97ceae6220f1f19f59d4d85f22b8b73bb42bc40cb",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:c94814fbe90970778056e7e7e94c611a9e160390ac666dc62dc079cfcc421509",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/1-schema-plan.json"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/second.plan.json",
+          "--json"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/2-schema-plan.json"
+      },
+      {
+        "command": "schema apply --dry-run",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--auto-approve",
+          "--json",
+          "--dry-run"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL;\n",
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/3-schema-apply---dry-run.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "operation": "plan",
+      "operationId": "sha256:f53af32c5085eff9d860217e67717e241a8bcfaba1106dafa257635cc8eaa8c2",
+      "planContentDigest": "sha256:2be1bfb1510f92afaae4aa21ffa31fbacbf6e4bd699f4489589dc6fc538f444f",
+      "planOutcome": "Changes",
+      "protocolVersion": 1,
+      "stdout": "<sealed plan>",
+      "targetIdentityDigest": "sha256:0218a52e9387d0160c63e0182200eb9f580a5dbb81be84e94d7fe895a67d6ad2"
+    },
+    "savedPlan": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/plan/4-saved-plan.json"
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:8b781b37fd4b1277c226e8a7fa97daf1d7704aed1dc05acc1aaf8663b9eaa10f",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-login-narrowing-unlocked-mysql/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-login-narrowing-unlocked-mysql/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:1edf3e9412160daf5f4fee2dcc93d274c5947f488b0be6498c9f4345c6a87af9",
       "protocolVersion": 1,
       "resolvedDigest": "<volatile>",
       "stdout": "",
@@ -5769,7 +6427,7 @@
           "--run-reference=sha256:4b3da82c4ff26d5cf45df841b0b9d6049bdba9e45d65c2f73d718f14567d8f0a"
         ],
         "exit": 2,
-        "stderr": "Planned schema changes:\nDROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`;\nDROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=unknown error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'<address>' for table 'ptah_schema_apply_log'\"\nerror: apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1370 (42000): alter routine command denied to user 'harness_login_show_routine'@'%' for routine 'harness_differs_login_show_routine_mysql.differs_hand_fn'\nSQL: DROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`\n",
+        "stderr": "Planned schema changes:\nDROP FUNCTION `differs_hand_fn`;\nDROP PROCEDURE `differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nAuto-approval enabled; applying schema changes.\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=started error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'<address>' for table 'ptah_schema_apply_log'\"\n<time> WARN Could not append to the schema apply log table=ptah_schema_apply_log state=unknown error=\"Error 1142 (42000): INSERT command denied to user 'harness_login_show_routine'@'<address>' for table 'ptah_schema_apply_log'\"\nerror: apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1370 (42000): alter routine command denied to user 'harness_login_show_routine'@'%' for routine 'harness_differs_login_show_routine_mysql.differs_hand_fn'\nSQL: DROP FUNCTION `differs_hand_fn`\n",
         "stdout": "runner-harness/documents/differs-login-show-routine-mysql/apply/0-schema-apply.json"
       }
     ],
@@ -5789,7 +6447,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4b3da82c4ff26d5cf45df841b0b9d6049bdba9e45d65c2f73d718f14567d8f0a",
-      "planContentDigest": "sha256:658e03018e16b1aac14466db13f2326fbb03bd0ae8db0bfd30eb8cbf9c09c7a8",
+      "planContentDigest": "sha256:e1908e7304a7d7440ab13ed6bb39f029d1d5de229d1bb20ffb897725eaca544a",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:9ec550ea40e75e9e63901c250a459354449ddd89ac981dd540c822b51da4bff8",
@@ -5870,7 +6528,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:e7360d96b4e34320f8a42cff429d81842fc9a8b732ecc5a58bb54731209e1260",
+      "driftReportDigest": "sha256:771932e7a03d722a78f9d5d0e8c7666ff2eaabb13da928e9c7cedea1e73f1278",
       "highestDriftSeverity": "destructive",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -5955,7 +6613,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:e7360d96b4e34320f8a42cff429d81842fc9a8b732ecc5a58bb54731209e1260",
+      "driftReportDigest": "sha256:771932e7a03d722a78f9d5d0e8c7666ff2eaabb13da928e9c7cedea1e73f1278",
       "highestDriftSeverity": "destructive",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -5995,7 +6653,7 @@
           "--json"
         ],
         "exit": 0,
-        "stderr": "Planned schema changes:\nDROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`;\nDROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
+        "stderr": "Planned schema changes:\nDROP FUNCTION `differs_hand_fn`;\nDROP PROCEDURE `differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
         "stdout": "runner-harness/documents/differs-login-show-routine-mysql/plan/1-schema-plan.json"
       },
       {
@@ -6008,7 +6666,7 @@
           "--json"
         ],
         "exit": 0,
-        "stderr": "Planned schema changes:\nDROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`;\nDROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
+        "stderr": "Planned schema changes:\nDROP FUNCTION `differs_hand_fn`;\nDROP PROCEDURE `differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
         "stdout": "runner-harness/documents/differs-login-show-routine-mysql/plan/2-schema-plan.json"
       },
       {
@@ -6023,7 +6681,7 @@
           "--dry-run"
         ],
         "exit": 0,
-        "stderr": "Planned schema changes:\nDROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`;\nDROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\n",
+        "stderr": "Planned schema changes:\nDROP FUNCTION `differs_hand_fn`;\nDROP PROCEDURE `differs_hand_proc`;\nDROP TRIGGER `differs_hand_trigger`;\n",
         "stdout": "runner-harness/documents/differs-login-show-routine-mysql/plan/3-schema-apply---dry-run.json"
       }
     ],
@@ -6032,7 +6690,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:6e56e706ceb0fe4fce7abe30723253a6a90b3e5e45756b3508654094c58d974a",
-      "planContentDigest": "sha256:658e03018e16b1aac14466db13f2326fbb03bd0ae8db0bfd30eb8cbf9c09c7a8",
+      "planContentDigest": "sha256:e1908e7304a7d7440ab13ed6bb39f029d1d5de229d1bb20ffb897725eaca544a",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -6331,7 +6989,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:b78f359fb5861baad68f3534bbbb9b5bfd2b594e24f36aed7959519e780ab054",
-      "planContentDigest": "sha256:96325e7ea917805d88850a7e865b4b1ea90d3065db89d90515b2f8ae531cc99e",
+      "planContentDigest": "sha256:bfcf435b079f944264a9013d8c6d11013d59d73edbf72c03995e3052dfe6075a",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:6d52d7f417bf2ae85610f061a3dbf5d7b2d588e7880b943f8835ccd5ccbc9465"
@@ -6533,7 +7191,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:2f64de993ce1e30aebaa7676534d856357f6eadf91ddde106b948f1d2620e6d5",
-      "planContentDigest": "sha256:96325e7ea917805d88850a7e865b4b1ea90d3065db89d90515b2f8ae531cc99e",
+      "planContentDigest": "sha256:bfcf435b079f944264a9013d8c6d11013d59d73edbf72c03995e3052dfe6075a",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -6645,7 +7303,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:58efcbe9c64f2e8f054e4ac7d69d05e7cad2f6daefad1fb711ac24400b2c3101",
-      "planContentDigest": "sha256:f794a168a3aae0103d6924ab6533e27978d710dcb626f014b6be67a07cbad2cc",
+      "planContentDigest": "sha256:663c312f458926b0cb76acc708b840adfc14fbb09effbbe585115c0c6176abb6",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:b28a81efec4c73992daa5de9988cd6d46031b6fd2e50121726779310fe8555e1"
@@ -6847,7 +7505,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:844b1db4bf431f51a1955e2f39c06ba7c4f5b6d6666c19ae498222113d2e6143",
-      "planContentDigest": "sha256:f794a168a3aae0103d6924ab6533e27978d710dcb626f014b6be67a07cbad2cc",
+      "planContentDigest": "sha256:663c312f458926b0cb76acc708b840adfc14fbb09effbbe585115c0c6176abb6",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -6959,7 +7617,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:ed926db6037edcdd5b2275d5eb8dc06ed53483614fc31c9195fa2cc59a7926dd",
-      "planContentDigest": "sha256:cba00c2391347b031fe3baeef85e64a5e6a3976b7f523bb343a05f5097ea0d41",
+      "planContentDigest": "sha256:039ed64d94749da7efdd327386d837e97fb92761fde6427d48d6eefa4e98b86e",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:280f693f4de8736032a0746ef13e2143045a7e0a7ab1240100ca4216cd81e76c"
@@ -7107,7 +7765,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:b72006920f06991381b493552421e84c3fe5c78884eceeebb526e81f49ba3cf2",
-      "planContentDigest": "sha256:cba00c2391347b031fe3baeef85e64a5e6a3976b7f523bb343a05f5097ea0d41",
+      "planContentDigest": "sha256:039ed64d94749da7efdd327386d837e97fb92761fde6427d48d6eefa4e98b86e",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -7143,7 +7801,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:265da2839a2ef81021743374c8218a6ed87e522cf0bf07519fcc2577b33a86d3",
-      "planContentDigest": "sha256:835108eaba789c26ef98ff5ee89c0121d9146190786f98717afd28a2a96ec79b",
+      "planContentDigest": "sha256:19fccd221e6b9ec5dc74e8259e93e4f7ba0728ef03f0170c4998dfbb2c5446a2",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:72998c9aa29dbf6d3db6a807836ac4007580d0aa3f4c0e50b6fb04025d6cd5f9"
@@ -7306,7 +7964,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:34c7fd2702dcfa5a395a63ee6bcb5b065511fc6fe7fe7061b699d267d06a2622",
-      "planContentDigest": "sha256:835108eaba789c26ef98ff5ee89c0121d9146190786f98717afd28a2a96ec79b",
+      "planContentDigest": "sha256:19fccd221e6b9ec5dc74e8259e93e4f7ba0728ef03f0170c4998dfbb2c5446a2",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -7342,7 +8000,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:368671549b5f1b28d62716c59014cf2fce8358160c1aa6cf9747ada5a9ded2d5",
-      "planContentDigest": "sha256:96cddadb4875b8d6bb061e433b2f38c5702a729e3658dfa605cad73683462063",
+      "planContentDigest": "sha256:a3a3b45072e7c0738539ab21692bf63fa9ba63a8080257d7e252b47853347770",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:5670218ba56e2c7b9f19f7288dbfd3c9f469c0b3b0bcec4422251faf734cb8fc"
@@ -7559,7 +8217,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:16e2a0f9610aa09035f9e178ea299e9fe55df43befa84598c8ffaf092add5dde",
-      "planContentDigest": "sha256:96cddadb4875b8d6bb061e433b2f38c5702a729e3658dfa605cad73683462063",
+      "planContentDigest": "sha256:a3a3b45072e7c0738539ab21692bf63fa9ba63a8080257d7e252b47853347770",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -8204,7 +8862,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:dcf947df3199a1df74208f04ef83f7876b33b73389b0d5841205ced89aef62a8",
-      "planContentDigest": "sha256:efa58a732e8a26390679640dc1e3325f7a5d3826c043fa1f666df5ce16bbc62a",
+      "planContentDigest": "sha256:6896b5b3f12294f92589a6d207ee28f9473d599cb9bcc2703fc3dc51b31171dd",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:6f49826aae4835af4d0aacbafa4cdca53688a7e270d046e9ee8fed0779ea0306"
@@ -8357,7 +9015,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:c7307b7d694d660a61a3e7357efd192724c0b1c0ed937916d517802740fbf5bf",
-      "planContentDigest": "sha256:efa58a732e8a26390679640dc1e3325f7a5d3826c043fa1f666df5ce16bbc62a",
+      "planContentDigest": "sha256:6896b5b3f12294f92589a6d207ee28f9473d599cb9bcc2703fc3dc51b31171dd",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -8402,7 +9060,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:776e068dcbeb2eb5c871bdc5ab1553006725664933da2109b33daabf361c10e5",
-      "planContentDigest": "sha256:af187d331659b67adf8411265a5a9f12483c00c14b85f40626fdbd927be1ac0d",
+      "planContentDigest": "sha256:e93bab3d83fa4a76d9c5bcdd75ce5ab6e5977e0dd9cad0948199d3f4349b8176",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8f312675bedd79c78879d1ff45ed8f6b426a5032215886e4b626d1e5ce7011e7",
@@ -8566,7 +9224,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:aa418e727ad9314b4b715d93072751507881fcf4455ec1930d898941881b33a0",
-      "planContentDigest": "sha256:af187d331659b67adf8411265a5a9f12483c00c14b85f40626fdbd927be1ac0d",
+      "planContentDigest": "sha256:e93bab3d83fa4a76d9c5bcdd75ce5ab6e5977e0dd9cad0948199d3f4349b8176",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -8602,7 +9260,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4b90096ca709df97f10feb498da8ce82d9c8d384e65f2f7d782fbf5e5b74eb20",
-      "planContentDigest": "sha256:acefd062348c0702f06ada6c6034266af6d197c5ac358e4c417bcaa405e4b188",
+      "planContentDigest": "sha256:3055b75a6ad8fbdb5dd2ea9f8ab68f839dd3022694d990b25dbb1be96c49c255",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:b98faed4d0d99f57fc124838e4be301a51c6442bdf058af9d081e4be086904b5"
@@ -8755,7 +9413,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:3edbf5249c2220f8408e16bb65c54c08f5ee1014b59aeecbe17026de8d2b5082",
-      "planContentDigest": "sha256:acefd062348c0702f06ada6c6034266af6d197c5ac358e4c417bcaa405e4b188",
+      "planContentDigest": "sha256:3055b75a6ad8fbdb5dd2ea9f8ab68f839dd3022694d990b25dbb1be96c49c255",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -8791,7 +9449,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:f4d1a4422caf8b5130bb932195944ac70f8bc2f7e126c97ac4aa686db32e64d9",
-      "planContentDigest": "sha256:a4280c6edc9d7eda85acd125c82c83528c06d19120871018db76b2af5ede4304",
+      "planContentDigest": "sha256:fa47f8db1c3eacae0fc8447f10e03bfc68ff3cb99c60f5ec644215a48ec51c3e",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:b7dda18f9e5422d0cd3ae0584f8fdb2a789dee05889be9578b5630ffec79c052"
@@ -8944,7 +9602,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:9a7a33ce4f43ae2c9e53f9dee1c05153d0b77492f9236e3f521cdbbc23e0b580",
-      "planContentDigest": "sha256:a4280c6edc9d7eda85acd125c82c83528c06d19120871018db76b2af5ede4304",
+      "planContentDigest": "sha256:fa47f8db1c3eacae0fc8447f10e03bfc68ff3cb99c60f5ec644215a48ec51c3e",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -9049,6 +9707,40 @@
     }
   },
   {
+    "name": "differs-partition-outside-mysql/apply",
+    "operation": "apply",
+    "source": "none",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema apply",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-<random>.hcl",
+          "--auto-approve",
+          "--json",
+          "--run-reference=sha256:9d6d8a0a1dd1369746ab5c3a3ae9e290eb894a7a028caa1f6f0d12d1a0579b9c"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` REMOVE PARTITIONING;\nAuto-approval enabled; applying schema changes.\nSchema apply completed successfully.\n",
+        "stdout": "runner-harness/documents/differs-partition-outside-mysql/apply/0-schema-apply.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "mutationStarted": true,
+      "operation": "apply",
+      "operationId": "sha256:9d6d8a0a1dd1369746ab5c3a3ae9e290eb894a7a028caa1f6f0d12d1a0579b9c",
+      "planContentDigest": "sha256:a6786192cf7d900b5ce7109b2c6fcbf9f58136243c0368bc9e091e52027d9aa4",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:8487490d1f2b330510c25ea71c3c89b1a95ced3348a22fa18deed91f52d49d49"
+    }
+  },
+  {
     "name": "differs-partition-outside-mysql/observe",
     "operation": "observe",
     "source": "git",
@@ -9062,8 +9754,65 @@
           "--format",
           "json"
         ],
-        "exit": 0,
+        "exit": 1,
         "stdout": "runner-harness/documents/differs-partition-outside-mysql/observe/0-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 1,
+      "driftFindings": [
+        {
+          "category": "feature_changes:ptah.run/mysql/table-partition-change",
+          "count": 1,
+          "severity": "destructive"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:d5e66ef136974852e38f03984fe5a5a9dcda7cd5075119e153638527b2a60ae1",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:01a495c91d5ee83b42d7ba14fcd4a00448543071a6436bfd45681dcbb3745a06",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:8487490d1f2b330510c25ea71c3c89b1a95ced3348a22fa18deed91f52d49d49"
+    }
+  },
+  {
+    "name": "differs-partition-outside-mysql/observe-applied",
+    "operation": "observe",
+    "source": "git",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-partition-outside-mysql/observe-applied/0-schema-drift.json"
       }
     ],
     "result": {
@@ -9089,7 +9838,7 @@
       "driftReportDigest": "sha256:e2bf7fe32c47330683b068f29a4ca71ec77d12732b7b88139deae80e2c952792",
       "observedDialect": "mysql",
       "operation": "observe",
-      "operationId": "sha256:01a495c91d5ee83b42d7ba14fcd4a00448543071a6436bfd45681dcbb3745a06",
+      "operationId": "sha256:8803b8908ad5756e9902e8db6311126ad6b32d8ea30499d4a3581faef941d718",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8487490d1f2b330510c25ea71c3c89b1a95ced3348a22fa18deed91f52d49d49"
@@ -9111,7 +9860,7 @@
           "--json"
         ],
         "exit": 0,
-        "stderr": "Schema is synced, no changes to be made.\nwarning: table partitioning \"differs_events\" in the database is left out: Ptah does not model MySQL or MariaDB partitioning (stokaro/ptah#6357), so no comparison sees the partitions, and SQL written from this read creates the table without them\n",
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` REMOVE PARTITIONING;\nPlan saved to file:///work/ptah-plan-output-<random>/first.plan.json\n",
         "stdout": "runner-harness/documents/differs-partition-outside-mysql/plan/0-schema-plan.json"
       },
       {
@@ -9124,8 +9873,23 @@
           "--json"
         ],
         "exit": 0,
-        "stderr": "Schema is synced, no changes to be made.\nwarning: table partitioning \"differs_events\" in the database is left out: Ptah does not model MySQL or MariaDB partitioning (stokaro/ptah#6357), so no comparison sees the partitions, and SQL written from this read creates the table without them\n",
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` REMOVE PARTITIONING;\nPlan saved to file:///work/ptah-plan-output-<random>/second.plan.json\n",
         "stdout": "runner-harness/documents/differs-partition-outside-mysql/plan/1-schema-plan.json"
+      },
+      {
+        "command": "schema apply --dry-run",
+        "args": [
+          "schema",
+          "apply",
+          "--plan",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--auto-approve",
+          "--json",
+          "--dry-run"
+        ],
+        "exit": 0,
+        "stderr": "Planned schema changes:\nALTER TABLE `differs_events` REMOVE PARTITIONING;\n",
+        "stdout": "runner-harness/documents/differs-partition-outside-mysql/plan/2-schema-apply---dry-run.json"
       }
     ],
     "result": {
@@ -9133,11 +9897,13 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:67ac5b5ddbca522d78698e7cd3c8032f38f7ec1deacb566af0647b5ac7886dc0",
-      "planOutcome": "NoChanges",
+      "planContentDigest": "sha256:a6786192cf7d900b5ce7109b2c6fcbf9f58136243c0368bc9e091e52027d9aa4",
+      "planOutcome": "Changes",
       "protocolVersion": 1,
-      "stdout": "",
+      "stdout": "<sealed plan>",
       "targetIdentityDigest": "sha256:8487490d1f2b330510c25ea71c3c89b1a95ced3348a22fa18deed91f52d49d49"
-    }
+    },
+    "savedPlan": "runner-harness/documents/differs-partition-outside-mysql/plan/3-saved-plan.json"
   },
   {
     "name": "differs-partition-parent-postgres/apply",
@@ -9167,7 +9933,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:6040240dd7dee5b37f94b7eb9168dc71e91fdda8236235128106764847fa637a",
-      "planContentDigest": "sha256:0644675154a67815225347dc55135d9883e4f532410420113f324eb948a20b39",
+      "planContentDigest": "sha256:1f233216f55f42514154151758be51f45518b7601702a023ad2dcc505456e150",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:b17d3bbdb47188415d4a1af1f8d71dc68f112b048adcf6d54fd4cc90f6c3f02f"
@@ -9320,7 +10086,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:871cefa98f70e5cdc2d535aee628554e9097bf925c7404fd16b788f81d607c06",
-      "planContentDigest": "sha256:0644675154a67815225347dc55135d9883e4f532410420113f324eb948a20b39",
+      "planContentDigest": "sha256:1f233216f55f42514154151758be51f45518b7601702a023ad2dcc505456e150",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -9356,7 +10122,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:1b195cc0974829dffb26fc53c0ac3e135b908569dbe4754ca8026fb98d92ac79",
-      "planContentDigest": "sha256:598ad70b479b15c68342cc9db057b479ce98d9a1e27a113a2d77e666847c05a2",
+      "planContentDigest": "sha256:3e907eb1f6b522360b326c5d3565a9009b2b847a9dfe763fb10aab9a966e784d",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:a633d0cbb96f7fc167057a2e937d75319b627325b0a192f3b89782355557cc6c"
@@ -9426,7 +10192,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:497d591fdca0c0481436e8591a8868471913967753e47c95a8686257ad105931",
+      "driftReportDigest": "sha256:e5023ce5c99623797aca2b88e6bbd7d3b04ca579e1790b2ea15574a3916eab84",
       "highestDriftSeverity": "destructive",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -9563,7 +10329,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:482b25448da2ba6d5f8b35b05449bd968e5699ca04251ab932c5a526426c81d3",
-      "planContentDigest": "sha256:598ad70b479b15c68342cc9db057b479ce98d9a1e27a113a2d77e666847c05a2",
+      "planContentDigest": "sha256:3e907eb1f6b522360b326c5d3565a9009b2b847a9dfe763fb10aab9a966e784d",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -9675,7 +10441,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:42b052257b139be7c61e0775aef03a95da9a10cd3cea51b666fa45403981d24b",
-      "planContentDigest": "sha256:6730b0d5426135da93cc99487f7edbff073774e086d8209cca8d783029beebbe",
+      "planContentDigest": "sha256:ccc0fb8c01e0a99469adcb77a1e2d926dcb4e0216ad70ec8234bd312ff1aaade",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:afbcbdb9fadf6fa8d3158bdcda51f9dee8d57d86c33664fc4b9a9d5bd766c141"
@@ -9745,7 +10511,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:1d5a996276242fe7a9cd83a7825f0d10af131c630eb2737feb9276d9dd65b162",
+      "driftReportDigest": "sha256:c3e356542978b4080a7a32f97b43257b5e16c06c98f12bec976d05a288eaadf3",
       "highestDriftSeverity": "destructive",
       "observedDialect": "postgres",
       "observedDrift": true,
@@ -9882,7 +10648,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:fe0135b3d5afe0cc1be923b28009fbc454ee7eccb8d166f7398fd466675d0312",
-      "planContentDigest": "sha256:6730b0d5426135da93cc99487f7edbff073774e086d8209cca8d783029beebbe",
+      "planContentDigest": "sha256:ccc0fb8c01e0a99469adcb77a1e2d926dcb4e0216ad70ec8234bd312ff1aaade",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -9967,6 +10733,402 @@
     }
   },
   {
+    "name": "differs-precision-rounded-mysql/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:3b8fbff7ec28532bbd70ebf09309344176486fc99e50fa0b8fb7e2c76f4557a2",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "mysql",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:636f4fa0e75667c4d15cd087581612fb722803d7fdd93641a31b76168623279e",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:877fdd7b87bf81fae9004c1acfdc260fb0af167b56321e1c162c698c42b5722e"
+    }
+  },
+  {
+    "name": "differs-precision-rounded-mysql/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 2,
+        "stderr": "error: refusing a type change that keeps fewer digits after the point while the table holds values it would change: column \"happened_at\" of table \"differs_events\" from timestamp(6) to timestamp, where 1 row holds a value with more digits, which the server rounds or cuts without an error. Nothing was changed; store values the new type keeps, or ask for the change with --allow-value-rounding\n",
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/plan/1-schema-plan.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 2,
+      "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
+      "error": {
+        "code": "plan_refused",
+        "message": "ptah refused to plan the change (rounded-values)"
+      },
+      "operation": "plan",
+      "operationId": "sha256:6756a03bab95496098acb2e711e2b83a0b79c8ea31706ff2ad62ffec0966baa8",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:877fdd7b87bf81fae9004c1acfdc260fb0af167b56321e1c162c698c42b5722e"
+    }
+  },
+  {
+    "name": "differs-precision-rounded-mysql/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:dba1c4ee5be3358e23f5936b1cdeb94ece782ff93fece8e428e638bb8cb8bd01",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-precision-rounded-mysql/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "MySQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-mysql@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-mysql/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:95a4245ef62673ab7b7604c968dde3d65a2dc1ad7cfd85ceb0a727644f02124d",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
+    "name": "differs-precision-rounded-postgres/observe",
+    "operation": "observe",
+    "source": "oci",
+    "engine": "PostgreSQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/observe/0-schema-pull.txt"
+      },
+      {
+        "command": "schema drift",
+        "args": [
+          "schema",
+          "drift",
+          "--format",
+          "json"
+        ],
+        "exit": 1,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/observe/1-schema-drift.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "driftFindingCount": 2,
+      "driftFindings": [
+        {
+          "category": "column_types_narrowed",
+          "count": 1,
+          "severity": "destructive"
+        },
+        {
+          "category": "columns_modified",
+          "count": 1,
+          "severity": "warning"
+        }
+      ],
+      "driftInventory": [
+        {
+          "desired": 2,
+          "kind": "columns",
+          "observed": 2
+        },
+        {
+          "desired": 1,
+          "kind": "constraints",
+          "observed": 1
+        },
+        {
+          "desired": 1,
+          "kind": "tables",
+          "observed": 1
+        }
+      ],
+      "driftReportDigest": "sha256:c3e356542978b4080a7a32f97b43257b5e16c06c98f12bec976d05a288eaadf3",
+      "highestDriftSeverity": "destructive",
+      "observedDialect": "postgres",
+      "observedDrift": true,
+      "operation": "observe",
+      "operationId": "sha256:341ebf7abe7e4f497347d9e5a37780340a2f9ff0cc5ee229bd7c1912c403ddec",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:91b3772ed0c70655da2998737875fdf119938d01d06b9cf27ceb1bd13c03bde9"
+    }
+  },
+  {
+    "name": "differs-precision-rounded-postgres/plan",
+    "operation": "plan",
+    "source": "oci",
+    "engine": "PostgreSQL",
+    "children": [
+      {
+        "command": "schema pull",
+        "args": [
+          "schema",
+          "pull",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@<digest>",
+          "--out",
+          "/source/schema.hcl",
+          "--skip-parse"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/plan/0-schema-pull.txt"
+      },
+      {
+        "command": "schema plan",
+        "args": [
+          "schema",
+          "plan",
+          "--output",
+          "/work/ptah-plan-output-<random>/first.plan.json",
+          "--json"
+        ],
+        "exit": 2,
+        "stderr": "error: refusing a type change that keeps fewer digits after the point while the table holds values it would change: column \"happened_at\" of table \"public.differs_events\" from timestamp to timestamp(0), where 1 row holds a value with more digits, which the server rounds or cuts without an error. Nothing was changed; store values the new type keeps, or ask for the change with --allow-value-rounding\n",
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/plan/1-schema-plan.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 2,
+      "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
+      "error": {
+        "code": "plan_refused",
+        "message": "ptah refused to plan the change (rounded-values)"
+      },
+      "operation": "plan",
+      "operationId": "sha256:fda033555ba7557ac901d783ee2ecf732b60f067d7ced306e6bc0a9f2952fec4",
+      "protocolVersion": 1,
+      "stdout": "",
+      "targetIdentityDigest": "sha256:91b3772ed0c70655da2998737875fdf119938d01d06b9cf27ceb1bd13c03bde9"
+    }
+  },
+  {
+    "name": "differs-precision-rounded-postgres/resolve",
+    "operation": "resolve",
+    "source": "oci",
+    "engine": "PostgreSQL",
+    "children": [
+      {
+        "command": "oci resolve",
+        "args": [
+          "oci",
+          "resolve",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres:v1",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/resolve/0-oci-resolve.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "operation": "resolve",
+      "operationId": "sha256:3c6df328aa7f26c000d569358f5eb6f26efa708699d22843b9997b46c3b77d71",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "resolvedMediaType": "application/vnd.oci.image.manifest.v1+json",
+      "resolvedReference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@<digest>",
+      "resolvedSize": 813,
+      "stdout": ""
+    }
+  },
+  {
+    "name": "differs-precision-rounded-postgres/verify",
+    "operation": "verify",
+    "source": "oci",
+    "engine": "PostgreSQL",
+    "children": [
+      {
+        "command": "oci verify",
+        "args": [
+          "oci",
+          "verify",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@<digest>",
+          "--policy",
+          "/work/ptah-verification-policy-<random>.yaml",
+          "--format",
+          "json"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/verify/0-oci-verify.json"
+      },
+      {
+        "command": "oci inspect",
+        "args": [
+          "oci",
+          "inspect",
+          "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@<digest>",
+          "--format",
+          "json",
+          "--no-referrers"
+        ],
+        "exit": 0,
+        "stdout": "runner-harness/documents/differs-precision-rounded-postgres/verify/1-oci-inspect.json"
+      }
+    ],
+    "result": {
+      "childExitCode": 0,
+      "observedArtifactType": "application/vnd.stokaro.ptah.schema.v1",
+      "operation": "verify",
+      "operationId": "sha256:550273833c6e0bbeced0f601bef306fdcfb8c975452597639c047cafe0e1c57e",
+      "protocolVersion": 1,
+      "resolvedDigest": "<volatile>",
+      "stdout": "",
+      "verificationPolicyDigest": "sha256:81767d37e728289983aae9da4b00dc0388f1af18a6768c30df5e47f6b2aa0a8d"
+    }
+  },
+  {
     "name": "differs-publication-declared-postgres/apply",
     "operation": "apply",
     "source": "none",
@@ -9994,7 +11156,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:fd7fdc71dd2f9200d5ccf18a1e78a1bf1ef377868d22009472617f41574dc431",
-      "planContentDigest": "sha256:0de960ef5dd1ffb0a9fca24eb04b4c67db7748662af3a35d984c3fe5d928ebdf",
+      "planContentDigest": "sha256:64a065efae86d837193d967f1faae891cfb0bf7bf8f64afb5248da294a663d10",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:1eed5d5595b02efa4ecf388899bcf84b97d62d702adb0f26eb61e8a8487d38e0"
@@ -10157,7 +11319,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:1de072bf2df704926af5e2c0872ced1e1e6dda414c80ad435f19148437fce236",
-      "planContentDigest": "sha256:0de960ef5dd1ffb0a9fca24eb04b4c67db7748662af3a35d984c3fe5d928ebdf",
+      "planContentDigest": "sha256:64a065efae86d837193d967f1faae891cfb0bf7bf8f64afb5248da294a663d10",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -10193,7 +11355,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:7d2a9e398bae947d92b12ff8a05541c3bb7d900d9ef3e5c0401de9885b7d5cc7",
-      "planContentDigest": "sha256:8ab3cc5e9bda3850de5b6b6716a36bb4b6dd0c5c2699f4020720a7e248f9c1c2",
+      "planContentDigest": "sha256:38261aba7010dfe6102a3b969642d55bfd51890a9bf26c7fa29298fd81b02a73",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:0f64438228b103b03edd133255f68c5c2cda67f0600b13936a1d2525beffbb1f"
@@ -10361,7 +11523,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:e732ea0aeb1adbd43bf831df17b323c6b5d596aa3d526b6aaa0c4a26003612bf",
-      "planContentDigest": "sha256:8ab3cc5e9bda3850de5b6b6716a36bb4b6dd0c5c2699f4020720a7e248f9c1c2",
+      "planContentDigest": "sha256:38261aba7010dfe6102a3b969642d55bfd51890a9bf26c7fa29298fd81b02a73",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -10579,7 +11741,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:b75adbc8f7860b16c37baada34f5bcf87516612a9c281c4f3208dbb59b23cc84",
-      "planContentDigest": "sha256:bcd87ed696c734a864599a17012fc3ca808c6b15b9bc6736cad17cb5e7bc0c2d",
+      "planContentDigest": "sha256:2146f0800e0c972ee2b220f8632496595bc631bfd24130c16aed5c6c7048f275",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:cb6a37f9e0c85daea97ea4c294c7d360618568bfdce9899ac1bcfaaf2fe7e445"
@@ -10791,7 +11953,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:2e3298969c557f3382c2f96deb5334216d6cfc0b4bcf5607c1bd490b8e08be24",
-      "planContentDigest": "sha256:bcd87ed696c734a864599a17012fc3ca808c6b15b9bc6736cad17cb5e7bc0c2d",
+      "planContentDigest": "sha256:2146f0800e0c972ee2b220f8632496595bc631bfd24130c16aed5c6c7048f275",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -10903,7 +12065,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4c1031b7492a90efeb52ae5f03c0d25987bdd6b8b830fd6136b8d93eff1ab72f",
-      "planContentDigest": "sha256:72a92dd17bbe15ac89280c899fd71f0c6bca66304773c74784ae9f2c6e15b88f",
+      "planContentDigest": "sha256:8aa521ad1d824daff0a3e0d7f9e32089348a92dbf30c51b2cd51ea2ade305be6",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:75c7ef229ddec0d898359a10483cf17711545f5ad8757e90bb71532587ea23b1"
@@ -11115,7 +12277,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:40f54d0b9f1d19766870a20cb8488246d87f035508346f8b463167600291a63f",
-      "planContentDigest": "sha256:72a92dd17bbe15ac89280c899fd71f0c6bca66304773c74784ae9f2c6e15b88f",
+      "planContentDigest": "sha256:8aa521ad1d824daff0a3e0d7f9e32089348a92dbf30c51b2cd51ea2ade305be6",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -11227,7 +12389,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:57f6fa8c9f47d27d7d767779b15cf48cef7e903ec86e9d0dca1bd4a7f9e0a517",
-      "planContentDigest": "sha256:f62820752bdc157fe62fb06d10a9cff9c2742ee041750a55b803add23b62a8d2",
+      "planContentDigest": "sha256:2fae4b3c239f7ad42f3cc5205b21fdee4ea8af0d217fa3c46ed4f0512b0d1e43",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:9404fbc45ebbdbd4ef09cc33c6cefb9a096f11d16a7531e0806a92fe9ca152ff"
@@ -11434,7 +12596,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:e29b37d933beb3aa5751998ffa1ba1cc8b6ed8ec94d53240546782056742bd3d",
-      "planContentDigest": "sha256:f62820752bdc157fe62fb06d10a9cff9c2742ee041750a55b803add23b62a8d2",
+      "planContentDigest": "sha256:2fae4b3c239f7ad42f3cc5205b21fdee4ea8af0d217fa3c46ed4f0512b0d1e43",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -11546,7 +12708,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:169274df0dcd53fa813720a6c483e0816e8e3579ccf4c757c4b542dd8e931708",
-      "planContentDigest": "sha256:72cf949bae60e54a33cc6b28d82aedb5a08161aec4369ea1b12820b94dc14a50",
+      "planContentDigest": "sha256:33591eaaf252720cedff606a7a55a68f3035d471883ac5eb6a616c0bd6c43ce1",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:eb1d6e7249ce63b7e3b99f24edf9ba0d339fae344a69b040cdcc7d92a6339553"
@@ -11748,7 +12910,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:9adc0b07378976078a89d016730a65e23faa6f986fa83e42a1c4a599bde5d201",
-      "planContentDigest": "sha256:72cf949bae60e54a33cc6b28d82aedb5a08161aec4369ea1b12820b94dc14a50",
+      "planContentDigest": "sha256:33591eaaf252720cedff606a7a55a68f3035d471883ac5eb6a616c0bd6c43ce1",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -11896,7 +13058,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:0d0e4e0fb1034ff62595d656eafea82d3bdbf9a1edf7a38b7b7244836ed2a22b",
+      "driftReportDigest": "sha256:6e7461d8af4dae86f71c3aaa360f746a640b50c21709f077dc8ea2004a3c4964",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -12058,7 +13220,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:84d010fa662b167ba2062da8e2ead7fabb2c75dcbb2977e35dbf6f67477e6ca9",
-      "planContentDigest": "sha256:587a3f8521dda1dd6c318ad367f93e99f34411b9de35b2594a66007d5063e1a5",
+      "planContentDigest": "sha256:e9fd6ca1d074033b76efff2cc2ab81b80530ef48efd51ebb9ffc08ade5ac10b3",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8c61340668d7bb875c2465e13d8709ed8d4be24e5c67a5807edb45e4a517d275"
@@ -12128,7 +13290,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:311e9c1274288f26bf8da0bba04de66fb0a56d6fb630f1e20e3f81804e6afa36",
+      "driftReportDigest": "sha256:74441f48abd50f858f4c643d85f7ba464e2069803aaea373fecc427b6e49e1ae",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -12270,7 +13432,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:53a952e3d6289a2ff9a82ff36e25892b746b770217fa27b0418866557beea8cc",
-      "planContentDigest": "sha256:587a3f8521dda1dd6c318ad367f93e99f34411b9de35b2594a66007d5063e1a5",
+      "planContentDigest": "sha256:e9fd6ca1d074033b76efff2cc2ab81b80530ef48efd51ebb9ffc08ade5ac10b3",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -12438,7 +13600,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:876151a80d2a66c487aed5e1d350e141be8452316fd9bf90184462dfaf61f46c",
+      "driftReportDigest": "sha256:b7f7abd3ece7f744835fbd7681e18f973fa4cb18eb74344388b815bbd9a1639e",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -12513,7 +13675,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:876151a80d2a66c487aed5e1d350e141be8452316fd9bf90184462dfaf61f46c",
+      "driftReportDigest": "sha256:b7f7abd3ece7f744835fbd7681e18f973fa4cb18eb74344388b815bbd9a1639e",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -12590,7 +13752,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:3cd72b8e56fb26fe09e81262bca730aa895d7c7ba539069cc92c456b7e82dc06",
-      "planContentDigest": "sha256:47e99e7abdd9c248636cdb8f9efe0a66da627496fd9512e592f4af092815fe39",
+      "planContentDigest": "sha256:b294b6b76b0170d6be6b4563b8a6c4029df9fd8bb696e821d33070f743f96a0e",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -12702,7 +13864,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:5aa0eea77c698157829d1160d741d1af8c1065794dfd3a9876e1a456d92b771e",
-      "planContentDigest": "sha256:75221eab9f74012a3810f47522f11949859fa3bcaf7668081fa246e71aecaccf",
+      "planContentDigest": "sha256:58a2138469a14383caa82e64a7e72dba8212b48dacc62f3e0089c1e904d15408",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:76e2aa47b83305e15a7c4dd5f376490f04a3b74b435f27bcb6458cdcdfbcb0a1"
@@ -12772,7 +13934,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:c6e21f1bc1c789b845b4b096bebb26eac2dc15d084e36f2ba63c41190a06b3bf",
+      "driftReportDigest": "sha256:7acdceb89eaebaa1407ed440a17aaf21bb2fd0fed59449c51e1891f9c0958a05",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -12914,7 +14076,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:35e67f4e36095e1e16eb0fcb414f2d4693b465af83820566a132242874aed22f",
-      "planContentDigest": "sha256:75221eab9f74012a3810f47522f11949859fa3bcaf7668081fa246e71aecaccf",
+      "planContentDigest": "sha256:58a2138469a14383caa82e64a7e72dba8212b48dacc62f3e0089c1e904d15408",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -13026,7 +14188,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:384e79d77ac7692c0b9e49c1846887306bab8ca871812f17b3ce74b6f34e134d",
-      "planContentDigest": "sha256:d2146aebcb09121ad4aa9a95d945c25920bbcacc53bff89b1b51f4af4e7d9bbb",
+      "planContentDigest": "sha256:1d794466edc1ae3719a6fe50489afb1c868faa086b7ec0dacbd03ced13b86c7d",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:de66faaacbbecb8754099b03453790c557be9839da9dce06605777c43e82d0ea"
@@ -13204,7 +14366,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:d61866e9fdb79ac98bb0206b6180d254e5655bc702e9137750e032743a58b0ce",
-      "planContentDigest": "sha256:d2146aebcb09121ad4aa9a95d945c25920bbcacc53bff89b1b51f4af4e7d9bbb",
+      "planContentDigest": "sha256:1d794466edc1ae3719a6fe50489afb1c868faa086b7ec0dacbd03ced13b86c7d",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -13240,7 +14402,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d82495bef2ddf11a7ff2397c4fb7e03c4cbfc8720ab9f21440d414a14bbce5c9",
-      "planContentDigest": "sha256:4c77dbdc2af585d9be37ad4c7342ca5270a34811b7e01fe585aaabe9ef4be14e",
+      "planContentDigest": "sha256:b31bf36be05cfa93233fc0d60aefdedc24f05dc4c8d523ada709e83295ed820d",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:9a5d6cc5ebd6501322378727cccbe01d448b287ab9b58ee9427e304fab48be2d"
@@ -13418,7 +14580,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:c2a34f267d2625bd3b8839d465a34612374e523724a13672f18feb11e5dab1fa",
-      "planContentDigest": "sha256:4c77dbdc2af585d9be37ad4c7342ca5270a34811b7e01fe585aaabe9ef4be14e",
+      "planContentDigest": "sha256:b31bf36be05cfa93233fc0d60aefdedc24f05dc4c8d523ada709e83295ed820d",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -13454,7 +14616,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:7099412015016c3e963f7700ed237e044e2771480158582d9cf231202e3757a1",
-      "planContentDigest": "sha256:09d33713596d7ebaa6841a28fbc898897acfd1033de4914903460ca8f25933de",
+      "planContentDigest": "sha256:9ecb921f92a60138bd0bdc07fe4b2882bdee97fd69999ea614649e175a8ca23b",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7a278b43d0eb3c3ecc2432625a8edfb7ae2645fe72df50352780ddf00d748407"
@@ -13524,7 +14686,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:2bfc1658cc70216ef404a2f78b13115d50f7382707a08f5d4b1c68b09a7e97ec",
+      "driftReportDigest": "sha256:45b2450d9509c578a04e5e90759a4ab5635ac183836b9786adf710def2f83c1f",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -13666,7 +14828,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:da958174cc68ee5d30228057033b8f5b9429e4b2f435543cd8d07f46e7202566",
-      "planContentDigest": "sha256:09d33713596d7ebaa6841a28fbc898897acfd1033de4914903460ca8f25933de",
+      "planContentDigest": "sha256:9ecb921f92a60138bd0bdc07fe4b2882bdee97fd69999ea614649e175a8ca23b",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -13778,7 +14940,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4114ba6eca5d1eb7580a19531edba2188f4ea259ca993ccb512d71a01a335449",
-      "planContentDigest": "sha256:1314ca6ea1b12d2e2680a2154c08b0ce719f7292cdaf32e3db36f8d07c567e30",
+      "planContentDigest": "sha256:b91e891bb89b090291069c9833b4bac23895010a978d0654039bbe32fd16e60c",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7fe0cb2bc3f973c0077d7dec9b8f0978a5776b69d32af02e01b338f9d6eea55b"
@@ -13990,7 +15152,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:d69fe2f1f4dc64ff9cda70a036439aa5bf4335896af92b54d0e049f2ec5e3f44",
-      "planContentDigest": "sha256:1314ca6ea1b12d2e2680a2154c08b0ce719f7292cdaf32e3db36f8d07c567e30",
+      "planContentDigest": "sha256:b91e891bb89b090291069c9833b4bac23895010a978d0654039bbe32fd16e60c",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -14102,7 +15264,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:813d37e52ae926d1dd6d7a5d91e6244949044cad7df3ef7fac8efe85bbcbd180",
-      "planContentDigest": "sha256:d10bc171e27eb0b58aff49cd1847b99d05e57f1930b71d0066600d98489b6952",
+      "planContentDigest": "sha256:cb0ae04542c55449f740646d8976308c5c7df785993986c18199f5bf83b96aa4",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:cc9f526a9f4d476d5ad30e0d742482dd5acca572f8b3d26f60a3d293f64fc902"
@@ -14314,7 +15476,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:4b48337a46aa04cd8fab7c9822e4f5cbc99b714df8bda6e3fba7cede92a155be",
-      "planContentDigest": "sha256:d10bc171e27eb0b58aff49cd1847b99d05e57f1930b71d0066600d98489b6952",
+      "planContentDigest": "sha256:cb0ae04542c55449f740646d8976308c5c7df785993986c18199f5bf83b96aa4",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -14426,7 +15588,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:2d60a967b00a9733bf1c6d00d0d17e24d73cad5edf338ba64c759511be20e0cc",
-      "planContentDigest": "sha256:b367b0dd8c67236659c06110d52ab6956af9d98d6ea6875050c38e607b84272a",
+      "planContentDigest": "sha256:918a8c21f24106d8d5001eb316dd0a6e4b75918444b6666f419a3252bce56178",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:decf946c09085e5f948b8686cb4bc0303cf85ae90c5882162996d1dbafd62a32"
@@ -14638,7 +15800,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:9b68037a4a75e0c4ab63c61781967e060afe511bac231e6c603af4384208688f",
-      "planContentDigest": "sha256:b367b0dd8c67236659c06110d52ab6956af9d98d6ea6875050c38e607b84272a",
+      "planContentDigest": "sha256:918a8c21f24106d8d5001eb316dd0a6e4b75918444b6666f419a3252bce56178",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -14750,7 +15912,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:e281ef9818d2be5da83afd2d1703418c11749d83564beae2556cd138cd7be34a",
-      "planContentDigest": "sha256:5cb1c7f50227d9aafc2ec0576bf7006825f57f805296ccccc9d53aaca168b5bd",
+      "planContentDigest": "sha256:01dd22f9c574ead2ed0581e49540bf84992c1b126a7fc9c4aa22b83cb9522286",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8a8c90c4cad921f4e734c169f6713bf292e8990cc0e3860cac57c0959286e707"
@@ -14962,7 +16124,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:11b5fc30a372fb07dc8aab1fc68dc0fe4ce020c65f77b0a14dcea9a2f1e1aa0b",
-      "planContentDigest": "sha256:5cb1c7f50227d9aafc2ec0576bf7006825f57f805296ccccc9d53aaca168b5bd",
+      "planContentDigest": "sha256:01dd22f9c574ead2ed0581e49540bf84992c1b126a7fc9c4aa22b83cb9522286",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -15272,7 +16434,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:652ea471e94b701443ab90e40cfb20a75a45785f02eaa4bb40fcd3a5858d7a3d",
-      "planContentDigest": "sha256:4987052804f6df3d708d2d84e14644014979cdd9ec1f3ec1419cc184be8c12ee",
+      "planContentDigest": "sha256:f6e1981f108a2db91e34d29f438b6454fa8ae90477491d91038d5dbb141e7d97",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8c10f8530a53100380f371664823b3b18abab78d627542be6bcd6812eb0f139e"
@@ -15484,7 +16646,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:ecdfd9250861f5f60477f0d28e8f83828e24b64964b4f8a6979c96d4272449c2",
-      "planContentDigest": "sha256:4987052804f6df3d708d2d84e14644014979cdd9ec1f3ec1419cc184be8c12ee",
+      "planContentDigest": "sha256:f6e1981f108a2db91e34d29f438b6454fa8ae90477491d91038d5dbb141e7d97",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -15632,7 +16794,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:47d09bbcf28feb506adb3c78dbe0386966183fa0a3b413efb0a311bbf2569f43",
+      "driftReportDigest": "sha256:eca3959a910f1ffb5817021bcddaaf6d76bb66a468ccf763ea8a9f2fb04f4a3e",
       "highestDriftSeverity": "warning",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -16111,7 +17273,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:86b1252ccb15aa235a56197a6844e26fffaf98b5726a4779f26fd21e55899afd",
-      "planContentDigest": "sha256:fdfaba76469c3dee3c4d81bdb0bb043fd117e528d27aae5b34b52867a8d8fe68",
+      "planContentDigest": "sha256:f95eadb0d1a8509268dfac8847debaa0c6a5a4ef479011bb1b66b6070cb245fe",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:a2aaf552449626cd3d714414f3500ece86ca6574a5caeacce0504212628a91b7"
@@ -16274,7 +17436,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:46d202b98d91f85abf7388dc5345bef2aeb17ca9b047101f4ad53ef06531ff8d",
-      "planContentDigest": "sha256:fdfaba76469c3dee3c4d81bdb0bb043fd117e528d27aae5b34b52867a8d8fe68",
+      "planContentDigest": "sha256:f95eadb0d1a8509268dfac8847debaa0c6a5a4ef479011bb1b66b6070cb245fe",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -16429,7 +17591,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4cc539ba36b8dbc6d3e942e31d0815ae4738292d4d38776715cb03c8c80ec849",
-      "planContentDigest": "sha256:ba87cb4c8bf5ded7fd56a5e96ebe5bb5b06a240dd406b0ef3e173b14fc012a01",
+      "planContentDigest": "sha256:8f4933f1019acc03f48c9247974af608ec1b1cc62b7809272d6a344698005b27",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:94195566117e11d16de007f766e199c401b0032c62e0f65d8bb261ec938f2f44"
@@ -16576,7 +17738,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:0b4091197a5864343b8c96a638c3c4cca91d86a8d67145046449758a0b2cbfa8",
-      "planContentDigest": "sha256:ba87cb4c8bf5ded7fd56a5e96ebe5bb5b06a240dd406b0ef3e173b14fc012a01",
+      "planContentDigest": "sha256:8f4933f1019acc03f48c9247974af608ec1b1cc62b7809272d6a344698005b27",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -16692,7 +17854,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:395ca64b18d633b8ad15e8e1525fe2104b9e6651c3217bd0b498370a20220059",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:53c3420ec4078d0be3ebf2f55fd6b88d23e612aa4744a80800bbb8906b71998b",
@@ -16732,7 +17894,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:bdacb969970deaa783967e16d3f1052d4ee82382cb8b3c0074afe171c935595d",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:53c3420ec4078d0be3ebf2f55fd6b88d23e612aa4744a80800bbb8906b71998b",
@@ -16915,7 +18077,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:18d00708060c45d2c2a7c5e6941bef6da334b7d8712b7f5dbc7ed3455da58441",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:356c8a96c3f291ef78756ab24df5ba5f110ef7675fc4df86f994f1e2b8f2e349",
@@ -16955,7 +18117,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:b81737d3cdfaf721d189f2f42b6fec046c1b33fcff8e82c1a6194b6fea979936",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:356c8a96c3f291ef78756ab24df5ba5f110ef7675fc4df86f994f1e2b8f2e349",
@@ -17138,7 +18300,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4721643a13c8cab8f86ca0c29f2dbabbd1f09897ba6b35363efca7f15a9b949a",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:29c735939052cea267ff343e0992ef84ab0e132e803cf0ff3a1eacd8e6efa570",
@@ -17178,7 +18340,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:af777ac354505b16e829144677d5c987079b29bb1d338150e0cc994809c33f31",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:29c735939052cea267ff343e0992ef84ab0e132e803cf0ff3a1eacd8e6efa570",
@@ -17361,7 +18523,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:1c2f89850c5f0ec853fb8bb3d98627fdeb34d5a5af65f813c1f6f91dbb4dfa72",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:f006f9bfba1a0f366a21473e96f978e39c1a5be728eb2cec8667599cb447eeb8",
@@ -17401,7 +18563,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:ea361aa31cf8d33fd2021dd7361bdbade200d8fb161756f80075a02314998cec",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:f006f9bfba1a0f366a21473e96f978e39c1a5be728eb2cec8667599cb447eeb8",
@@ -17584,7 +18746,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:37b10f058f5f34b5a7b484519b3f4034de25c6746bbad7a199f20d03e460d300",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8315c515864558ef6d38d83558aedc2748100debc7b24b5962834a9cce3f0416",
@@ -17624,7 +18786,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:8bc252b0d5b1270fcc8bc6260f28879680c302d7f98f91cf93dbe05def2585c0",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8315c515864558ef6d38d83558aedc2748100debc7b24b5962834a9cce3f0416",
@@ -17807,7 +18969,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:4d339f7205876388508d8cfa017de0809d68ae2fde33e8e6bb214e4954ecdf0e",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:f96c63ee3929863efbaad2dc103f3ac8b99be3aecfe936009a8b665a50e9c740",
@@ -17847,7 +19009,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:941d86c5feb9ece9cc7a7dc3ac6f8fabfe53c960a28ffbb91d4cc18d585ee295",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:f96c63ee3929863efbaad2dc103f3ac8b99be3aecfe936009a8b665a50e9c740",
@@ -18030,7 +19192,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:fb212313f8bff875f4abe80a9a0bab99afc7f39c5a42d52c0f0618bd06811c9a",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:80d608f5e6ce7aeb55e65281edb48af6d87d5ee261d3090cd5f648133c1ae85c",
@@ -18070,7 +19232,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:b4d7ce23b0df16bcee6a0abb74e3237bee2a37dbff9d132d32eec04887bc6896",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:80d608f5e6ce7aeb55e65281edb48af6d87d5ee261d3090cd5f648133c1ae85c",
@@ -18253,7 +19415,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:288ac55de79fe4f00abcc6679b5ffb0777fa186939a66b49a126d563a5edb750",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:a52a0fbbbf6c88117ad74f4b41d6d95737d620d7653232c1c8f08fc69187ad4a",
@@ -18293,7 +19455,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:cb1c11d0f2f608257a84c15a04cf9d8f49d3c985f37cd9514c7d282d0409dde8",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:a52a0fbbbf6c88117ad74f4b41d6d95737d620d7653232c1c8f08fc69187ad4a",
@@ -18476,7 +19638,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:e2f51a9196bd64dae017bd9446b1a41d8466a7a93ac37eda39f455904425140d",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7261457b875a32e59a05663eac15dfe40891f5e069938dc6d1e41b676ec46671",
@@ -18516,7 +19678,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:915e8c54ec9f79d0ed5394921d0085c12faee0795815ce42c8b5a531cf158a52",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7261457b875a32e59a05663eac15dfe40891f5e069938dc6d1e41b676ec46671",
@@ -18699,7 +19861,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d545d3ac60533a8cce3bbcf9ad1bbb209aefac88e06a7e8dd02250164de68388",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8312c84553d31d366a1a82da7234a1750278845a291a7a4d6e60e0303f098221",
@@ -18739,7 +19901,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d0fa0dceb0e88c143f6cac71dbf195673d63e1981ed129c0c0aa0aa0849aa509",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8312c84553d31d366a1a82da7234a1750278845a291a7a4d6e60e0303f098221",
@@ -18922,7 +20084,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:29ba757fa21dd815ebd444226631e1b76b84eb8a661b8987dcec3220a74e6a58",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7be7c2ce7a4a18e4e2b1cde241904323ff56875659d102f04117f5144c637565",
@@ -18962,7 +20124,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:9f0bfd77b540ebf8a19b20ab381dfb7f804898fba4038faf3043436a9ddc371b",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:7be7c2ce7a4a18e4e2b1cde241904323ff56875659d102f04117f5144c637565",
@@ -19145,7 +20307,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:a4c69d56a0b72a0970378e7bfe1c23b92eee7d42b56f6d2fa58e2e0855c23783",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:fa3fdfc91a40f961bcd0148467bbf46f178d87d633b75f2cbdbc443848704aff",
@@ -19185,7 +20347,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:d3c037310c7dbc7d8957b8124926ea4aeab09cadf1b4641522ab86ff23ba14c8",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:fa3fdfc91a40f961bcd0148467bbf46f178d87d633b75f2cbdbc443848704aff",
@@ -19368,7 +20530,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:cb56e47bc2901c51e3e37b45ca0baae63ce2cea7313fff8a5ec5a1907491a48e",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:eaae4c045da4ab444d9dc20fcb18bf3f805e409b0ca63a5956176ef3b4434e58",
@@ -19408,7 +20570,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:7d5299f84da0a27dc27028f70209d8428de8f17791eb548bff6cb6e24acf17ca",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:eaae4c045da4ab444d9dc20fcb18bf3f805e409b0ca63a5956176ef3b4434e58",
@@ -28826,7 +29988,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:e238787c6e103842d8153275747dc4c12139e3c8730398edf350b411c42a9eed",
-      "planContentDigest": "sha256:bee5cd655b25c719343ff092f214a395c74acb6e25ef37a1d5d02e47368637f4",
+      "planContentDigest": "sha256:011ea31b2e5ce01b9d5e3661f7def808f7ad2834e33783e76e1e10c016c3961a",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:2dccb54e938085ead09e112c6a4fdb717595ab8f5340be1592f9aaf353dc1dc2"
@@ -28983,7 +30145,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:695dc0c4396898edf8da9d83af2503823019a01d03bbb44da09696243cb052a9",
-      "planContentDigest": "sha256:bee5cd655b25c719343ff092f214a395c74acb6e25ef37a1d5d02e47368637f4",
+      "planContentDigest": "sha256:011ea31b2e5ce01b9d5e3661f7def808f7ad2834e33783e76e1e10c016c3961a",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -29095,7 +30257,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:a9021452fd7311fba0e45cffc339db39a6d2b471d4aaa6b4b4743d14e227cf3d",
-      "planContentDigest": "sha256:446e2d5c2dcc7b52f4f13c1bf3d3e74b3857cecada910fb30d1a760c619ecfb2",
+      "planContentDigest": "sha256:1a55e9d7aef45a0a0fa44843a8607b1ad61ffd67562177f41f265df070ba2857",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:1922c2ccf1ea8fe4075657954ce0e3c710e2fd059b83cf4e5d41152ed6f52960"
@@ -29237,7 +30399,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:76695c3a4cad8737354239ff68526f9c780f309c08af6c1d1c70aac7c4578c52",
-      "planContentDigest": "sha256:446e2d5c2dcc7b52f4f13c1bf3d3e74b3857cecada910fb30d1a760c619ecfb2",
+      "planContentDigest": "sha256:1a55e9d7aef45a0a0fa44843a8607b1ad61ffd67562177f41f265df070ba2857",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -29389,7 +30551,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:3c84359d1f0ee5c88b6976a20ebeaeefef6d118c6ed3874c918cfd2fe6572d86",
-      "planContentDigest": "sha256:51ca4bcc0c1b99e5d32891fd6623067efc89b7b5ed06c1bce735d746896472f0",
+      "planContentDigest": "sha256:20adc387290b04107ef49118b73fc90502706fe683640c426db3cf2a6beb0019",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -29560,7 +30722,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:7210e35b0c97d7cc67b094e171c64fdc6203393bec974a248f152ba7f72dc165",
-      "planContentDigest": "sha256:e2f6c4fde98700e31b2d803e8ab9238779165a068c4deab3d54f5079912ed222",
+      "planContentDigest": "sha256:8c098de5c4afbe09e30e93a7c7f617b8b31f8c116467c3132e5495f49347fcfb",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:abad9b0c254b37ecf91e2b837ebcfb8d2b900286835859a61948a4c34db5ba2d"
@@ -29712,7 +30874,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:288481432270f0543d1d5c1607eb67c50c0ce72044aa5eef6ac62aeed70ff295",
-      "planContentDigest": "sha256:e2f6c4fde98700e31b2d803e8ab9238779165a068c4deab3d54f5079912ed222",
+      "planContentDigest": "sha256:8c098de5c4afbe09e30e93a7c7f617b8b31f8c116467c3132e5495f49347fcfb",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -29786,7 +30948,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:e35cc4df17fb250c6e4759b3238cafffafddc4f379b7f9094e8cbe5165825153",
-      "planContentDigest": "sha256:c5a58a6d77620ee7c7ed7dddaa78ce1bf769a965b3da373c5b5490d7eca40c6f",
+      "planContentDigest": "sha256:4c3282ab8dc9aefaa2d9c020a7671465cfb4e68d74fd3c560bdd51d00e9689d1",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -29946,7 +31108,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:92cf0cfa5b735a043fe6c1e52134263f7bfca3d0b68d2ac08558053dcd270378",
-      "planContentDigest": "sha256:b7ed4de032b9ec7770a3f9a13937ac89587c7466ed5170b332475c2b0b351a32",
+      "planContentDigest": "sha256:f3fe60b2c1e51b09f646928b19da231cb09f82d486f05ce1a54d634e0a074b27",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:24ec3e794a34e79469f1c3f51917c79c8e4400d061a6d2cadaa8e8d8efcc565f"
@@ -30098,7 +31260,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:99c6bdbf7e31acde15cd5602b377eed4c9e13eccf41cb55236184c466825b5d9",
-      "planContentDigest": "sha256:b7ed4de032b9ec7770a3f9a13937ac89587c7466ed5170b332475c2b0b351a32",
+      "planContentDigest": "sha256:f3fe60b2c1e51b09f646928b19da231cb09f82d486f05ce1a54d634e0a074b27",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -30172,7 +31334,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:e6eedc4397731172935e4a0742efd748fb3c7ca7ce81bd954d6eb30efe91b701",
-      "planContentDigest": "sha256:65945d409c1c489d3a65ccaf06b33035bdee2eaff7be946bb269f17e9be159f1",
+      "planContentDigest": "sha256:65701d05e4eb5a06b02414b862fec0a5f50a2540226cf13878dd1794f4b364ff",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -30332,7 +31494,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:67d2ba2cbe52acb7ebb6e0d8c3acff1650e804666b86de4b607ae00b063dc8d5",
-      "planContentDigest": "sha256:dcdbfa061e54af9f9bc10f23549453d712c1dedb4351f73583f9462ee2449cf3",
+      "planContentDigest": "sha256:206f0b95b76529d5c66c03ac2108d12537a1ae267cffc57b51e3a5f03e386355",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:6afcc36a43a5e163556bba7a2ad5a600cc6148c556477a6a1e8ba6521d93d0eb"
@@ -30549,7 +31711,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:5857ccdd77f7a3e1df43cc3f27bd4c332c3e5be39602e0592219a6103c3f3026",
-      "planContentDigest": "sha256:dcdbfa061e54af9f9bc10f23549453d712c1dedb4351f73583f9462ee2449cf3",
+      "planContentDigest": "sha256:206f0b95b76529d5c66c03ac2108d12537a1ae267cffc57b51e3a5f03e386355",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -30767,7 +31929,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:fb67e4f5224ce06b5aff0949623d6da39ecb0e9b6921fc9a87a8006c1d7959a4",
-      "planContentDigest": "sha256:f9be6dd868d90f3fd031aca2ae262f4f61eb898bbda92676ede8144d96c3ae94",
+      "planContentDigest": "sha256:b83cbc3e38573b60177d472ee8bb9a08528ee3eb7739673a6c00e1670d71f295",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:0aa23be78bda77755ed69cf3dc30a05bac818b41f6403d494cb41e4592bd9218"
@@ -30919,7 +32081,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:3492c5098da26a4c003180db751d6af329e9bb7dabe3b7f87147aafd32dee26b",
-      "planContentDigest": "sha256:f9be6dd868d90f3fd031aca2ae262f4f61eb898bbda92676ede8144d96c3ae94",
+      "planContentDigest": "sha256:b83cbc3e38573b60177d472ee8bb9a08528ee3eb7739673a6c00e1670d71f295",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -30992,7 +32154,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:3c6bdfc4c47c6f818a8d001243be6a1eab54bf3f66b35281d1adf460fdc21e42",
-      "planContentDigest": "sha256:d1ead6ba14c0669675626bef04e28b885c5c36c8cd74897c0f162c45f4150ac3",
+      "planContentDigest": "sha256:0b9da12bcb2ccd41405d7fd1b02e46f5e7a16dedfac372fe9f16484a8388a72a",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8bb5655026246f010c2eda8529206fdd17cdbf078063def470361abb7d87c003"
@@ -31016,7 +32178,7 @@
           "--run-reference=sha256:080a624af4fbbbe3558475b5722aa126975ca81fd53dc9e868221214cf93927f"
         ],
         "exit": 2,
-        "stderr": "error: pre-planned migration is stale: the target database schema does not match the plan's source fingerprint (plan sha256:3f934ed42cb3ac5441e7d9cb2213def4482fdf45bf0287a9ec3144848c66da80, database sha256:d0aa9336042ea4865d1002c1002a6383df6238bd9d63386ec7edb48fc8081f11); the database changed since the plan was computed, so re-run `schema plan` against the current database and review the fresh plan\n",
+        "stderr": "error: pre-planned migration is stale: the target database schema does not match the plan's source fingerprint (plan sha256:625424aa4586a993e3b18c49ac5710a53129423753e9163851f5ea2814807f6b, database sha256:8ad4fa7da3fd4fc12b51f7aaa2438b68835d8ce37c27c1af69b95773f0ffd3fd); the database changed since the plan was computed, so re-run `schema plan` against the current database and review the fresh plan\n",
         "stdout": "runner-harness/documents/schema-mysql/apply-stale/0-schema-apply.json"
       }
     ],
@@ -31030,7 +32192,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:080a624af4fbbbe3558475b5722aa126975ca81fd53dc9e868221214cf93927f",
-      "planContentDigest": "sha256:d1ead6ba14c0669675626bef04e28b885c5c36c8cd74897c0f162c45f4150ac3",
+      "planContentDigest": "sha256:0b9da12bcb2ccd41405d7fd1b02e46f5e7a16dedfac372fe9f16484a8388a72a",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8bb5655026246f010c2eda8529206fdd17cdbf078063def470361abb7d87c003",
@@ -31065,7 +32227,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:de7a9b166a12e8ae9efaa7bf4ab4b7689eb6b34945aaf24f07fedb29e24567c8",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:8bb5655026246f010c2eda8529206fdd17cdbf078063def470361abb7d87c003"
@@ -31347,7 +32509,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:d63ad42f4f4799260e99baaa48174a42473f26a1e8cd8c8404edee52970a5609",
-      "planContentDigest": "sha256:d1ead6ba14c0669675626bef04e28b885c5c36c8cd74897c0f162c45f4150ac3",
+      "planContentDigest": "sha256:0b9da12bcb2ccd41405d7fd1b02e46f5e7a16dedfac372fe9f16484a8388a72a",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -31478,7 +32640,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:38943881cdf6aa861ab1f7f0cd61dc36a2c2d1dbc8b556dba9d4fe6f8b4505b7",
-      "planContentDigest": "sha256:6d8ad7ad847f5e5d804ec3b07fa8b66ffd81ab6dd0d89109938f7d15d43398d5",
+      "planContentDigest": "sha256:72c457daebd66c68d3c014c11a091493d2db65b90d28608f1ffd7bd5f94a8678",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -31666,7 +32828,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:420dfc966f0c4faf513a9801736f7581e1cc343ffa8d08d4731fbb36857c28ad",
-      "planContentDigest": "sha256:76b2f6b54eccbab8f78964423fd8c39f9324e1b89bb94fec0dc0175bc251411f",
+      "planContentDigest": "sha256:68d6abc6fc546e9f20ab14afae37e06e39194ba3f52c13ded0d8194c5f1f1f7c",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:0370562d361c3ed89e7a9333144ab50223cc3e15411d70de92259f3febb0d181"
@@ -31704,7 +32866,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:a9b48b550116d3bba765b81933285a94622ddcfd3a009db36b574f907f5dd59d",
-      "planContentDigest": "sha256:76b2f6b54eccbab8f78964423fd8c39f9324e1b89bb94fec0dc0175bc251411f",
+      "planContentDigest": "sha256:68d6abc6fc546e9f20ab14afae37e06e39194ba3f52c13ded0d8194c5f1f1f7c",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:0370562d361c3ed89e7a9333144ab50223cc3e15411d70de92259f3febb0d181",
@@ -31739,7 +32901,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:bf09f6a9c67be0d070be66ef450704abc061b300f7fc64b53152f8e1a3f452f8",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:0370562d361c3ed89e7a9333144ab50223cc3e15411d70de92259f3febb0d181"
@@ -32001,7 +33163,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:a720e527aa287c781368bd8face5668214e5f626f48e15dff2161a6c61918b68",
-      "planContentDigest": "sha256:76b2f6b54eccbab8f78964423fd8c39f9324e1b89bb94fec0dc0175bc251411f",
+      "planContentDigest": "sha256:68d6abc6fc546e9f20ab14afae37e06e39194ba3f52c13ded0d8194c5f1f1f7c",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -32132,7 +33294,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:a3824fcf7333fd272602957b530dbdbf9477084f6ac36f119809d3ed3f6f3bb4",
-      "planContentDigest": "sha256:8ddae0480692597224320ebcf58e243b10ea84ed0cf516a11dd737b05296352a",
+      "planContentDigest": "sha256:e26ba6a992a9ed205eff6e62c23f71ef969679b48ccca3ede4c15fcab35963d9",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -32493,14 +33655,14 @@
           "--run-reference=sha256:93d6129860652681dc5e646e3abf3a1c07970bf372ffebe316538875275c0f02"
         ],
         "exit": 2,
-        "stderr": "Planned schema changes:\nALTER TABLE `items` MODIFY COLUMN `qty` integer;\nAuto-approval enabled; applying schema changes.\nerror: apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1366 (HY000): Incorrect integer value: 'row-value-not-a-number' for column 'qty' at row 1\nSQL: ALTER TABLE `items` MODIFY COLUMN `qty` integer\n",
+        "stderr": "Planned schema changes:\nALTER TABLE `items` MODIFY COLUMN `qty` integer;\nAuto-approval enabled; applying schema changes.\nerror: apply schema changes: failed to execute SQL statement: SQL execution failed: Error 1264 (22003): Out of range value for column 'qty' at row 1\nSQL: ALTER TABLE `items` MODIFY COLUMN `qty` integer\n",
         "stdout": "statement-errors/my-cast-apply.json"
       }
     ],
     "result": {
       "applyFailure": {
-        "error_number": 1366,
-        "sqlstate": "HY000",
+        "error_number": 1264,
+        "sqlstate": "22003",
         "statement": 1,
         "statements": 1
       },
@@ -32513,7 +33675,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:93d6129860652681dc5e646e3abf3a1c07970bf372ffebe316538875275c0f02",
-      "planContentDigest": "sha256:d55963c540bf0ccc2e2e2d3a27ed3804795dd4c2f62e12d9dfc9cb3d049b5b71",
+      "planContentDigest": "sha256:3ea1553069865e21bc169b6d6de64724074167761deae3e550d4da9a7bbf3e5f",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:cb752d8d3b6891f65b155ece418db2f71ca31d5765467ce11c382fba44c28ded",
@@ -32584,7 +33746,7 @@
           "observed": 1
         }
       ],
-      "driftReportDigest": "sha256:117635ad945b66c511390f5211dce81b59045127f91e82c908a73e365c824530",
+      "driftReportDigest": "sha256:ad1a24f4edb64000a99ce139448fdd9e5ab763c1f0bbe973fe9effe464c74310",
       "highestDriftSeverity": "destructive",
       "observedDialect": "mysql",
       "observedDrift": true,
@@ -32661,7 +33823,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:3da5ba2de04d31fef1aabb2b050f0f56ce3fb1a5ce965f5d3d9ab3f6ec0c1746",
-      "planContentDigest": "sha256:d55963c540bf0ccc2e2e2d3a27ed3804795dd4c2f62e12d9dfc9cb3d049b5b71",
+      "planContentDigest": "sha256:3ea1553069865e21bc169b6d6de64724074167761deae3e550d4da9a7bbf3e5f",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -33526,7 +34688,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:1b7778cf61c2787555361dcfeb2e7025ada658f6b2f7c80703432049685fce3c",
-      "planContentDigest": "sha256:3f6931a8f7f2474e2f17e68b1d3ddf09bd4c18446b870ae9461b05d6f8dc7aef",
+      "planContentDigest": "sha256:c6a7441c624f3d96db4b719553bb16f386ed0a6b47707e03ca283d0ca167df0c",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:fd17c58807e204f45377095d0adb64dfae57dbaa35be6e110e70fc1f51f5f2cb",
@@ -33674,7 +34836,7 @@
       "coordinationDigest": "sha256:55ac41a15be9c47be867f44acc00a9714bf21a53535af4e15e284fd6f7392c9b",
       "operation": "plan",
       "operationId": "sha256:c3a47ad85cfb82d8e3edf92e20feb04d4477dec18066d216070152826eb7d226",
-      "planContentDigest": "sha256:3f6931a8f7f2474e2f17e68b1d3ddf09bd4c18446b870ae9461b05d6f8dc7aef",
+      "planContentDigest": "sha256:c6a7441c624f3d96db4b719553bb16f386ed0a6b47707e03ca283d0ca167df0c",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",
@@ -34532,7 +35694,7 @@
       "mutationStarted": true,
       "operation": "apply",
       "operationId": "sha256:c1a99cbcc0db807b9233dc9c299d5b0f0935658aa1aa3e153a11f05f1cb78f61",
-      "planContentDigest": "sha256:0fa7cc232bc8399c9c116c396c93d2c0380b09ffae7d1838358d23eecbc3285b",
+      "planContentDigest": "sha256:d21c843714fabc462d8def16638998defb6182978f3ccd55b03b71e0622fe460",
       "protocolVersion": 1,
       "stdout": "",
       "targetIdentityDigest": "sha256:84bc3f41a1da37f178ab17555c21a47c18eeb53429180faee85603f114644842",
@@ -34680,7 +35842,7 @@
       "coordinationDigest": "sha256:4f0c1d1e887a91ba98a646396c2ffb644fcdec23078af6755b461dba2e759333",
       "operation": "plan",
       "operationId": "sha256:a5ea4e54b515c5128026744c7db7ac5db4978f48865cb8f088196f7db076fc6f",
-      "planContentDigest": "sha256:0fa7cc232bc8399c9c116c396c93d2c0380b09ffae7d1838358d23eecbc3285b",
+      "planContentDigest": "sha256:d21c843714fabc462d8def16638998defb6182978f3ccd55b03b71e0622fe460",
       "planOutcome": "Changes",
       "protocolVersion": 1,
       "stdout": "<sealed plan>",

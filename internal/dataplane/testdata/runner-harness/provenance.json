@@ -1,5 +1,5 @@
 {
-  "ptahRelease": "v0.35.2",
-  "ptahCommit": "878d9d13e6dbbaf09dbade392ece89bacdc660d8",
-  "ptahImage": "ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9"
+  "ptahRelease": "v0.44.0",
+  "ptahCommit": "b61f27549bccb09ce59680a0656a09ef4a220c09",
+  "ptahImage": "ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674"
 }

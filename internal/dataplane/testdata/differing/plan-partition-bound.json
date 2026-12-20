@@ -1,9 +1,9 @@
 {
   "format_version": 1,
-  "name": "plan_bfc9a69e922f",
+  "name": "plan_45f6315a5002",
   "dialect": "postgres",
   "from_fingerprint": "sha256:acbe4a26ff7148fdf4d1daa132bd4a791a21035e5d616d21328108bc08054099",
-  "to_fingerprint": "sha256:ab059ea52fc273c4c192e56d3f0e72e1e721c100356db8fa92e1c4834be60a0d",
+  "to_fingerprint": "sha256:695a16e5287973c577283d658ca89e5f67d708fb83dbf23c881cda644c5c9fa4",
   "scope": {
     "kind": "realm"
   },

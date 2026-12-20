@@ -1,0 +1,23 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-precision-rounded-postgres@sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "digest": "sha256:d06096cbd64630bcb8c61f9b6c0fa84b108301801e960a66578fb716171c5331",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 813,
+  "artifact_type": "application/vnd.stokaro.ptah.schema.v1",
+  "annotations": {
+    "io.stokaro.ptah.kind": "application/vnd.stokaro.ptah.schema.v1",
+    "io.stokaro.ptah.schema-format": "hcl",
+    "io.stokaro.ptah.version": "0.44.0",
+    "org.opencontainers.image.created": "2026-12-19T18:48:37Z",
+    "org.opencontainers.image.revision": "b61f27549bccb09ce59680a0656a09ef4a220c09"
+  },
+  "layers": [
+    {
+      "name": "schema.hcl",
+      "media_type": "application/vnd.stokaro.ptah.schema.hcl.v1",
+      "size": 206,
+      "digest": "sha256:e607780253ee6d38b2323e2480d9147a59de25d33a1d0d70dfc3ea13e47491bf"
+    }
+  ]
+}

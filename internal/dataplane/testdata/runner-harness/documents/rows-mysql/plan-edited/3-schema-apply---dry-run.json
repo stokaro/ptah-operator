@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_d5fc22849750",
-  "plan_digest": "sha256:c5a58a6d77620ee7c7ed7dddaa78ce1bf769a965b3da373c5b5490d7eca40c6f",
+  "plan_name": "plan_75eb501e64af",
+  "plan_digest": "sha256:4c3282ab8dc9aefaa2d9c020a7671465cfb4e68d74fd3c560bdd51d00e9689d1",
   "units": [
     {
       "sql": "INSERT INTO `regions` (`code`, `name`) VALUES ('amer', 'Americas');"

@@ -1,6 +1,6 @@
 # MySQL migration history journal
 
-The JSONL reading contains all 21 general-log records for the isolated
+The JSONL reading contains all 25 general-log records for the isolated
 `ptah_audit` account during a successful Ptah `migrations status
 --migrations-dir /migrations --json` invocation, captured on 2026-11-22 by
 `support/qualification/probes/schema_sql_readings.py --part migrations`. The
@@ -36,13 +36,16 @@ whether the table exists.
   (`mysql:26.10@sha256:b401608b19ffafbc6aa3d84523acf783078c8cf01e0f7ee1dc3ca75a5701a999`)
   reproduced this reading record for record, and on 2026-11-24 so did the v0.35.1 release
   image (`ff4a4368`) on MySQL 8.4.11 and on MySQL 26.10.0, and on 2026-12-11 the v0.35.2
-  release image (`878d9d13`) on MySQL 8.4.11
+  release image (`878d9d13`) on MySQL 8.4.11. On 2026-12-19 the v0.44.0 release image
+  (`b61f2754`) added four records and changed no other: each session reads
+  `@@lower_case_table_names` and the connection's character set and collation, and each reads
+  `@@GLOBAL.log_bin` and `log_bin_trust_function_creators` once. The reading here is v0.44.0's
 - Client address: `172.19.0.3`
 - Database: `ptah_audit_history`
 
 The reading preserves event times, thread IDs, `user_host`, command types and
-exact argument bytes encoded as hex. The 21 records comprise two Connect, eight
-Query, three Prepare, three Execute, three Close stmt and two Quit: 11 received
+exact argument bytes encoded as hex. The 25 records comprise two Connect, 12
+Query, three Prepare, three Execute, three Close stmt and two Quit: 15 received
 SQL execution records. No password-bearing account setup or unrelated administrator
 traffic is included.
 
@@ -92,7 +95,7 @@ authorized successful Apply on the qualified artifacts.
 `mariadb-12.3-migration-history-audit.jsonl` is the same probe run on
 2026-11-24 with the v0.35.1 release image (`ff4a4368`) on MariaDB 12.3.3
 (`mariadb:12.3@sha256:71541e69e0a1fbec2fa57d6b3b30d751c7847ca77ce66f5af4ffff48060c37c8`),
-which runs under engine `mysql`. Its 20 records are this reading's less one
+which runs under engine `mysql`. Its 20 records are the v0.35.1 MySQL reading's less one
 Query: MariaDB has no `restrict_fk_on_non_standard_key`, and Ptah does not read
 it there. Every other statement, its command type and its order match, so the
 same predicate admits 10 received SQL execution records, and

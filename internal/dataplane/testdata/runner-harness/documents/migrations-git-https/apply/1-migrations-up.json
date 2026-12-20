@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "applied",
   "planned": [
@@ -39,7 +40,7 @@
         "description": "Create Parts",
         "checksum": "7e68677f8835d267f2e134414a1b79b092490248199efcbcd92e31685f75fdc7",
         "applied_checksum": "7e68677f8835d267f2e134414a1b79b092490248199efcbcd92e31685f75fdc7",
-        "applied_at": "2026-11-14T16:39:53.297202Z",
+        "applied_at": "2026-12-19T18:10:32.00279Z",
         "execution_time_ms": 3,
         "state": "applied"
       }

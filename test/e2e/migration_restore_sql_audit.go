@@ -70,7 +70,7 @@ func (r *migrationRefusalSQL) mysql(actor operationSQLClient, command, statement
 // timeout. 2705505214 is Ptah's FNV-1a key for its default "ptah_migrate" lock.
 // Source and actual refused executions are retained with the journal readings.
 const postgresMigrationUnresolvedRead = `SELECT version, description, state, applied, total, COALESCE(error, ''), COALESCE(error_stmt, ''), execution_time_ms, checksum, applied_at
-FROM "schema_migrations"
+FROM "public"."schema_migrations"
 WHERE state <> $1 OR applied <> total OR (applied < 0 OR total < 0 OR applied > total)
 ORDER BY version
 LIMIT 1`

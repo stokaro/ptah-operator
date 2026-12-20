@@ -57,7 +57,12 @@
               "type": "timestamp(6) -\u003e timestamp"
             },
             "type_narrows": true,
-            "previous_type": "timestamp(6)"
+            "previous_type": "timestamp(6)",
+            "rounding": {
+              "temporal": true,
+              "held_type": "timestamp(6)",
+              "declared_type": "timestamp"
+            }
           }
         ],
         "constraints_added": null,

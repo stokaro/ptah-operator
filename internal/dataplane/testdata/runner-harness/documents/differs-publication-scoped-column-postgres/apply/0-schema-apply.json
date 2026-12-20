@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "applied",
-  "plan_name": "plan_ec68fb064b34",
-  "plan_digest": "sha256:8ab3cc5e9bda3850de5b6b6716a36bb4b6dd0c5c2699f4020720a7e248f9c1c2",
+  "plan_name": "plan_d3024655c0d0",
+  "plan_digest": "sha256:38261aba7010dfe6102a3b969642d55bfd51890a9bf26c7fa29298fd81b02a73",
   "units": [
     {
       "sql": "-- POSTGRES: ADD COLUMN \"owner_name\" fails if \"differs_notes\" holds any row; the column is NOT NULL and declares no default to fill it with.\nALTER TABLE \"differs_notes\" ADD COLUMN \"owner_name\" text NOT NULL"

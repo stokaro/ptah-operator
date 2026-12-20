@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_f5f077a610bb",
-  "plan_digest": "sha256:47e99e7abdd9c248636cdb8f9efe0a66da627496fd9512e592f4af092815fe39",
+  "plan_name": "plan_465f811947e1",
+  "plan_digest": "sha256:b294b6b76b0170d6be6b4563b8a6c4029df9fd8bb696e821d33070f743f96a0e",
   "units": [
     {
       "sql": "CREATE OR REPLACE DEFINER=`harness_view_owner`@`%` VIEW `differs_notes_view` AS\nSELECT id FROM differs_notes",

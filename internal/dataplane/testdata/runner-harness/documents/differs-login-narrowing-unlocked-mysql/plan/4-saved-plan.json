@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "name": "plan_b8e9f0b32f25",
+  "dialect": "mysql",
+  "from_fingerprint": "sha256:dfc893091ec3b1611e952ac2a471c51af0db9bce2109abe24f50a4c3d939345d",
+  "to_fingerprint": "sha256:1b94498846dad060e1c9cc01e1a09119c0468e4b7cceda9965d6273a9e37f894",
+  "scope": {
+    "kind": "schema",
+    "name": "harness_differs_login_narrowing_unlocked_mysql"
+  },
+  "roundings": [
+    {
+      "table": "differs_events",
+      "column": "happened_at",
+      "held_type": "timestamp(6)",
+      "declared_type": "timestamp",
+      "temporal": true
+    }
+  ],
+  "destructive": true,
+  "statements": [
+    {
+      "sql": "ALTER TABLE `differs_events` MODIFY COLUMN `happened_at` timestamp NOT NULL",
+      "severity": "destructive",
+      "reason": "column type narrows from timestamp(6) to timestamp"
+    }
+  ]
+}

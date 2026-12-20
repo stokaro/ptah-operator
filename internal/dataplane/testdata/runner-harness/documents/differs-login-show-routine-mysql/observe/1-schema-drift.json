@@ -70,10 +70,10 @@
     "index_visibility_changed": null,
     "functions_added": null,
     "functions_removed": [
-      "harness_differs_login_show_routine_mysql.differs_hand_fn"
+      "differs_hand_fn"
     ],
     "procedures_removed": [
-      "harness_differs_login_show_routine_mysql.differs_hand_proc"
+      "differs_hand_proc"
     ],
     "functions_modified": null,
     "sequences_added": null,

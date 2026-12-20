@@ -550,7 +550,7 @@ func BuildCommand(ptahBinary string, operation Operation, inputs Inputs) (Comman
 
 // BuildDriftAdviceCommand is the drift check a migration history read runs for
 // the reviewer of the plan it may publish: `migrations up --dry-run
-// --check-drift` over the directory the read listed. Ptah v0.35.2 takes no
+// --check-drift` over the directory the read listed. Ptah v0.44.0 takes no
 // migration lock for a dry run and runs no pending migration; the check
 // replays the applied history into the shadow, compares it with the target,
 // and empties the shadow again. What it finds authorizes nothing: the Apply

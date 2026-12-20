@@ -1,0 +1,23 @@
+{
+  "reference": "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@sha256:a340ecaa1d1188d1ce68ec853f7a11095833902cd4a27726e75ca02642e252f7",
+  "pinned_reference": "oci://harness-registry:5000/schemas/differs-login-narrowing-unlocked-mysql@sha256:a340ecaa1d1188d1ce68ec853f7a11095833902cd4a27726e75ca02642e252f7",
+  "digest": "sha256:a340ecaa1d1188d1ce68ec853f7a11095833902cd4a27726e75ca02642e252f7",
+  "media_type": "application/vnd.oci.image.manifest.v1+json",
+  "size": 813,
+  "artifact_type": "application/vnd.stokaro.ptah.schema.v1",
+  "annotations": {
+    "io.stokaro.ptah.kind": "application/vnd.stokaro.ptah.schema.v1",
+    "io.stokaro.ptah.schema-format": "hcl",
+    "io.stokaro.ptah.version": "0.44.0",
+    "org.opencontainers.image.created": "2026-12-19T21:45:46Z",
+    "org.opencontainers.image.revision": "b61f27549bccb09ce59680a0656a09ef4a220c09"
+  },
+  "layers": [
+    {
+      "name": "schema.hcl",
+      "media_type": "application/vnd.stokaro.ptah.schema.hcl.v1",
+      "size": 203,
+      "digest": "sha256:71c4ac5d0b514efc25776c5850cff62a2a19fcacd1e1fad1fc049fa4e5cc326e"
+    }
+  ]
+}

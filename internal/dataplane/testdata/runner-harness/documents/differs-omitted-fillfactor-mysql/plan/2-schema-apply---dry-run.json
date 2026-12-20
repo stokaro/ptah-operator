@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_0dfadb020e74",
-  "plan_digest": "sha256:835108eaba789c26ef98ff5ee89c0121d9146190786f98717afd28a2a96ec79b",
+  "plan_name": "plan_09c819d3150f",
+  "plan_digest": "sha256:19fccd221e6b9ec5dc74e8259e93e4f7ba0728ef03f0170c4998dfbb2c5446a2",
   "units": [
     {
       "sql": "CREATE TABLE `differs_omitted` (\n  `id` bigint PRIMARY KEY,\n  `name` varchar(20)\n)"

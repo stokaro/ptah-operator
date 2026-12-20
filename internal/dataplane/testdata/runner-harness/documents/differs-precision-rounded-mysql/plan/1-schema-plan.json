@@ -1,0 +1,20 @@
+{
+  "contract_version": 3,
+  "command": "schema plan",
+  "outcome": "refused",
+  "refusal": {
+    "code": "rounded-values",
+    "rounded_columns": [
+      {
+        "table": "differs_events",
+        "column": "happened_at",
+        "held_type": "timestamp(6)",
+        "declared_type": "timestamp",
+        "rows": 1
+      }
+    ]
+  },
+  "error": {
+    "message": "refusing a type change that keeps fewer digits after the point while the table holds values it would change: column \"happened_at\" of table \"differs_events\" from timestamp(6) to timestamp, where 1 row holds a value with more digits, which the server rounds or cuts without an error. Nothing was changed; store values the new type keeps, or ask for the change with --allow-value-rounding"
+  }
+}

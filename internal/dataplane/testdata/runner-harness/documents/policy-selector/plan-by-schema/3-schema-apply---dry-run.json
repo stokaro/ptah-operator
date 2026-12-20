@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_85ae81d1c89f",
-  "plan_digest": "sha256:51ca4bcc0c1b99e5d32891fd6623067efc89b7b5ed06c1bce735d746896472f0",
+  "plan_name": "plan_2169d1828f86",
+  "plan_digest": "sha256:20adc387290b04107ef49118b73fc90502706fe683640c426db3cf2a6beb0019",
   "units": [
     {
       "sql": "DROP POLICY \"e2e_policy_notes_owner\" ON \"public\".\"e2e_policy_notes\""

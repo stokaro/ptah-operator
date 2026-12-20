@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "unknown",
-  "plan_name": "plan_3e2645733e27",
-  "plan_digest": "sha256:eaa385c23c4bb7332691d8bc22b5e0dc37b527626afc235c8d09f842980a49a6",
+  "plan_name": "plan_d12fee8cc0d6",
+  "plan_digest": "sha256:268c651fc1076fb467163001c8b7dbc1eedf2986ca90dc643329adcdc3db03a4",
   "units": [
     {
       "sql": "DROP TABLE `differs_parent`"

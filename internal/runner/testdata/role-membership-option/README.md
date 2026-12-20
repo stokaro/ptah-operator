@@ -23,10 +23,15 @@ On November 24, 2026 the v0.35.1 release image,
 read a fresh server of the same PostgreSQL image prepared the same way, on an
 arm64 host, and printed the same document but for those two lines, exiting 1;
 its `schema plan` saved the plan v0.35.0 saved beside it, byte for byte. On
-December 11, 2026 the v0.35.2 release image that `support/ptah.json` now pins,
+December 11, 2026 the v0.35.2 release image,
 `ghcr.io/stokaro/ptah@sha256:07e0762196743804f28dfb98a327990ad6614b5a4ce7f958ad5f55911f6fb0b9`,
 did the same beside the v0.35.1 one: the same document but for those two lines,
-and the same saved plan.
+and the same saved plan. On December 19, 2026 the v0.44.0 release image that
+`support/ptah.json` now pins,
+`ghcr.io/stokaro/ptah@sha256:492b2374825a4fee7dbb06846bcac4ce9c40861f793d377950424aa613dff674`,
+did the same beside the v0.35.2 one: the same document but for those two lines,
+exiting 1. Its `schema plan` planned the same statement, and only the plan's
+`to_fingerprint` moved, with the plan's name and digest.
 
 A runner harness row cannot print this yet: every file under
 `internal/dataplane/testdata` is a document a harness row prints, and no row

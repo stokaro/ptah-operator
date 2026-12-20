@@ -1,0 +1,12 @@
+{
+  "contract_version": 4,
+  "command": "schema apply",
+  "outcome": "dry-run",
+  "plan_name": "plan_ba2c52eeb1df",
+  "plan_digest": "sha256:be58349d7d36f71fdd910b53004ff259eb7d0d0cd58790ec4da1f82d23907521",
+  "units": [
+    {
+      "sql": "ALTER TABLE \"public\".\"prices\" ALTER COLUMN \"amount\" TYPE numeric(10,2)"
+    }
+  ]
+}

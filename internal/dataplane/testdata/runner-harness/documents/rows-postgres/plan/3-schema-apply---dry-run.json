@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_3ff5eaec7673",
-  "plan_digest": "sha256:b7ed4de032b9ec7770a3f9a13937ac89587c7466ed5170b332475c2b0b351a32",
+  "plan_name": "plan_99407fc922d7",
+  "plan_digest": "sha256:f3fe60b2c1e51b09f646928b19da231cb09f82d486f05ce1a54d634e0a074b27",
   "units": [
     {
       "sql": "CREATE TABLE \"public\".\"regions\" (\n  \"code\" VARCHAR(8) PRIMARY KEY NOT NULL,\n  \"name\" VARCHAR(64) NOT NULL\n)"

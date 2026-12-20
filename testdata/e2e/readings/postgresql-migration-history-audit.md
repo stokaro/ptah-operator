@@ -1,6 +1,6 @@
 # PostgreSQL migration history journal
 
-The JSONL reading contains the 11 received SQL records of a successful Ptah
+The JSONL reading contains the 12 received SQL records of a successful Ptah
 `migrations status --migrations-dir /migrations --json` invocation, captured on
 2026-11-18 by `support/qualification/probes/schema_sql_readings.py --part
 migrations`. PostgreSQL's JSON logging collector produced the records. Only the
@@ -25,7 +25,12 @@ after asking whether the table exists.
   record, and on 2026-11-19 so did the v0.33.0 release image (`37c98b00`) and the v0.33.1
   release image (`f7c85bdc`), on 2026-11-20 the v0.34.0 release image (`90e98f6c`), on
   2026-11-22 the v0.35.0 release image (`1ec0b95e`), on 2026-11-24 the v0.35.1 release
-  image (`ff4a4368`), and on 2026-12-11 the v0.35.2 release image (`878d9d13`)
+  image (`ff4a4368`), and on 2026-12-11 the v0.35.2 release image (`878d9d13`). The v0.44.0
+  release image (`b61f2754`), on 2026-12-19, adds one record, a read of `current_schema()`,
+  `current_user` and `search_path` when the migrator opens, names the revision table
+  `"public"."schema_migrations"`, and passes its schema to each catalog read as a parameter,
+  `$1 = 'public'`, where v0.35.2 passed an empty string or named none. The reading here is
+  v0.44.0's
 - Server image: `postgres:17-alpine@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73`
 - Client address: `10.244.3.97`
 - Isolated database: `ptah_e2e_retarget`

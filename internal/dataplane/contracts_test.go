@@ -26,12 +26,12 @@ func TestDriftFindingVocabulary(t *testing.T) {
 	want := []string{
 		"column_charsets_converted", "column_identities_removed", "column_types_narrowed",
 		"columns_added", "columns_modified", "columns_removed", "comments_changed", "constraints_added",
-		"constraints_removed", "constraints_validated", "data_rows_deleted", "data_rows_inserted",
-		"data_rows_updated", "enum_values_added", "enum_values_removed", "enums_added", "enums_removed",
+		"constraints_disabled", "constraints_removed", "constraints_validated", "data_rows_deleted", "data_rows_inserted",
+		"data_rows_updated", "denies_added", "denies_removed", "enum_values_added", "enum_values_removed", "enums_added", "enums_removed",
 		"functions_added", "functions_modified", "functions_removed", "grant_options_added",
 		"grant_options_removed", "grants_added", "grants_removed", "index_visibility_changed",
 		"indexes_added", "indexes_removed", "indexes_renamed", "materialized_views_added",
-		"materialized_views_modified", "materialized_views_removed", "rls_enabled_tables_added",
+		"materialized_views_modified", "materialized_views_removed", "removals_blocked", "rls_enabled_tables_added",
 		"rls_enabled_tables_removed", "rls_force_added", "rls_force_removed", "rls_policies_added",
 		"rls_policies_modified", "rls_policies_removed", "role_memberships_added",
 		"role_memberships_modified", "role_memberships_removed", "roles_added", "roles_modified", "roles_removed", "schemas_added",
@@ -730,6 +730,12 @@ func TestDecodePlanElevatesEveryUnderclassifiedDestructiveSQLFamily(t *testing.T
 		{name: "MySQL change column", dialect: "mysql", statement: `ALTER TABLE users CHANGE COLUMN display_name display_name varchar(10)`},
 		{name: "MySQL executable truncate", dialect: "mysql", statement: `/*!50000 TRUNCATE TABLE audit_log */`},
 		{name: "MariaDB executable drop", dialect: "mysql", statement: `ALTER TABLE users /*M!100100 DROP COLUMN private_note */`},
+		{name: "MySQL partitioning removed", dialect: "mysql", statement: "ALTER TABLE `events` REMOVE PARTITIONING"},
+		{name: "MySQL table partitioned again", dialect: "mysql", statement: "ALTER TABLE `events` PARTITION BY HASH (`id`) PARTITIONS 4"},
+		{name: "MySQL partitions reorganized", dialect: "mysql",
+			statement: "ALTER TABLE `events` REORGANIZE PARTITION `p0` INTO (PARTITION `p0` VALUES LESS THAN (10), PARTITION `p1` VALUES LESS THAN (20))"},
+		{name: "MySQL partitions coalesced", dialect: "mysql", statement: "ALTER TABLE `events` COALESCE PARTITION 2"},
+		{name: "MySQL hash partitions added", dialect: "mysql", statement: "ALTER TABLE `events` ADD PARTITION PARTITIONS 2"},
 	}
 
 	for _, test := range tests {
@@ -769,6 +775,13 @@ func TestDecodePlanRatesWhatPtahPlansForADatabaseThatDiffers(t *testing.T) {
 		{"a serial default the declaration leaves out", "postgres", "safe", `ALTER TABLE "t" ALTER COLUMN "id" DROP DEFAULT`, true},
 		{"a view rebuilt for its column list", "postgres", "warning", `DROP VIEW "v"`, true},
 		{"a schema the declaration adds", "postgres", "safe", `CREATE SCHEMA IF NOT EXISTS "app"`, false},
+		{"a partitioning the declaration leaves out", "mysql", "warning", "ALTER TABLE `t` REMOVE PARTITIONING", true},
+		{"a partitioned table the declaration adds", "mysql", "safe",
+			"CREATE TABLE `t` (`id` bigint NOT NULL, PRIMARY KEY (`id`)) PARTITION BY HASH (`id`) PARTITIONS 4", false},
+		{"RANGE partitions the declaration adds", "mysql", "safe",
+			"ALTER TABLE `t` ADD PARTITION (PARTITION `p9` VALUES LESS THAN (100))", false},
+		{"a view over a window", "mysql", "safe",
+			"CREATE VIEW `v` AS SELECT `id`, ROW_NUMBER() OVER (PARTITION BY `kind` ORDER BY `id`) AS `n` FROM `t`", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

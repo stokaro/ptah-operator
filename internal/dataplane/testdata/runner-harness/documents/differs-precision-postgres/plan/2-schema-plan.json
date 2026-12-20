@@ -2,18 +2,27 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:6730b0d5426135da93cc99487f7edbff073774e086d8209cca8d783029beebbe",
-  "plan_path": "/work/ptah-plan-output-2286632478/second.plan.json",
+  "plan_digest": "sha256:ccc0fb8c01e0a99469adcb77a1e2d926dcb4e0216ad70ec8234bd312ff1aaade",
+  "plan_path": "/work/ptah-plan-output-777723839/second.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_d31b92904437",
+    "name": "plan_fbece7d93584",
     "dialect": "postgres",
     "from_fingerprint": "sha256:ffa2270318f35f6948b6c6323a015534059c2092a63493a4279468cf889bb140",
-    "to_fingerprint": "sha256:9a8b1a80aa96ad869bf7ac004aabb4dfc5643b7bb558a91ecd543e95f5df7917",
+    "to_fingerprint": "sha256:9a9283df4b07624a52881be646d8eac1433396f86ce1da5a4ff52a174c75231d",
     "scope": {
       "kind": "realm"
     },
     "placed_schema": "public",
+    "roundings": [
+      {
+        "table": "public.differs_events",
+        "column": "happened_at",
+        "held_type": "timestamp",
+        "declared_type": "timestamp(0)",
+        "temporal": true
+      }
+    ],
     "destructive": true,
     "statements": [
       {

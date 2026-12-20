@@ -321,7 +321,7 @@ class DocumentedLabTest(unittest.TestCase):
                          'GRANT CONNECT, TEMPORARY ON DATABASE ptah_audit_schema TO ptah_documented;\n'
                          'GRANT USAGE, CREATE ON SCHEMA public TO ptah_documented;\n')
         self.assertEqual(documented_statements('mysql', 'ptah_audit_schema', 'ptah_audit'),
-                         'GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW '
+                         'GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW, LOCK TABLES '
                          "ON `ptah\\_audit\\_schema`.* TO 'ptah_audit'@'%';\n")
 
     def test_postgresql_revokes_public_creates_the_login_and_seeds_as_it(self):

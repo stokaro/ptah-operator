@@ -143,6 +143,10 @@ type differingReading struct {
 	// applyFrame is the code of an Apply the runner refused before it started
 	// Ptah, which then ran no `schema apply`.
 	applyFrame string
+	// applyUnsent says the Apply's refusal came before Ptah sent a statement of
+	// the plan, which Ptah reports as failed and the runner frames as
+	// apply_failed on MySQL too, where a refusal after a statement is unknown.
+	applyUnsent bool
 	// driftsAfterApply says the read after the Apply still reports drift.
 	driftsAfterApply bool
 	// undecided is what the Plan's frame names among the declared objects Ptah
@@ -209,17 +213,23 @@ func (row differingRow) setSQLMode(t *testing.T, l *lab, mode string) {
 // is off unless the server starts with --federated, and the lab's does not.
 func differingRows() []differingRow {
 	const (
-		events  = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
-		event   = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05.123456')"
-		item    = "INSERT INTO differs_items (name) VALUES ('first')"
-		notes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
-		invoker = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
-		plain   = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
-		kept    = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
-		parent  = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
-		outside = "CREATE SCHEMA differs_outside"
-		scoped  = "&search_path=public"
-		note    = "INSERT INTO differs_notes VALUES (1, 'first note')"
+		events = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
+		// The precision rows narrow happened_at to whole seconds. Ptah reads
+		// the rows first and refuses the change with rounded-values while one
+		// holds a fraction the server would round without an error, so the
+		// rows that plan and apply store whole seconds and the -rounded rows a
+		// fraction.
+		event    = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05')"
+		fraction = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05.123456')"
+		item     = "INSERT INTO differs_items (name) VALUES ('first')"
+		notes    = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name text NOT NULL)"
+		invoker  = "CREATE VIEW differs_notes_view WITH (security_invoker = true) AS SELECT id, owner_name FROM differs_notes"
+		plain    = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
+		kept     = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
+		parent   = "CREATE TABLE differs_parent (id bigint NOT NULL PRIMARY KEY)"
+		outside  = "CREATE SCHEMA differs_outside"
+		scoped   = "&search_path=public"
+		note     = "INSERT INTO differs_notes VALUES (1, 'first note')"
 	)
 	const (
 		mysqlNotes   = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
@@ -245,6 +255,28 @@ func differingRows() []differingRow {
 				findings:    []string{"column_types_narrowed", "columns_modified"},
 				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
 				destructive: true,
+			},
+		},
+		{
+			name: "precision-rounded", engine: enginePostgres, declared: "precision-postgresql.sql",
+			seed: []string{events, fraction},
+			want: differingReading{
+				findings:           []string{"column_types_narrowed", "columns_modified"},
+				planRefusal:        "keeps fewer digits after the point while the table holds values it would change",
+				planCode:           "plan_refused",
+				planRefusalCode:    dataplane.SchemaRefusalRoundedValues,
+				planRefusalMessage: "ptah refused to plan the change (rounded-values)",
+			},
+		},
+		{
+			name: "precision-rounded", engine: engineMySQL, declared: "precision-mysql.sql",
+			seed: []string{events, fraction},
+			want: differingReading{
+				findings:           []string{"column_types_narrowed", "columns_modified"},
+				planRefusal:        "keeps fewer digits after the point while the table holds values it would change",
+				planCode:           "plan_refused",
+				planRefusalCode:    dataplane.SchemaRefusalRoundedValues,
+				planRefusalMessage: "ptah refused to plan the change (rounded-values)",
 			},
 		},
 		{
@@ -770,13 +802,14 @@ func differingRows() []differingRow {
 }
 
 // mysqlPartitionRows read a MySQL table partitioned outside Ptah against a
-// declaration of the same table without its partitions. Ptah does not model
-// MySQL or MariaDB partitioning (stokaro/ptah#6357), and since v0.34.0 refuses
-// a declaration that partitions a table (stokaro/ptah#6375). A read of a table
-// the database holds partitioned compares it without the partitions, finds no
-// drift, and lists the table under not_compared, which the operator does not
-// read. A release that starts reporting the partitions as drift, or stops
-// listing them, moves this row.
+// declaration of the same table without its partitions. Ptah v0.41.0 and later
+// read and compare MySQL and MariaDB partitioning (stokaro/ptah#6357), so the
+// read reports the partitions as a feature change and lists nothing under
+// not_compared, and the plan removes the partitioning. Ptah rates that
+// statement a warning: it rewrites every row into the new layout and keeps
+// them. It also holds writes to the table while it runs, so the manager reads
+// the plan as destructive, and apply: Always waits for allowDestructive and an
+// approval.
 func mysqlPartitionRows() []differingRow {
 	return []differingRow{
 		{
@@ -793,8 +826,10 @@ func mysqlPartitionRows() []differingRow {
 				seeded: "2",
 			}},
 			want: differingReading{
-				observed:    map[string]int32{"tables": 1},
-				notCompared: []string{"table partitioning differs_events"},
+				findings:    []string{"feature_changes:ptah.run/mysql/table-partition-change"},
+				notCompared: []string{},
+				statements:  []string{"ALTER TABLE `differs_events` REMOVE PARTITIONING"},
+				destructive: true,
 			},
 		},
 	}
@@ -986,16 +1021,23 @@ func partitionRows() []differingRow {
 func authorityRows() []differingRow {
 	const (
 		// before is the MySQL login the databases page documented before Ptah
-		// v0.23.0, and documented is the one it documents now.
+		// v0.23.0, and documented is the one it documents now. unlocked is
+		// documented without LOCK TABLES, which Ptah v0.44.0 takes to narrow a
+		// column.
 		before     = "SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES"
-		documented = before + ", TRIGGER, EXECUTE, SHOW VIEW"
-		kept       = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
-		notes      = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
-		view       = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
-		function   = "CREATE FUNCTION differs_hand_fn() RETURNS int DETERMINISTIC RETURN 1"
-		procedure  = "CREATE PROCEDURE differs_hand_proc() SELECT 1"
-		trigger    = "CREATE TRIGGER differs_hand_trigger BEFORE INSERT ON differs_kept FOR EACH ROW SET NEW.id = NEW.id"
-		refused    = "cannot see everything in database"
+		unlocked   = before + ", TRIGGER, EXECUTE, SHOW VIEW"
+		documented = unlocked + ", LOCK TABLES"
+		// The narrowing rows store whole seconds, so Ptah plans the change and
+		// the Apply reads the rows again under LOCK TABLES ... WRITE.
+		events    = "CREATE TABLE differs_events (id bigint NOT NULL PRIMARY KEY, happened_at timestamp(6) NOT NULL)"
+		event     = "INSERT INTO differs_events VALUES (1, '2026-01-02 03:04:05')"
+		kept      = "CREATE TABLE differs_kept (id bigint NOT NULL PRIMARY KEY)"
+		notes     = "CREATE TABLE differs_notes (id bigint NOT NULL PRIMARY KEY, owner_name varchar(64) NOT NULL)"
+		view      = "CREATE VIEW differs_notes_view AS SELECT id, owner_name FROM differs_notes"
+		function  = "CREATE FUNCTION differs_hand_fn() RETURNS int DETERMINISTIC RETURN 1"
+		procedure = "CREATE PROCEDURE differs_hand_proc() SELECT 1"
+		trigger   = "CREATE TRIGGER differs_hand_trigger BEFORE INSERT ON differs_kept FOR EACH ROW SET NEW.id = NEW.id"
+		refused   = "cannot see everything in database"
 	)
 	account := func(name, grants string) []string {
 		return []string{
@@ -1044,6 +1086,34 @@ func authorityRows() []differingRow {
 				statements: []string{"ADD COLUMN `note` varchar(64)"},
 			},
 		},
+		// The documented login narrows a column: Ptah locks the table while it
+		// reads the rows again and converts the column, which LOCK TABLES lets
+		// it do, and the read after the Apply finds the database converged.
+		{
+			name: "login-narrowing", engine: engineMySQL, declared: "precision-mysql.sql", seed: []string{events, event},
+			server: account("harness_login_narrowing", documented), login: "harness_login_narrowing",
+			want: differingReading{
+				findings:    []string{"column_types_narrowed", "columns_modified"},
+				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
+				destructive: true,
+			},
+		},
+		// Without LOCK TABLES the same change fails at the lock, before Ptah
+		// sends the plan's statement, so the runner frames it as apply_failed,
+		// and the column keeps its type.
+		{
+			name: "login-narrowing-unlocked", engine: engineMySQL, declared: "precision-mysql.sql", seed: []string{events, event},
+			server: account("harness_login_unlocked", unlocked), login: "harness_login_unlocked",
+			want: differingReading{
+				findings:    []string{"column_types_narrowed", "columns_modified"},
+				statements:  []string{"MODIFY COLUMN `happened_at` timestamp"},
+				destructive: true,
+				applyRefusal: "Access denied for user 'harness_login_unlocked'@'%' to database 'harness_differs_login_narrowing_unlocked_mysql'\n" +
+					"SQL: LOCK TABLES `differs_events` WRITE",
+				applyUnsent:      true,
+				driftsAfterApply: true,
+			},
+		},
 		// EXECUTE lists only the routines the account could call, and reads the
 		// body of only its own, so another definer's routine is refused by name.
 		{
@@ -1070,8 +1140,8 @@ func authorityRows() []differingRow {
 				findings: []string{"functions_removed", "triggers_removed"},
 				counts:   map[string]int32{"functions_removed": 2, "triggers_removed": 1},
 				statements: []string{
-					"DROP FUNCTION `harness_differs_login_show_routine_mysql`.`differs_hand_fn`",
-					"DROP PROCEDURE `harness_differs_login_show_routine_mysql`.`differs_hand_proc`",
+					"DROP FUNCTION `differs_hand_fn`",
+					"DROP PROCEDURE `differs_hand_proc`",
 					"DROP TRIGGER `differs_hand_trigger`",
 				},
 				destructive:      true,
@@ -1565,7 +1635,7 @@ func (row differingRow) checkApply(captures runnerharness.Captures) error {
 	switch {
 	case row.want.applyRefusalCode != "":
 		refused = "apply_refused"
-	case row.engine == enginePostgres:
+	case row.engine == enginePostgres, row.want.applyUnsent:
 		refused = "apply_failed"
 	}
 	var problems []error
@@ -1861,6 +1931,18 @@ func TestDifferingCheckRefusesAReadingThatMissedItsShape(t *testing.T) {
 			name: "a report where a refusal belongs", row: "differs-missing-schema-mysql", want: "the first read refuses nothing",
 			edit: func(captures *runnerharness.Captures) {
 				useDocument(captures, "differs-precision-mysql/observe", "differs-missing-schema-mysql/observe", "schema drift")
+			},
+		},
+		{
+			name: "a narrowing over a fraction that planned", row: "differs-precision-rounded-postgres", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-precision-postgres/plan", "differs-precision-rounded-postgres/plan", "schema plan")
+			},
+		},
+		{
+			name: "a narrowing over a fraction refused under another code", row: "differs-precision-rounded-mysql", want: "rounded-values",
+			edit: func(captures *runnerharness.Captures) {
+				useDocument(captures, "differs-view-invoker-unstated-postgres/plan", "differs-precision-rounded-mysql/plan", "schema plan")
 			},
 		},
 		{
@@ -2194,23 +2276,21 @@ func TestDifferingCheckRefusesAReadingThatMissedItsShape(t *testing.T) {
 			},
 		},
 		{
-			name: "a partitioned table no longer listed as not compared", row: "differs-partition-outside-mysql", want: `lists [] as not compared`,
+			name: "a partitioned table listed as not compared", row: "differs-partition-outside-mysql", want: `lists ["table partitioning differs_events"] as not compared`,
 			edit: func(captures *runnerharness.Captures) {
 				editDocument(captures, "differs-partition-outside-mysql/observe", "schema drift", func(document map[string]any) {
-					delete(document, "not_compared")
+					document["not_compared"] = []any{map[string]any{"kind": "table partitioning", "name": "differs_events"}}
 				})
 			},
 		},
 		{
-			name: "partitions listed under another table", row: "differs-partition-outside-mysql", want: `lists ["table partitioning differs_other"] as not compared`,
+			name: "partitions read as in sync", row: "differs-partition-outside-mysql", want: "the first read finds",
 			edit: func(captures *runnerharness.Captures) {
-				editDocument(captures, "differs-partition-outside-mysql/observe", "schema drift", func(document map[string]any) {
-					setEntry(document, "not_compared", "kind", "table partitioning", "name", "differs_other")
-				})
+				useDocument(captures, "differs-partition-outside-mysql/observe-applied", "differs-partition-outside-mysql/observe", "schema drift")
 			},
 		},
 		{
-			name: "partitions read as drift", row: "differs-partition-outside-mysql", want: "the first read finds",
+			name: "partitions read as another change", row: "differs-partition-outside-mysql", want: "the first read finds",
 			edit: func(captures *runnerharness.Captures) {
 				useDocument(captures, "differs-precision-mysql/observe", "differs-partition-outside-mysql/observe", "schema drift")
 			},

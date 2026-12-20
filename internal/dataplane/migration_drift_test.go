@@ -14,7 +14,7 @@ func refusedRun(check string) string {
 }
 
 // refusedDryRun is the document `migrations up --dry-run --check-drift` prints
-// when the check stopped it: Ptah v0.35.2 reports the dry run as dry-run, and
+// when the check stopped it: Ptah v0.44.0 reports the dry run as dry-run, and
 // says why it stopped in the error.
 func refusedDryRun(check string) string {
 	return `{"contract_version":2,"command":"migrations up","direction":"up","outcome":"dry-run","planned":[3,4],` +

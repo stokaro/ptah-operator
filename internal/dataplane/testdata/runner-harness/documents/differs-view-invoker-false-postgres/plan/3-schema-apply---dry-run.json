@@ -2,8 +2,8 @@
   "contract_version": 4,
   "command": "schema apply",
   "outcome": "dry-run",
-  "plan_name": "plan_b22c99d96f06",
-  "plan_digest": "sha256:1314ca6ea1b12d2e2680a2154c08b0ce719f7292cdaf32e3db36f8d07c567e30",
+  "plan_name": "plan_cf05834d4652",
+  "plan_digest": "sha256:b91e891bb89b090291069c9833b4bac23895010a978d0654039bbe32fd16e60c",
   "units": [
     {
       "sql": "ALTER VIEW \"public\".\"differs_notes_view\" SET (security_invoker=false)",
@@ -33,6 +33,10 @@
           "before_plan": {
             "exists": true,
             "properties": [
+              {
+                "name": "owner",
+                "value": "postgres"
+              },
               {
                 "name": "security_barrier",
                 "value": false

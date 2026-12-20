@@ -258,7 +258,8 @@ class PublishedGuideTest(unittest.TestCase):
 
     def test_the_mysql_account_gets_the_one_grant_the_databases_page_shows(self):
         self.assertEqual(mysql_privileges(self.read('support/databases.md')),
-                         ('SELECT', 'CREATE', 'ALTER', 'DROP', 'INDEX', 'REFERENCES', 'TRIGGER', 'EXECUTE', 'SHOW VIEW'))
+                         ('SELECT', 'CREATE', 'ALTER', 'DROP', 'INDEX', 'REFERENCES', 'TRIGGER', 'EXECUTE', 'SHOW VIEW',
+                          'LOCK TABLES'))
 
     def test_a_databases_page_through_v0_2_9_grants_what_its_prose_named(self):
         # An upgrade drill creates the account from the predecessor's page.
@@ -271,11 +272,13 @@ class PublishedGuideTest(unittest.TestCase):
         # An upgrade drill from v0.2.10 creates the account from that page.
         page = self.read('support/databases.md').replace(' ON `app`.* TO ', ' ON app.* TO ')
         self.assertEqual(mysql_privileges(page),
-                         ('SELECT', 'CREATE', 'ALTER', 'DROP', 'INDEX', 'REFERENCES', 'TRIGGER', 'EXECUTE', 'SHOW VIEW'))
+                         ('SELECT', 'CREATE', 'ALTER', 'DROP', 'INDEX', 'REFERENCES', 'TRIGGER', 'EXECUTE', 'SHOW VIEW',
+                          'LOCK TABLES'))
 
     def test_a_databases_page_the_grant_cannot_be_read_from_is_refused(self):
         page = self.read('support/databases.md')
-        grant = "GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW ON `app`.* TO 'ptah'@'%';\n"
+        grant = ("GRANT SELECT, CREATE, ALTER, DROP, INDEX, REFERENCES, TRIGGER, EXECUTE, SHOW VIEW, LOCK TABLES "
+                 "ON `app`.* TO 'ptah'@'%';\n")
         self.assertEqual(page.count(grant), 1)
         for name, mutated in (
             ('a renamed section', page.replace('## MySQL authority\n', '## MySQL privileges\n')),

@@ -1,6 +1,7 @@
 {
   "contract_version": 2,
   "command": "migrations up",
+  "dialect": "postgres",
   "direction": "up",
   "outcome": "failed",
   "planned": [
@@ -59,7 +60,7 @@
       "error_stmt": "SELECT count(*) FROM ledger_entries",
       "execution_time": 3000000,
       "checksum": "1db819cdfd55318996c4747a8b643cc2b940d0113e4f11ceefecdf45ac9bb5f0",
-      "applied_at": "2026-11-14T16:45:25.017086Z",
+      "applied_at": "2026-12-19T18:12:03.762954Z",
       "dirty": true
     },
     "contract_version": 2,
@@ -70,7 +71,7 @@
         "description": "Create Journal",
         "checksum": "67f4527b52ac79b49c44f4aec04c7aee71d39f464407d9fadda8168bb411cc53",
         "applied_checksum": "67f4527b52ac79b49c44f4aec04c7aee71d39f464407d9fadda8168bb411cc53",
-        "applied_at": "2026-11-14T16:45:25.016535Z",
+        "applied_at": "2026-12-19T18:12:03.761613Z",
         "execution_time_ms": 3,
         "state": "applied"
       },
@@ -79,7 +80,7 @@
         "version_key": "2",
         "description": "Read Ledger",
         "checksum": "1db819cdfd55318996c4747a8b643cc2b940d0113e4f11ceefecdf45ac9bb5f0",
-        "applied_at": "2026-11-14T16:45:25.017086Z",
+        "applied_at": "2026-12-19T18:12:03.762954Z",
         "execution_time_ms": 3,
         "state": "dirty"
       }

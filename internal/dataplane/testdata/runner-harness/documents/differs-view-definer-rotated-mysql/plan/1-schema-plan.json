@@ -2,14 +2,14 @@
   "contract_version": 3,
   "command": "schema plan",
   "outcome": "changes",
-  "plan_digest": "sha256:47e99e7abdd9c248636cdb8f9efe0a66da627496fd9512e592f4af092815fe39",
-  "plan_path": "/work/ptah-plan-output-768092140/first.plan.json",
+  "plan_digest": "sha256:b294b6b76b0170d6be6b4563b8a6c4029df9fd8bb696e821d33070f743f96a0e",
+  "plan_path": "/work/ptah-plan-output-1023598668/first.plan.json",
   "plan": {
     "format_version": 1,
-    "name": "plan_f5f077a610bb",
+    "name": "plan_465f811947e1",
     "dialect": "mysql",
-    "from_fingerprint": "sha256:14cbc73aed455aee0350bc44bb4ebd5b6dbf5e5b0a9250cee2f26bcc78a2305d",
-    "to_fingerprint": "sha256:35780c7bb561d94f6dd760ee3b0645c41cdfe2ae5af8c1b2f39aa0a55f4f6e97",
+    "from_fingerprint": "sha256:c1aff4d560758fc528203dd24a505608cfd33ef3d5f78dc8f6f6f6e0e085d742",
+    "to_fingerprint": "sha256:1c6660f0f6d5e09e6aa97d1d577dec49770a8d6dc76d3d4c7ba61bd86d1b4460",
     "scope": {
       "kind": "schema",
       "name": "harness_differs_view_definer_rotated_mysql"
